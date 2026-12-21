@@ -1,0 +1,67 @@
+# ---------------------------------------------------------------
+# A repó PUBLIKUS (NY-15). Titok semmilyen formában nem kerülhet be:
+# token, jelszó, kapcsolati karakterlánc, tanúsítvány privát kulccsal.
+# Fejlesztéshez: dotnet user-secrets; szerveren: env_file / Docker secret.
+# ---------------------------------------------------------------
+
+# Titkok és helyi konfiguráció
+.env
+.env.*
+*.env
+!*.env.example
+appsettings.*.local.json
+appsettings.Production.json
+secrets/
+*.pfx
+*.p12
+*.key
+*.snk
+
+# Személyes adatot tartalmazhat: helyi csomagok, DWH-hibanaplók, DB-kivonatok (NFR-11)
+*.tar.gz
+!tests/**/*.tar.gz
+/csomagok/
+/kivonatok/
+*.bak
+*.mdf
+*.ldf
+
+# Naplók
+logs/
+*.log
+!tests/**/*.log
+
+# Build
+bin/
+obj/
+[Pp]ublish/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Tesztek, lefedettség
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage*.xml
+coverage*.json
+*.trx
+
+# IDE
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.rsuser
+*.DotSettings.user
+
+# Claude Code helyi beállítások
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

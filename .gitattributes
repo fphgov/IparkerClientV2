@@ -1,0 +1,24 @@
+# Sorvég: a repóban mindig LF. A DWH-állományok LF sorvéget várnak (BR-07),
+# ezért a teszt-fixture-öket sem alakíthatja át a git.
+* text=auto eol=lf
+
+# Windows-szkriptek
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+
+# Bájtra pontos teszt-fixture-ök (DWH .dat / naplo .log, golden tesztek): semmilyen átalakítás
+*.dat              binary
+tests/**/*.log     binary
+
+# Bináris fájlok
+*.xlsx   binary
+*.xls    binary
+*.docx   binary
+*.pdf    binary
+*.png    binary
+*.jpg    binary
+*.gz     binary
+*.tar    binary
+*.zip    binary
+*.cer    binary
+*.der    binary
