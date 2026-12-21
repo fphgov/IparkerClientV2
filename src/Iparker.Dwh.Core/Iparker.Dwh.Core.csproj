@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IO-mentes domain: adatkör-leírók, időszak-szabály, állapotgép, formázás, checksum (SPEC 9.2).
+       Nem hivatkozhat az Infrastructure-re és a Workerre (architektúra-teszt). -->
+</Project>

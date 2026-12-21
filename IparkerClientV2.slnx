@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="stylecop.json" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/SPEC.md" />
+    <File Path="docs/TASKS.md" />
+    <File Path="docs/tasks-done.md" />
+  </Folder>
+  <Folder Name="/docs/jegyzetek/">
+    <File Path="docs/jegyzetek/README.md" />
+    <File Path="docs/jegyzetek/felhasznaloi-kezikonyv.md" />
+    <File Path="docs/jegyzetek/rendszerterv.md" />
+    <File Path="docs/jegyzetek/telepites-uzemeltetes.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Iparker.Dwh.Core/Iparker.Dwh.Core.csproj" />
+    <Project Path="src/Iparker.Dwh.Infrastructure/Iparker.Dwh.Infrastructure.csproj" />
+    <Project Path="src/Iparker.Dwh.Worker/Iparker.Dwh.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Iparker.Dwh.Core.Tests/Iparker.Dwh.Core.Tests.csproj" />
+  </Folder>
+</Solution>

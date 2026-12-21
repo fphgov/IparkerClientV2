@@ -13,6 +13,7 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
   - minden hivatkozott üzleti szabálynak (BR-xx) van tesztje;
   - a `dotnet build`, a `dotnet test` és a `dotnet format --verify-no-changes` zöld;
   - a SPEC-módosítási javaslatok jóvá vannak hagyva és be vannak vezetve;
+  - a dokumentációs jegyzetek (`docs/jegyzetek/`) frissítve vannak azzal, ami a feladatból a rendszertervhez, a telepítési és üzemeltetési leíráshoz vagy a kézikönyvhöz kell;
   - a TASKS.md frissítve van.
 - **Archiválás:** a merge után a kész feladat sora a `docs/tasks-done.md`-be kerül, néhány mondatos megjegyzéssel (mi készült el, a döntések, a nyitott pontok); a nyitott pontok a célfeladatba. Itt csak a Munkanapló sora marad.
 - **Időnyilvántartás** (Munkanapló): Europe/Budapest, `ÉÉÉÉ-HH-NN óó:pp`.
@@ -26,7 +27,7 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
 |---|---|---|---|---|---|
-| – | | | | | |
+| T-0.4 | #38335 | `task/38335-T-0.4-solution-vaz` | 2026-12-21 19:59 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -55,8 +56,7 @@ Ezek nem az új repó feladatai, de az átállásig a régi kliens üzeme rajtuk
 |---|---|---|---|
 | T-0.1 | [ ] 👤 Az új teszt (Windows 2022) és éles (Linux Docker) host **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
 | T-0.2 | [ ] 👤 Titokrotáció: régi tokenek, a `DWHService.cs` teszt jelszava, a `docker-compose.yml` DB jelszava; a titkok eltávolítása a régi repók aktív ágáról | 10, R-06 | a régi titkok érvénytelenek |
-| T-0.3 | [~] 👤 Új repó: `fphgov/IparkerClientV2` létrehozva (2026-12-21), **publikus** (NY-15), `CLAUDE.md`, `docs/SPEC.md`, `docs/TASKS.md` benne. Kész (2026-12-21): publikus; secret scanning, non-provider patterns és push protection bekapcsolva; `.gitignore`, `.gitattributes`, `README.md`. Hátra van: első commit és push | 9.2 | első commit fent, a repó publikus, push protection be |
-| T-0.4 | [ ] Solution-váz: `.slnx`, `global.json`, `Directory.Build.props` (net10.0, nullable, warnings as errors, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild`), `Directory.Packages.props` (CPM), `.editorconfig`, StyleCop (`stylecop.json`), `BannedSymbols.txt` (`DateTime.Now/UtcNow/Today`, `DateTimeOffset.Now/UtcNow`), MinVer; a projektek és tesztprojektek üresen; architektúra-teszt (Core ↛ Infrastructure, Worker) | 9.2, 9.3 | `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` zöld; `DateTime.Now` használata buildhibát ad |
+| T-0.4 | [~] Solution-váz: `.slnx`, `global.json`, `Directory.Build.props` (net10.0, nullable, warnings as errors, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild`), `Directory.Packages.props` (CPM), `.editorconfig`, StyleCop (`stylecop.json`), `BannedSymbols.txt` (`DateTime.Now/UtcNow/Today`, `DateTimeOffset.Now/UtcNow`), MinVer; a projektek üresen, tesztprojekt egyelőre csak a `Core.Tests` (az `Infrastructure.Tests` a T-2.1-gyel, a `Golden.Tests` a T-4.2-vel jön létre, mert üres xUnit v3 tesztprojekttel a `dotnet test` 8-as kóddal bukik); architektúra-teszt (Core ↛ Infrastructure, Worker) | 9.2, 9.3 | `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` zöld; `DateTime.Now` használata buildhibát ad |
 | T-0.5 | [ ] CI (GitHub Actions): build, `dotnet format --verify-no-changes`, unit és integrációs teszt Dockerrel, lefedettség-riport, gitleaks; Dependabot; PR-sablon (feladat-ID, T-azonosító, érintett BR-ek) | 15 | minden PR-en lefut |
 | T-0.6 | [ ] 👤 Az aktuális WSDL beszerzése a KKSzB gateway-ről, verziózva a repóba ⛔ NY-19 | 7.1 | WSDL a repóban, forrással és dátummal |
 | T-0.7 | [ ] A spec-dokumentumok másolata `docs/spec/` alá, verziószámos fájlnévvel (a mintacsomag **nem**) | 15.2, NFR-11 | xlsx-ek a repóban |
@@ -95,7 +95,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.1 | [ ] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT) | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
+| T-2.1 | [ ] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT); az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
 | T-2.2 | [ ] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell | 8.1, 8.2, R-08, R-17 | integrációs tesztek; `KuldesLogId` soha 0 |
 | T-2.3 | [ ] Deperson kliens (HTTP-státusz, `ErrorCode`, fejléc- és sorszám-ellenőrzés, időkorlát) | 7.2, BR-50 – BR-53d | WireMock: siker, 500, `ErrorCode`, lassú válasz |
 | T-2.4 | [ ] tar.gz író (`System.Formats.Tar`) | BR-09a | könyvtár nélküli, `0440`; GNU `tar` kibontja |
@@ -137,7 +137,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-4.1 | [ ] Szintetikus seed az integrációs tesztekhez (valós személyes adat nélkül) | 15.4, NFR-11 | mindkét adatkör minden állományához van adat |
-| T-4.2 | [ ] Golden teszt keretrendszer: régi kliens kimenete vs. új dry-run, kibontva, rendezett sorhalmazként; elvárt eltérések kimutatása | 15.3, NFR-01 | egy kiválasztott napra lefut az éles DB másolatán |
+| T-4.2 | [ ] Golden teszt keretrendszer: régi kliens kimenete vs. új dry-run, kibontva, rendezett sorhalmazként; elvárt eltérések kimutatása; az `Iparker.Dwh.Golden.Tests` projekt itt jön létre | 15.3, NFR-01 | egy kiválasztott napra lefut az éles DB másolatán |
 | T-4.3 | [ ] E2E a teszt hostról az int-kkszb felé: üres, nem üres, ismételt küldés, lánc-újraindítás | 15.5 → T-0.1 | mind a négy eset sikeres |
 | T-4.4 | [ ] Átállási próba az éles DB másolatán, visszaállással | 15.6 | jegyzőkönyv |
 
@@ -179,9 +179,9 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`) ⛔ NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
 | T-7.3 | [ ] Image build és push (pinelt címkék) | 13.1 ⛔ NY-10 | – |
 | T-7.3a | [ ] **CD a teszt környezetbe:** PR-re a CI (T-0.5) fut; a `master`-be merge után automatikus telepítés a teszt hostra (Windows Service vagy Docker, NY-09), utána füstteszt (`/health`, kapcsolatteszt); élesre telepítés kézi jóváhagyással (GitHub Environment). Self-hosted runner a teszt, illetve az éles hoston (a gateway IP-szűrése és a belső hálózat miatt). Titkok GitHub Environment secretből vagy a hoston lévő `env_file`-ból, soha nem a repóból | 13 → T-0.5, T-7.1/T-7.2 ⛔ NY-09, NY-10 | egy PR merge-e után a teszt hoston az új verzió fut, és a füstteszt zöld |
-| T-7.4 | [ ] `docs/rendszerterv.md` (benne: Integrációs szerződés) | 0, 5–12, 20 | áttekintve |
-| T-7.5 | [ ] `docs/telepites-uzemeltetes.md` (runbook, CA-csere, tokencsere) | 4, 10, 12–14 | üzemeltetés áttekintette |
-| T-7.6 | [ ] `docs/felhasznaloi-kezikonyv.md` | 3, 5, 6.4–6.9, 11, 14.4 | szakrendszergazda áttekintette |
+| T-7.4 | [ ] A `docs/jegyzetek/` alapján: `docs/rendszerterv.md` (benne: Integrációs szerződés) | 0, 5–12, 20 | áttekintve |
+| T-7.5 | [ ] A `docs/jegyzetek/` alapján: `docs/telepites-uzemeltetes.md` (runbook, CA-csere, tokencsere) | 4, 10, 12–14 | üzemeltetés áttekintette |
+| T-7.6 | [ ] A `docs/jegyzetek/` alapján: `docs/felhasznaloi-kezikonyv.md` | 3, 5, 6.4–6.9, 11, 14.4 | szakrendszergazda áttekintette |
 
 ---
 

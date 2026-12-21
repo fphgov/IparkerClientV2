@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dapper-repók, DWH SOAP kliens, Deperson kliens, tar.gz, SMTP, csomagtár, applock (SPEC 9.2). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
+  </ItemGroup>
+</Project>

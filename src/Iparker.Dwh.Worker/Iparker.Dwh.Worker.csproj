@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!-- Generic Host: ütemező, feladatfeldolgozó, szívverés, /health, CLI (SPEC 9.2, 9.4). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
+    <ProjectReference Include="..\Iparker.Dwh.Infrastructure\Iparker.Dwh.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

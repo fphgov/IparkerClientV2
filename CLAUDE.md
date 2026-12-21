@@ -8,6 +8,7 @@ Ez a fájl a Claude Code tartós projektkontextusa. Minden munkamenet elején ol
 
 - [`docs/SPEC.md`](docs/SPEC.md) – specifikáció: követelmények, üzleti szabályok, adatmodell, architektúra, döntések (20. fejezet), nyitott kérdések (19. fejezet). **Ez az irányadó.**
 - [`docs/TASKS.md`](docs/TASKS.md) – feladatlista, állapot, időnyilvántartás. A kész feladatok: [`docs/tasks-done.md`](docs/tasks-done.md).
+- [`docs/jegyzetek/`](docs/jegyzetek/README.md) – feladatonként bővülő jegyzetek, amelyekből a végén a rendszerterv, a telepítési és üzemeltetési leírás és a felhasználói kézikönyv készül (T-7.4 – T-7.6).
 - A szabályokra az azonosítójukkal hivatkozz (BR-xx, FR-xx, NFR-xx, D-xx, R-xx, NY-xx): kódkommentben, tesztnévben, commitüzenetben.
 
 Ha a kód és a SPEC eltér, a SPEC az irányadó. Ha a SPEC hiányos vagy ellentmondásos, **állj meg és kérdezz**, ne találgass.
@@ -35,7 +36,7 @@ A dokumentumok nem töltődnek be automatikusan, és a SPEC hosszú (1100+ sor).
 3. **Először terv, aztán kód.** Kódírás előtt írd le röviden: mit csinálsz, mely fájlokat érinti, milyen teszteket írsz. Várd meg a jóváhagyást.
 4. **Időnyilvántartás** (TASKS.md, „Szabályok”): a terv jóváhagyásakor kérd le a pontos időt a rendszerórából (Europe/Budapest), és írd be a kezdetet a Munkanaplóba. A befejezés a merge (vagy PR nélkül az utolsó push) ideje.
 5. A jóváhagyott terv szerint dolgozz. Ha közben eltérés kell, állj meg és jelezd.
-6. A feladat végén: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` – mind zöld legyen. Utána frissítsd a TASKS.md-t, és foglald össze, mi változott.
+6. A feladat végén: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` – mind zöld legyen. Utána frissítsd a TASKS.md-t és a **dokumentációs jegyzeteket** (`docs/jegyzetek/`: rendszerterv, telepítés-üzemeltetés, felhasználói kézikönyv; szabályok: `docs/jegyzetek/README.md`), és foglald össze, mi változott.
 7. **A SPEC.md-t engedély nélkül ne módosítsd.** Ha módosítás kell (új szabály, új konfigurációs kulcs, nyitott kérdés lezárása), javasold.
 8. Ne kezdj bele a következő feladatba kérés nélkül. **Feladatonként új session:** a merge után figyelmeztesd a felhasználót, hogy új session következik (`/clear`). Az új session a CLAUDE.md, a TASKS.md és a git-előzmények alapján folytatja.
 9. Commit, push és PR csak a felhasználó kérésére. Commitüzenet magyarul, a feladat azonosítójával: `<rövid összefoglaló> [T-1.8]`.
