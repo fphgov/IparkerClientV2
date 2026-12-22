@@ -1,5 +1,6 @@
 # Függőségfrissítések (T-0.5). A csomagverziók a Directory.Packages.props-ban (CPM),
 # a packages.lock.json fájlokat a Dependabot frissíti; a PR-t a CI ellenőrzi.
+# A .NET-hez kötött főverzió-emelés tiltva: a SPEC .NET 10-et ír elő (SPEC 9.3).
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -12,6 +13,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "Függőség (NuGet):"
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Testing.*"
+        update-types: ["version-update:semver-major"]
     groups:
       microsoft-extensions:
         patterns:
@@ -38,6 +44,9 @@ updates:
       timezone: Europe/Budapest
     commit-message:
       prefix: "Függőség (.NET SDK):"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
