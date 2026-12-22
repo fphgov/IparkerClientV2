@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.5 (tervezet) |
+| **Verzió** | 0.6 (tervezet) |
 | **Dátum** | 2026-12-22 |
+| **Változás (0.6)** | A tört szám tizedesjele `,`, mint a régi kliensben, a DB-skálával (BR-08); a szöveges mezők trimmelése szándékos eltérés (NFR-01, 15.3) |
 | **Változás (0.5)** | A Deperson felé a régi kliens fieldMappingje megy, az `egyeb_uzem_azon` továbbra is deperszonalizálás nélkül (BR-04, BR-04a, R-13, NY-07); a bevásárlóközpont `\|v` elírása javítva (R-22); a régi kliens további hibái a DB-séma alapján (R-23, R-24); a spec-teszt a típust és a formátumot is összeveti (15.2); „Adatkör-leíró” a fogalomtárban |
 | **Változás (0.4)** | A küldés és a státuszlekérdezés külön ütemezve marad, mint a régi kliensben: hajnali küldés, napi egy esti státuszlekérdezés, folyamatos követés nélkül (FR-03, BR-62, BR-59, FR-46, D-17); kódmódosítás nélkül javítható hiba felületről javítható (G3), új `LancIgazitas` művelet (FR-21, BR-59d, 14.4) |
 | **Változás (0.3)** | A 2026-12-i incidens tényei (kézi láncjavítás, a NISZ-értesítés dátuma); 903 a mérföldkövekben; a CA-kezelés egységesítése (BR-65b); új repó (`fphgov/IparkerClientV2`), repószerkezet, kódminőségi eszközök; D-09 megerősítve, D-16 (magyar azonosítók) |
@@ -272,7 +273,7 @@ Az oszlopok pontos listája és sorrendje az üzleti specifikáció „Állomán
   - szöveg: `Trim()`-elve, BR-07a szerint tisztítva; NULL → üres
   - dátum: `yyyy-MM-dd`; NULL → üres. Az 1400-01-01 előtti dátumokat a DWH 1400-01-01-re cseréli, és adatminőségi riportban jelzi.
   - logikai: `1` / `0`; NULL → üres
-  - szám, azonosító: invariáns kultúrával (`.` tizedesjel), NULL → üres
+  - szám, azonosító: a futtató gép kultúrájától függetlenül, NULL → üres. Egész szám elválasztó nélkül. Tört szám (`numeric`) a DB-skálával és **`,` tizedesjellel** (`120,00`), mert a régi kliens magyar Windowson így küldte (NFR-01, kompatibilitás). Ez szándékos eltérés az általános interfész-specifikáció pontjától (döntés 2026-12-22).
 - **BR-08a Rendezés:** delta állományokban a sorok a változás időpontja (`UtolsoModDatuma`) szerint növekvő sorrendben, azonos időpontnál az elsődleges kulcs szerint következnek (általános spec 3.2.1). A régi kliens nem rendez (R-14).
 - **BR-09 Napló (`naplo`):** neve `iparker_<adatkör>_735638_naplo_735638_<tol>_<ig>.log`. Soronként `<fajlnev kiterjesztés nélkül>|<idoszak_tol yyyy-MM-dd>|<idoszak_ig yyyy-MM-dd>|<sor_db>`, ahol `sor_db` a fejléc nélküli sorok száma. A csomag minden `.dat` állományához pontosan egy sor tartozik; fejléce nincs. A sorok sorrendjét a régi kliensből kell átvenni (golden teszt).
 - **BR-09a Tömörítés:** tar archívum gzip tömörítéssel. Az archívum **nem tartalmazhat könyvtárat**, csak a `.dat` fájlokat és egy `.log` fájlt. Az archívumbeli fájlok jogosultsága `0440` (általános spec 3.3).
@@ -835,7 +836,7 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 
 | ID | Terület | Követelmény |
 |---|---|---|
-| NFR-01 | Kompatibilitás | A csomag kibontott tartalma a sorrendtől eltekintve bájtra azonos a régi kliens kimenetével ugyanarra az időszakra és adatállapotra, a dokumentált szándékos eltérések kivételével: R-01 (több sor), BR-07a (mezőtisztítás), BR-08a (rendezés), R-22 (bevásárlóközpont `kozter_nev`, `cim_kieg` deperszonalizálása), R-23 (`ntak_azon` értékek, az `uzlet` 55 oszlopa), R-24 (a régi kliens által nem küldhető sorok), BR-09a (fájljogosultság). Lásd 15.3. |
+| NFR-01 | Kompatibilitás | A csomag kibontott tartalma a sorrendtől eltekintve bájtra azonos a régi kliens kimenetével ugyanarra az időszakra és adatállapotra, a dokumentált szándékos eltérések kivételével: R-01 (több sor), BR-07a (mezőtisztítás), BR-08 (a szöveges mezők `Trim()`-elése azoknál a mezőknél is, amelyeket a régi kliens trim nélkül olvasott), BR-08a (rendezés), R-22 (bevásárlóközpont `kozter_nev`, `cim_kieg` deperszonalizálása), R-23 (`ntak_azon` értékek, az `uzlet` 55 oszlopa), R-24 (a régi kliens által nem küldhető sorok), BR-09a (fájljogosultság). Lásd 15.3. |
 | NFR-02 | Kompatibilitás | A meglévő `KuldesLog` lánc megszakítás nélkül folytatható; az új kliens által írt rekordokat a régi kliens is értelmezni tudja (visszaállíthatóság). |
 | NFR-05 | Biztonság | Környezet-végpont egyezés ellenőrzése induláskor (4. fejezet). |
 | NFR-10 | Biztonság | Titok nincs a repóban, a naplóban és a hibaüzenetekben; a token naplózása tilos. |
@@ -955,7 +956,7 @@ A tesztek a spec-dokumentumok másolatát a repóban, `docs/spec/` alatt haszná
 ### 15.3 Golden / párhuzamos összevetés
 
 - Ugyanarra a DB-állapotra és időszakra a régi kliens (vagy annak csomagkészítő része) és az új dry-run kimenete kibontva, állományonként összehasonlítva. Mivel az új kliens rendez (BR-08a), az összevetés a fejléc után rendezett sorhalmazokon történik.
-- Elvárt eltérések: R-01 javítása (több sor a hat `datetime` táblában), mezőtisztítás (BR-07a), a bevásárlóközpont `kozter_nev` és `cim_kieg` mezője (R-22), `ntak_azon` és az `uzlet` 55 oszlopa (R-23), a `bevasarlokp`, `kulonengedely`, `forg` sorai, amelyeknél a régi kliens elszállt (R-24), tar fájljogosultság. Ezeket a teszt sor, illetve mező szinten kimutatja és dokumentálja.
+- Elvárt eltérések: R-01 javítása (több sor a hat `datetime` táblában), mezőtisztítás (BR-07a), a szöveges mezők trimmelése (BR-08), a bevásárlóközpont `kozter_nev` és `cim_kieg` mezője (R-22), `ntak_azon` és az `uzlet` 55 oszlopa (R-23), a `bevasarlokp`, `kulonengedely`, `forg` sorai, amelyeknél a régi kliens elszállt (R-24), tar fájljogosultság. Ezeket a teszt sor, illetve mező szinten kimutatja és dokumentálja.
 - Az átállás feltétele: **legalább 10 egymást követő éles napon** nincs nem várt eltérés (F4).
 
 ### 15.4 Integrációs

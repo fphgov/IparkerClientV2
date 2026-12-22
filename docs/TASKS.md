@@ -27,18 +27,16 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 15:15
-- **Utolsó lezárt feladat:** T-0.7 (#38338, PR #6, merge 2026-12-22 12:38).
-- **Folyamatban lévő feladat:** **T-1.1** (adatkör-leírók és spec-megfelelőségi teszt), #38339, ág `task/38339-T-1.1-adatkor-leirok`. Fázis: **kész; PR #8 nyitva, CI zöld (build-test, gitleaks); merge-re vár**.
-- **Jóváhagyott terv lényege:** Core `Adatkorok/` névtér: `AdatkorLeiro`, `AllomanyLeiro` (az első öt oszlopot a modell teszi elé; `FieldMapping` és rendezési kulcs a leíróból), `OszlopLeiro` (DWH-név, forrás: DB-oszlop / mindig üres / generált, `DwhTipus`, PK, eljárásnév szövegként), `ForrasLeiro` (tábla, delta-oszlop, `uzem`-nél létezési feltétel); `SzallasLeirok` (5), `UzletLeirok` (14), DB-nevek a régi kliensből + EF-modellből. Teszt: **saját xlsx-olvasó** a tesztprojektben (új csomag nincs, döntés 2026-12-22), tiszta összevető függvény + kivétellista, negatív esetek, a hat elküldött fieldMapping bájtra (SPEC BR-04 táblája). Kapcsoló nincs.
-- **SPEC 0.5 (jóváhagyva, bevezetve):** BR-04/BR-04a átírva (régi leképezés megy, `egyeb_uzem_azon` nem deperszonalizált), R-13 kezelése, új R-22 (`|v` → `egyeb`, visszaállítható), NY-07, NFR-01, 15.2 (típus, formátum), 15.3, fogalomtár.
-- **Nem commitolt változások az ágon:** nincs (minden a T-1.1 commitjában).
-- **Döntések (2026-12-22, a séma után; a séma éles):** `uzlet` 55 oszlop; `ntak_azon` (szhely, uzlet) a DB-ből; `kulonengedely.aktiv` = `1` (a táblában nincs); `bevasarlokp.hrsz` üres, a fieldMappingben marad (a Deperson-leképezés nem változik). Bevezetve, 52 teszt zöld.
-- **SPEC:** R-23, R-24, NFR-01, 15.3 jóváhagyva és bevezetve (2026-12-22).
-- **Nyitott pontok a T-1.4-hez:** `forg.ev`, `ntakellenorzes.eloiras_ev` (`DwhTipus.Ev`) kimeneti alakja a DB-típustól függ (a régi kliens `yyyy-MM-dd`-t írna dátumnál); a régi kliens a `reader["x"]` szöveges mezőket nem trimmeli (`SafeGetString` igen) – BR-08 szerint trim.
-- **Következő lépés:** merge után archiválás (`tasks-done.md`, a T-1.4-es nyitott pontok a T-1.4 sorába), Munkanapló befejezés, majd T-1.4.
+- **Frissítve:** 2026-12-22 19:30
+- **Utolsó lezárt feladat:** T-1.1 (#38339, PR #8, merge 2026-12-22 14:03).
+- **Folyamatban lévő feladat:** **T-1.4** (mezőformázók és mezőtisztítás), #38341, ág `task/38341-T-1.4-mezoformazok`. Fázis: **kész; PR #9 nyitva, CI zöld (build-test, gitleaks); merge-re vár** (`Core/Formazas/`: `MezoFormazo`, `MezoTisztito`, `MezoFormazasException`; 126 teszt zöld, format zöld).
+- **Döntések (2026-12-22):** (1) tört szám tizedesjele `,` a DB-skálával (`120,00`), mint a régi kliens magyar Windowson; szándékos eltérés az általános interfész-spec pontjától – SPEC 0.6, BR-08 bevezetve; (2) a `reader["x"]` szöveges mezőket is trimmeljük (BR-08); (3) `DbOszlopEleje`: rövidebb érték teljes egészében, NULL → üres.
+- **SPEC 0.6:** BR-08 (tizedesjel) és NFR-01/15.3 (trim) jóváhagyva, bevezetve.
+- **Függőben:** Dependabot PR #7 (SDK ≥ 10.0.405 kell helyben).
+- **Nem commitolt változások az ágon:** nincs (minden a T-1.4 commitjában).
+- **Következő lépés:** PR átnézése, merge; utána archiválás (`tasks-done.md`), Munkanapló befejezés, majd T-1.5.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **A felhasználótól várt:** a PR átnézése és merge.
+- **A felhasználótól várt:** a PR átnézése és merge; döntés a PR #7-ről.
 
 ## Munkanapló
 
@@ -48,7 +46,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-0.13 | #38336 | `task/38336-T-0.13-spec-0.4` | 2026-12-22 09:49 | 2026-12-22 10:02 | 13p |
 | T-0.5 | #38337 | `task/38337-T-0.5-ci` | 2026-12-22 10:11 | 2026-12-22 10:31 | 20p |
 | T-0.7 | #38338 | `task/38338-T-0.7-spec-xlsx` | 2026-12-22 11:18 | 2026-12-22 12:38 | 1ó 20p |
-| T-1.1 | #38339 | `task/38339-T-1.1-adatkor-leirok` | 2026-12-22 13:19 | | |
+| T-1.1 | #38339 | `task/38339-T-1.1-adatkor-leirok` | 2026-12-22 13:19 | 2026-12-22 14:03 | 44p |
+| T-1.4 | #38341 | `task/38341-T-1.4-mezoformazok` | 2026-12-22 18:42 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -91,8 +90,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.1 | [~] **Adatkör-leírók és spec-megfelelőségi teszt** (a korábbi T-1.1, T-1.2, T-1.3 összevonva, 2026-12-22): (a) leíró-modell: állomány, forrás, oszlopok (név, típus, formázás), elsődleges kulcs, deperszonalizációs eljárás; (b) a szállás (5) és üzlet (14) állomány leírói, az elküldött fieldMapping a régi kliensé, a bevásárlóközpont `|v` elírása javítva (BR-04, R-22; az `egyeb_uzem_azon` nincs deperszonalizálva, BR-04a); (c) spec-megfelelőségi teszt a `docs/spec/` xlsx-ek ellen, kivétellistával | BR-01, BR-02, BR-04, BR-04a, R-22, R-23, R-24, D-10, D-15, 6.1, 15.2, NFR-40 | a modell kifejezi mind a 19 állományt; minden leíró kész; a teszt zöld, és egy szándékosan elrontott leírónál piros |
-| T-1.4 | [ ] Mezőformázók (szöveg, dátum, logikai, szám) és mezőtisztítás | BR-07a, BR-08 | unit tesztek, határesetekkel (NULL, `\|`, CRLF, 1400 előtti dátum) |
+| T-1.4 | [~] Mezőformázók (szöveg, dátum, logikai, szám) és mezőtisztítás; a `DwhTipus` szerint (T-1.1). Nyitott pontok a T-1.1-ből: `Ev` típus (`forg.ev`, `ntakellenorzes.eloiras_ev`, a DB-ben `int`) → `yyyy`; a régi kliens a `reader["x"]` szöveges mezőket nem trimmelte, a BR-08 szerint trim; `DbOszlopForras.NullErtek`, `DbOszlopEleje`, `AllandoForras` kezelése | BR-07a, BR-08 | unit tesztek, határesetekkel (NULL, `\|`, CRLF, 1400 előtti dátum) |
 | T-1.5 | [ ] Sorformázó és rendezés; az első öt oszlop | BR-07, BR-08a, 6.1 | unit tesztek |
 | T-1.6 | [ ] Napló-generátor | BR-09, BR-23 | sorrend a régi kliens szerint (golden ellenőrzi, T-4.2) |
 | T-1.7 | [ ] Csomag- és állománynév, csomagverzió | BR-05, BR-06, BR-06a, BR-14 | unit tesztek, `_n` csak a csomagnéven |
