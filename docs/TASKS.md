@@ -23,11 +23,28 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
   - A 👤 feladatoknál az időt a felhasználó adja meg, ha kéri; egyébként üres marad.
   - Mérföldkő-összesítés a Munkanapló alatt: *Átfutás* (első kezdettől utolsó befejezésig, csak lezárt mérföldkőnél) és *Feladatidő* (a feladatok összeadott ideje).
 
+## Állapot (átadás)
+
+A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
+
+- **Frissítve:** 2026-12-22 09:55
+- **Utolsó lezárt feladat:** T-0.4 (PR #1, merge 2026-12-22 08:17); archiválva a `tasks-done.md`-be.
+- **Folyamatban lévő feladat:** T-0.13 (#38336), ág `task/38336-T-0.13-spec-0.4`. Kész: az ág, a Munkanapló-sor és a jegyzetek pótlása (D-17, FR-21). Hátra van: commit az ágra, push, PR a `master`-re (a felhasználó kérésére), merge után archiválás.
+- **Nem commitolt változások a T-0.13 ágán:**
+  - `docs/SPEC.md` v0.4: D-17 (hajnali küldés 05:00 előtt, napi egy esti státuszlekérdezés, polling nélkül), G3 alapelv, FR-21 / BR-59d `LancIgazitas`, FR-46; a felhasználó jóváhagyta (előző session).
+  - `docs/TASKS.md`: T-0.4 lezárása a Munkanaplóban; T-3.8, T-3.15 módosítva, új T-3.11a, T-6.5a (a SPEC v0.4 miatt); ez az Állapot szakasz.
+  - `docs/tasks-done.md`: T-0.4 sora.
+  - `CLAUDE.md`: „Session indítása” szakasz (átadási mechanizmus).
+  - `docs/jegyzetek/`: D-17 és FR-21 hatása (rendszerterv 11, telepítés-üzemeltetés 8, kézikönyv 3, 5, 7).
+- **Következő lépés:** commit és PR. A T-0.13 merge-e után a következő feladat – javaslat: **T-0.5** (CI), majd T-0.7 és M1 (T-1.1-től).
+- **A felhasználótól várt:** jóváhagyás a commitra, a pushra és a PR-ra.
+
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
 |---|---|---|---|---|---|
-| T-0.4 | #38335 | `task/38335-T-0.4-solution-vaz` | 2026-12-21 19:59 | | |
+| T-0.4 | #38335 | `task/38335-T-0.4-solution-vaz` | 2026-12-21 19:59 | 2026-12-22 08:17 | 12ó 18p |
+| T-0.13 | #38336 | `task/38336-T-0.13-spec-0.4` | 2026-12-22 09:49 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -56,13 +73,13 @@ Ezek nem az új repó feladatai, de az átállásig a régi kliens üzeme rajtuk
 |---|---|---|---|
 | T-0.1 | [ ] 👤 Az új teszt (Windows 2022) és éles (Linux Docker) host **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
 | T-0.2 | [ ] 👤 Titokrotáció: régi tokenek, a `DWHService.cs` teszt jelszava, a `docker-compose.yml` DB jelszava; a titkok eltávolítása a régi repók aktív ágáról | 10, R-06 | a régi titkok érvénytelenek |
-| T-0.4 | [~] Solution-váz: `.slnx`, `global.json`, `Directory.Build.props` (net10.0, nullable, warnings as errors, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild`), `Directory.Packages.props` (CPM), `.editorconfig`, StyleCop (`stylecop.json`), `BannedSymbols.txt` (`DateTime.Now/UtcNow/Today`, `DateTimeOffset.Now/UtcNow`), MinVer; a projektek üresen, tesztprojekt egyelőre csak a `Core.Tests` (az `Infrastructure.Tests` a T-2.1-gyel, a `Golden.Tests` a T-4.2-vel jön létre, mert üres xUnit v3 tesztprojekttel a `dotnet test` 8-as kóddal bukik); architektúra-teszt (Core ↛ Infrastructure, Worker) | 9.2, 9.3 | `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` zöld; `DateTime.Now` használata buildhibát ad |
 | T-0.5 | [ ] CI (GitHub Actions): build, `dotnet format --verify-no-changes`, unit és integrációs teszt Dockerrel, lefedettség-riport, gitleaks; Dependabot; PR-sablon (feladat-ID, T-azonosító, érintett BR-ek) | 15 | minden PR-en lefut |
 | T-0.6 | [ ] 👤 Az aktuális WSDL beszerzése a KKSzB gateway-ről, verziózva a repóba ⛔ NY-19 | 7.1 | WSDL a repóban, forrással és dátummal |
 | T-0.7 | [ ] A spec-dokumentumok másolata `docs/spec/` alá, verziószámos fájlnévvel (a mintacsomag **nem**) | 15.2, NFR-11 | xlsx-ek a repóban |
 | T-0.8 | [ ] 👤 R-01 hatásfelmérés (Melléklet C) az éles DB-n, mind a hat táblára | 18, NY-08 | érintett rekordszám táblánként dokumentálva |
 | T-0.9 | [ ] 👤 A teljes `KuldesLog` folytonossági vizsgálata (Melléklet D); a hézagok és beragadt rekordok (pl. 4748) tisztázása | 16 F0 | eltéréslista, mindegyikhez döntés |
 | T-0.10 | [ ] 👤 Kérdéscsomag a DWH supportnak: NY-02, 03, 04, 05, 07, 08, 13, 17, 19, 20, 22 | 19 | válaszok a SPEC-be bevezetve |
+| T-0.13 | [~] SPEC v0.4 bevezetése: D-17 (hajnali küldés, napi egy esti státuszlekérdezés, polling nélkül), G3 alapelv, FR-21 / BR-59d `LancIgazitas`, FR-46; a TASKS.md érintett sorai (T-3.8, T-3.11a, T-3.15, T-6.5a); a `docs/jegyzetek/` frissítése; CLAUDE.md „Session indítása” és TASKS.md „Állapot (átadás)” | 1, 5, 6.9a, 10, 14, 20 | a SPEC v0.4, a TASKS.md, a jegyzetek és a CLAUDE.md a `master`-en, PR-ral |
 | T-0.11 | [ ] 👤 Kérdések az üzemeltetésnek: NY-06, 09, 10, 12, 14, 21, 25; az IT-nak: NY-11; a szakrendszergazdának: NY-16, NY-23 | 19 | válaszok a SPEC-be bevezetve |
 
 ---
@@ -120,14 +137,15 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
 | T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
 | T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
-| T-3.8 | [ ] Státuszkövetés, hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, BR-60c, BR-62 | fake státuszsorozatok |
+| T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
 | T-3.9 | [ ] Automatikus egyeztetés bekötése | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
 | T-3.11 | [ ] Kézi feladattípusok: StatuszLekerdezes, PotloKuldes, DryRun, Ujrakuldes, LancUjrainditas, KuldesLezarasa, Kapcsolatteszt | FR-10 – FR-17 | típusonként integrációs teszt |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
+| T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás, elavult előnézet elutasítása, `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
 | T-3.13 | [ ] CLI: `run-once <feladattípus> [--adatkor] [--dry-run]`, `KuldesFeladat` naplózással | 9.4/6 | UI nélkül pótló küldés indítható |
 | T-3.14 | [ ] Szívverés (`WorkerAllapot`), `/health` | 9.4/4, 9.4/7, NFR-31 | Docker `HEALTHCHECK` működik |
-| T-3.15 | [ ] Értesítések: FR-40 – FR-45 | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
+| T-3.15 | [ ] Értesítések: FR-40 – FR-46 | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
 | T-3.16 | [ ] Strukturált naplózás (Serilog, konzol JSON / gördülő fájl) | NFR-30 | a kötelező mezők megjelennek; token nincs a naplóban |
 
 ---
@@ -163,6 +181,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-6.3 | [ ] Áttekintés (adatkör-kártyák, hézagjelzés, szívverés, token- és tanúsítványlejárat) | FR-30, FR-34 | – |
 | T-6.4 | [ ] Küldések lista és részletek (idővonal, hibanapló, `ERRORS`, csomag letöltése) | FR-31, FR-32 | – |
 | T-6.5 | [ ] Feladatok lista, új feladat varázsló, visszavonás; megerősítés a kockázatos műveleteknél | FR-33, FR-17, 11.2 | – |
+| T-6.5a | [ ] „Lánc igazítása” űrlap (DWH szerinti időszak, forrás, indoklás), előnézet megjelenítése, jóváhagyás után végrehajtás | FR-21, BR-59d, 11.3 | csak admin; előnézet nélkül nem indítható |
 | T-6.6 | [ ] Rendszer oldal, kapcsolatteszt indítása | FR-34, FR-16 | – |
 | T-6.7 | [ ] Környezetjelző sáv (ÉLES / TESZT) | FR-35 | minden oldalon |
 | T-6.8 | [ ] 👤 Felhasználói elfogadás a szakrendszergazdával | F5 | elfogadva |
