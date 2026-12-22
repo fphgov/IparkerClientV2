@@ -27,12 +27,12 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 11:35
+- **Frissítve:** 2026-12-22 11:50
 - **Utolsó lezárt feladat:** T-0.5 (#38337, PR #3, merge 2026-12-22 10:31). Ágvédelem: 👤 a felhasználó állítja be (a parancsot megkapta).
-- **Folyamatban lévő feladat:** **T-0.7** (spec-xlsx-ek), #38338, ág `task/38338-T-0.7-spec-xlsx`. Terv jóváhagyva 11:18: a dokumentumok közzétehetők; **tisztított másolat** (szerző, megjegyzések, nyomtatóbeállítás, helyi útvonal törölve, a cellatartalom azonos). **Megvalósítva, nincs commitolva.**
-- **Nem commitolt változások az ágon:** `docs/spec/` (3 xlsx, `README.md`, `xlsx_tisztitas.py`); jegyzet (rendszerterv 10); a T-0.5 lezárása (Munkanapló, `tasks-done.md`); `.github/dependabot.yml`: .NET-hez kötött főverzió-emelés tiltva (a Dependabot PR #4 lezárva). Mind egy commitba és a T-0.7 PR-jába megy (ne aprózzuk el a PR-eket).
-- **Következő lépés:** commit + push + PR a felhasználó kérésére.
-- **A felhasználótól várt:** a commit/push/PR engedélyezése.
+- **Folyamatban lévő feladat:** **T-0.7** (spec-xlsx-ek), #38338, ág `task/38338-T-0.7-spec-xlsx`. Commitolva, pusholva, **PR #6 nyitva, a CI zöld**; merge-re vár. A PR a Dependabot főverzió-tiltását is tartalmazza; a Dependabot PR #4 (SDK 11) és #5 (Hosting 11) lezárva.
+- **Merge után:** Munkanapló befejezés (`gh pr view 6 --json mergedAt`); a T-0.7 sora a `tasks-done.md`-be (döntés: a dokumentumok közzétehetők, tisztított másolat; a T-0.5 utánjavítása is ebben a PR-ben); helyi ág törlése; ez a szakasz a következő feladatra áll.
+- **Következő feladat (javaslat):** M1, T-1.1.
+- **A felhasználótól várt:** a PR #6 átnézése és merge-e.
 
 ## Munkanapló
 
