@@ -22,7 +22,7 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
   - `gitleaks`: a teljes git-előzmény titokkeresése a `zricethezav/gitleaks` image-dzsel (verzió és digest rögzítve), `--redact` kapcsolóval. A `gitleaks-action` szervezeti repóban licencet kérne, ezért nem azt használjuk.
 - **Rögzített actionök** (T-0.5): minden `uses:` commit-SHA-ra mutat (mellette kommentben a verzió); kézzel ne írjuk át taggé.
 - **Dependabot** (T-0.5): `.github/dependabot.yml` – NuGet (CPM, lock fájlokkal), .NET SDK (`global.json`), GitHub Actions; hétfőnként 06:00, csoportosítva. A PR-eket a CI ellenőrzi, merge kézzel.
-- **Ágvédelem** (T-0.5, 👤): a `master`-en kötelező a `build-test` és a `gitleaks` zöld állapota, és PR nélkül nem lehet közvetlenül pusholni.
+- **Ágvédelem** (T-0.5, 👤, beállítva 2026-12-22): `master-vedelem` branch ruleset a default ágra (Settings → Rules → Rulesets). Tiltja a törlést és a force pusht; csak PR-ral lehet merge-elni (0 kötelező jóváhagyás); kötelező a `build-test` és a `gitleaks`, és az ágnak naprakésznek kell lennie a `master`-hez képest. Megkerülni csak a Repository admin szerepkör tudja (vészhelyzetre).
 
 ## 6. Konfiguráció és titkok
 - Forrás: SPEC 10.
@@ -39,7 +39,8 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - Forrás: SPEC 14.3 (tokencsere, CA-csere, titokrotáció, image-frissítés).
 
 ## 10. Hibaelhárítás (runbook)
-- Forrás: SPEC 14.4. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 14.4.
+- **Deperson-hiba a bevásárlóközpont állománynál** (T-1.1, R-22): az új kliens a `kozter_nev` és `cim_kieg` mezőt `egyeb` eljárással küldi (a régi `v` helyett). Ha a Deperson emiatt hibát ad, vagy a DWH jelez, a régi érték visszaállítható: `src/Iparker.Dwh.Core/Adatkorok/UzletLeirok.cs`, `Bevasarlokp()`, a két oszlop `deperszon` paramétere (kódmódosítás és kiadás kell, a spec-teszt kivétellistájába is fel kell venni).
 
 ## 11. Verziók és visszaállás
 - **Verziószám** (T-0.4): git tagből (`vX.Y.Z`, MinVer); kiadáskor tag kell.

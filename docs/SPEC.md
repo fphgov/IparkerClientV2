@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.4 (tervezet) |
+| **Verzió** | 0.5 (tervezet) |
 | **Dátum** | 2026-12-22 |
+| **Változás (0.5)** | A Deperson felé a régi kliens fieldMappingje megy, az `egyeb_uzem_azon` továbbra is deperszonalizálás nélkül (BR-04, BR-04a, R-13, NY-07); a bevásárlóközpont `\|v` elírása javítva (R-22); a régi kliens további hibái a DB-séma alapján (R-23, R-24); a spec-teszt a típust és a formátumot is összeveti (15.2); „Adatkör-leíró” a fogalomtárban |
 | **Változás (0.4)** | A küldés és a státuszlekérdezés külön ütemezve marad, mint a régi kliensben: hajnali küldés, napi egy esti státuszlekérdezés, folyamatos követés nélkül (FR-03, BR-62, BR-59, FR-46, D-17); kódmódosítás nélkül javítható hiba felületről javítható (G3), új `LancIgazitas` művelet (FR-21, BR-59d, 14.4) |
 | **Változás (0.3)** | A 2026-12-i incidens tényei (kézi láncjavítás, a NISZ-értesítés dátuma); 903 a mérföldkövekben; a CA-kezelés egységesítése (BR-65b); új repó (`fphgov/IparkerClientV2`), repószerkezet, kódminőségi eszközök; D-09 megerősítve, D-16 (magyar azonosítók) |
 | **Változás (0.2)** | Pontosítás az általános interfész-specifikáció v2.6, a hibakód-katalógus v4.1, a deperszonalizációs fieldMapping v1.3, a Smoke-leírás v1.2 és a WSDL-elérhetőségi tájékoztató alapján |
@@ -92,6 +93,7 @@ Helyük: `H:\MUNKA\IPARKER\FRISS\`. Az ugyanott lévő GAZD üzleti melléklet (
 | **Adatkör** | Egy csomagba tartozó állományok köre (szállás, üzlet). |
 | **Csomag** | Egy adatkör egy időszakra vonatkozó `.tar.gz` fájlja (adatállományok + napló). |
 | **Állomány** | A csomagon belüli `.dat` (adat) vagy `.log` (napló) fájl. |
+| **Adatkör-leíró** | Egy adatkör állományainak deklaratív, C#-ban írt leírása: állományonként a forrás (tábla, delta-oszlop), az oszlopok (DWH-név, forrásmező, adattípus, elsődleges kulcs, deperszonalizációs eljárás) (BR-01, D-10, D-15). |
 | **Delta** | Az időszakban létrejött vagy módosult rekordok teljes sorai. |
 | **Időszak** | `[tol, ig]` zárt napi intervallum; a csomag nevében `yyyyMMdd`, a sorokban `yyyy-MM-dd`. |
 | **Küldés** | Egy csomag előállítása és feladása; egy `KuldesLog` rekord. |
@@ -244,18 +246,19 @@ Az oszlopok pontos listája és sorrendje az üzleti specifikáció „Állomán
 - **BR-01:** Az állományok leírását (oszlopok, forrásmezők, formázás, deperszonalizálás) adatkörönként **deklaratív leíróban** kell megadni (D-10), nem kézzel írt metódusokban.
 - **BR-02:** Automatikus teszt ellenőrzi, hogy a leírók oszloplistája és deperszonalizációs beállítása megegyezik az üzleti specifikáció xlsx-szel (15.2).
 - **BR-03:** Az `aktiv` jel kezelése (törlés jelzése) a forrásadatbázisban történik; a kliens a mezőt változatlanul adja át.
-- **BR-04:** A deperszonalizációs mezőleképezés hivatalos forrása a *fieldMapping v1.3* dokumentum. Az xlsx „Deperszon. eljárás” oszlopában szereplő `adoazon_cdv` csak megnevezés; a tényleges eljárásnév `Adoazonosito_CDV` (a régi kliens kisbetűs `adoazonosito_cdv` értéket küld, ezt a Deperson elfogadja). A hivatalos leképezések:
+- **BR-04:** A deperszonalizációs mezőleképezés hivatkozási alapja a *fieldMapping v1.3* dokumentum. Az **elküldött** fieldMapping azonban a régi kliens éles konfigurációjával azonos (kompatibilitás: a Deperson ugyanarra a bemenetre ugyanazt az álnevet adja), egyetlen javítással (R-22). Az xlsx „Deperszon. eljárás” oszlopában szereplő `adoazon_cdv` csak megnevezés; a v1.3 szerinti eljárásnév `Adoazonosito_CDV`. A régi kliens minden eljárásnevet kisbetűvel küld (`egyeb`, `adoazonosito_cdv`), ezt a Deperson elfogadja, és az új kliens is így küldi. Az elküldött leképezések:
 
-  | Állomány | fieldMapping (v1.3) |
-  |---|---|
-  | szallas/uzem | `uzem_nev\|Egyeb,adoazonosito\|Adoazonosito_CDV,kozter_nev\|Egyeb,kozter_jell\|Egyeb,hazszam\|Egyeb,cim_kieg\|Egyeb` |
-  | szallas/szhely | `szhely_nev\|Egyeb,kozter_nev\|Egyeb,kozter_jell\|Egyeb,cim_hazsz\|Egyeb,cim_kieg\|Egyeb,hrsz\|Egyeb` |
-  | uzlet/bevasarlokp | `bevkp_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb,hrsz\|egyeb` |
-  | uzlet/uzlet | `uzlet_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb,hrsz\|egyeb` |
-  | uzlet/uzem | `uzem_nev\|egyeb,adoszam\|adoazonosito_cdv,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb,egyeb_uzem_azon\|egyeb` |
-  | uzlet/tulajdonos | `tulaj_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb` |
+  | Állomány | Elküldött fieldMapping | Eltérés a v1.3-tól |
+  |---|---|---|
+  | szallas/uzem | `uzem_nev\|egyeb,adoazonosito\|adoazonosito_cdv,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb` | csak kis- és nagybetű |
+  | szallas/szhely | `szhely_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,cim_hazsz\|egyeb,cim_kieg\|egyeb,hrsz\|egyeb` | csak kis- és nagybetű |
+  | uzlet/bevasarlokp | `bevkp_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb,hrsz\|egyeb` | – (a régi kliens `kozter_nev\|v`, `cim_kieg\|v` értékét javítjuk, R-22) |
+  | uzlet/uzlet | `uzlet_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb,hrsz\|egyeb` | – |
+  | uzlet/uzem | `uzem_nev\|egyeb,adoszam\|adoazonosito_cdv,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb` | nincs benne `egyeb_uzem_azon\|egyeb` (BR-04a) |
+  | uzlet/tulajdonos | `tulaj_nev\|egyeb,kozter_nev\|egyeb,kozter_jell\|egyeb,hazszam\|egyeb,cim_kieg\|egyeb` | – |
 
-- **BR-04a:** A régi kliens az uzlet/`uzem` állományban az `egyeb_uzem_azon` mezőt **deperszonalizálás nélkül** küldi (R-13). Az új kliens a v1.3 szerint deperszonalizálja. Mivel ez megváltoztatja a mező értékét a DWH-ban, a bevezetés időpontját a DWH supporttal egyeztetni kell (NY-07).
+  A spec-megfelelőségi teszt (15.2) a v1.3-mal veti össze a leírókat; a fenti eltérések a kivétellistában szerepelnek.
+- **BR-04a:** Az uzlet/`uzem` állományban az `egyeb_uzem_azon` mező a régi klienshez hasonlóan **deperszonalizálás nélkül** megy (R-13). A v1.3-ra átállás megváltoztatná a mező értékét a DWH-ban, ezért csak a DWH supporttal egyeztetett, külön döntéssel történhet (NY-07, T-8.5).
 
 ### 6.2 Csomag és állományformátum
 
@@ -832,7 +835,7 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 
 | ID | Terület | Követelmény |
 |---|---|---|
-| NFR-01 | Kompatibilitás | A csomag kibontott tartalma a sorrendtől eltekintve bájtra azonos a régi kliens kimenetével ugyanarra az időszakra és adatállapotra, a dokumentált szándékos eltérések kivételével: R-01 (több sor), BR-07a (mezőtisztítás), BR-08a (rendezés), BR-04a (`egyeb_uzem_azon` deperszonalizálása, ha bevezetésre kerül), BR-09a (fájljogosultság). Lásd 15.3. |
+| NFR-01 | Kompatibilitás | A csomag kibontott tartalma a sorrendtől eltekintve bájtra azonos a régi kliens kimenetével ugyanarra az időszakra és adatállapotra, a dokumentált szándékos eltérések kivételével: R-01 (több sor), BR-07a (mezőtisztítás), BR-08a (rendezés), R-22 (bevásárlóközpont `kozter_nev`, `cim_kieg` deperszonalizálása), R-23 (`ntak_azon` értékek, az `uzlet` 55 oszlopa), R-24 (a régi kliens által nem küldhető sorok), BR-09a (fájljogosultság). Lásd 15.3. |
 | NFR-02 | Kompatibilitás | A meglévő `KuldesLog` lánc megszakítás nélkül folytatható; az új kliens által írt rekordokat a régi kliens is értelmezni tudja (visszaállíthatóság). |
 | NFR-05 | Biztonság | Környezet-végpont egyezés ellenőrzése induláskor (4. fejezet). |
 | NFR-10 | Biztonság | Titok nincs a repóban, a naplóban és a hibaüzenetekben; a token naplózása tilos. |
@@ -945,14 +948,14 @@ Időszak-szabály (BR-10–13), állapotgép (minden megengedett és tiltott át
 
 ### 15.2 Spec-megfelelőség
 
-Teszt olvassa az üzleti specifikáció xlsx „Állományok” fülét és a fieldMapping v1.3 xlsx-et, és összeveti az adatkör-leírókkal: oszlopnevek, sorrend, elsődleges kulcsok (az FR-07 egyediség-ellenőrzéséhez), deperszonalizációs leképezés. Az ismert, szándékos eltérések explicit kivétellistában szerepelnek.
+Teszt olvassa az üzleti specifikáció xlsx „Állományok” fülét és a fieldMapping v1.3 xlsx-et, és összeveti az adatkör-leírókkal: oszlopnevek, sorrend, elsődleges kulcsok (az FR-07 egyediség-ellenőrzéséhez), adattípus és formátum (a BR-08 szerinti formázó kiválasztásához), deperszonalizációs leképezés. Az ismert, szándékos eltérések explicit kivétellistában szerepelnek.
 
 A tesztek a spec-dokumentumok másolatát a repóban, `docs/spec/` alatt használják (verziószámmal a fájlnévben).
 
 ### 15.3 Golden / párhuzamos összevetés
 
 - Ugyanarra a DB-állapotra és időszakra a régi kliens (vagy annak csomagkészítő része) és az új dry-run kimenete kibontva, állományonként összehasonlítva. Mivel az új kliens rendez (BR-08a), az összevetés a fejléc után rendezett sorhalmazokon történik.
-- Elvárt eltérések: R-01 javítása (több sor a hat `datetime` táblában), mezőtisztítás (BR-07a), `egyeb_uzem_azon` (BR-04a), tar fájljogosultság. Ezeket a teszt sor, illetve mező szinten kimutatja és dokumentálja.
+- Elvárt eltérések: R-01 javítása (több sor a hat `datetime` táblában), mezőtisztítás (BR-07a), a bevásárlóközpont `kozter_nev` és `cim_kieg` mezője (R-22), `ntak_azon` és az `uzlet` 55 oszlopa (R-23), a `bevasarlokp`, `kulonengedely`, `forg` sorai, amelyeknél a régi kliens elszállt (R-24), tar fájljogosultság. Ezeket a teszt sor, illetve mező szinten kimutatja és dokumentálja.
 - Az átállás feltétele: **legalább 10 egymást követő éles napon** nincs nem várt eltérés (F4).
 
 ### 15.4 Integrációs
@@ -1026,7 +1029,10 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | R-20 | Az értesítő e-mail küldése a csomagkészítés része: ha az SMTP relay nem érhető el, a `SendEmail` kivétele megszakítja a küldést | egy mellékes szolgáltatás kiesése leállítja az adatküldést. **Igazolt:** 2026-12-14-től a szállás adatkör emiatt nem küld (`ERRORS` 16521, 16523, 16526, 16529, 16533) | NFR-23: az értesítés hibája csak naplózódik, a küldést nem befolyásolja |
 | R-21 | Feltöltési timeout vagy kapcsolatbontás után a kliens a küldést sikertelennek (60) jelöli, pedig a DWH megkaphatta | a lánc a kliens és a DWH között elcsúszik, a következő csomag átfedő lesz (203), és kézzel kell rendbe tenni. **Igazolt:** `KuldesLog` 10144 (2026-12-12): öt timeout/kapcsolatbontás után 60, a DWH 203-as üzenete szerint viszont ez az utolsó sikeres intervallum; a következő csomagot (10145) a DWH 203-mal és 210-zel elutasította. **Kézi javítás 2026-12-18-án:** 10144 → 50 (`UzenetAzonosito = KEZI-10144-DWH203`), 10145 → 60; mentés: `KuldesLog_Mentes_20261218`, napló: `ERRORS` 16535. A gateway 2026-12-18 04:00-kor még kapcsolatbontással válaszolt (`ERRORS` 16534) | 903-as „bizonytalan” állapot és automatikus egyeztetés (FR-08, BR-57, BR-58) |
 | R-17 | Hibanaplózás küldés-azonosító nélkül: az `ERRORS` sorok egy részében `KuldesLogId = 0` (pl. az R-16 esete) | a hiba nem köthető a küldéshez, a felületen nem jelenne meg a küldés részleteinél | BR-64: minden hiba a `KuldesLog`-hoz kötve rögzül; ha még nincs küldés, `NULL` (soha nem 0), és a feladat eredményében (`KuldesFeladat.EredmenyUzenet`) is megjelenik |
-| R-13 | uzlet/`uzem` `egyeb_uzem_azon` mező deperszonalizálás nélkül megy | a fieldMapping v1.3 szerint deperszonalizálandó adat tisztán kerül a DWH-ba | BR-04a, NY-07 |
+| R-13 | uzlet/`uzem` `egyeb_uzem_azon` mező deperszonalizálás nélkül megy | a fieldMapping v1.3 szerint deperszonalizálandó adat tisztán kerül a DWH-ba | nem változik (kompatibilitás: a DWH-ban a mező értéke nem változhat váratlanul); átállás csak egyeztetett döntéssel: BR-04a, NY-07 |
+| R-22 | uzlet/`bevasarlokp` fieldMapping: `kozter_nev\|v`, `cim_kieg\|v` (elírás, a v1.3 szerint `egyeb`); élesben is így van | a két mező deperszonalizálása bizonytalan (a Deperson a `v` eljárásra hibát ad vagy változatlanul átengedi) | javítva `egyeb`-re (BR-04). Ha a Deperson ezzel hibát ad vagy a DWH-ban gondot okoz, visszaállítható a régi értékre. |
+| R-23 | Az `uzlet` állományból hiányzik az `ntak_azon` oszlop (54 oszlop a v3.1 55-öse helyett); a `szhely` állományban az `ntak_azon` üresen megy, pedig a DB-ben van | hiányos adat a DWH-ban; az `uzlet` oszlopszáma eltér a spectől | 55 oszlop, az `ntak_azon` a DB-ből (6.1) |
+| R-24 | Nem létező oszlopra hivatkozik (`Bevasarlokp.hrsz`, `Kulonengedely.aktiv`), a `Forg.Ev` (`int`) mezőt dátumként olvassa | ha a táblában van módosult sor, a csomagkészítés kivétellel leáll, az adatkör aznap nem megy el | `bevasarlokp.hrsz` üresen, a fieldMappingben marad (BR-04); `kulonengedely.aktiv` = `1`; `forg.ev` évszám `yyyy` alakban (BR-08) |
 | R-14 | Nincs mezőtisztítás (`\|`, sortörés) és rendezés | egy `\|`-t vagy sortörést tartalmazó szöveg elcsúsztatja az oszlopokat (20-as hiba); rendezési elvárás nem teljesül | BR-07a, BR-08a, FR-07 |
 | R-15 | `KuldesSorszama` csak sikeres küldés megismétlésekor nő | ha egy elutasított csomag után ugyanarra az időszakra megy új csomag, a DWH „A csomag már létezik.” hibával elutasítja | BR-14 |
 
@@ -1042,7 +1048,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | NY-04 | Ismételt küldésnél melyik checksumra kell láncolni? | DWH support | BR-41 |
 | NY-05 | *Részben lezárva:* azonos csomagnévre a DWH „A csomag már létezik.” faulttal válaszol (BR-60b). Nyitott: timeout utáni újrapróbáláskor ez biztosan azt jelenti-e, hogy az első kísérlet beérkezett és feldolgozásra kerül? | DWH support | BR-61, BR-60b |
 | NY-06 | Deperson: futó verzió; a reperszonalizációs DB és a salt helye; a költöztetés módja úgy, hogy az álnevek ne változzanak. (A fontosságát az általános spec 3.2.2 megerősíti.) | üzemeltetés, ASP Keret | 13.3, BR-56d, kiemelt kockázat |
-| NY-07 | *Részben lezárva* a fieldMapping v1.3-mal (az eljárásnevek rendben vannak). Nyitott: az `egyeb_uzem_azon` deperszonalizálásának bevezetése mikor és hogyan történjen; kell-e a korábban tisztán küldött értékeket a DWH-ban kezelni? | DWH support, adatvédelem | BR-04a, R-13 |
+| NY-07 | *Részben lezárva* a fieldMapping v1.3-mal (az eljárásnevek rendben vannak). Az új kliens a régi leképezést küldi (BR-04, 2026-12-22). Nyitott: kell-e és mikor kell az `egyeb_uzem_azon` deperszonalizálására átállni; kell-e a korábban tisztán küldött értékeket a DWH-ban kezelni? Az M1-et nem blokkolja. | DWH support, adatvédelem | BR-04a, R-13 |
 | NY-08 | R-01 pótlása: elfogadja-e a DWH a hat tábla teljes újraküldését delta csomagban? Milyen formában? | DWH support | FR-18 |
 | NY-09 | Teszt (Windows 2022): worker Windows Service-ként; web IIS-ben vagy Kestrelen; Deperson Windows csomagként vagy konténerben? | üzemeltetés | 4, 13.2 |
 | NY-10 | Éles Linux host, image registry (privát?), SQL login, hálózati szabályok. Jelölt: az eszkozg által is használt LINVDOCK1T (teszt) / LINVDOCK1 (éles) Ubuntu Docker hostok (self-hosted runner, Azure Container Registry), vagy egy külön igényelt szerver; a döntés a felhasználónál. | felhasználó, üzemeltetés | 13.1 |
