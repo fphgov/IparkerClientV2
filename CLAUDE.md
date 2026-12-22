@@ -36,6 +36,10 @@ Az előző session beszélgetése elveszik; a folytatáshoz szükséges állapot
 
 Az „Állapot (átadás)” szakaszt **minden fordulópontnál frissítsd**: feladat kezdése (ID, ág), terv jóváhagyása, eltérés vagy nyitott kérdés, commit/PR, merge, SPEC-javaslat elfogadása, és mindig, mielőtt a felhasználónak `/clear`-t javasolsz. Ide kerül minden, ami csak a beszélgetésben hangzott el, de a folytatáshoz kell (jóváhagyott terv lényege, félbehagyott lépés, a felhasználótól várt válasz). Röviden; a kész feladat megjegyzése a merge után a `tasks-done.md`-be megy, az Állapot szakasz pedig a következő lépésre áll.
 
+**A `/clear` ütemezése.** A `/clear`-t a felhasználó adja ki, de **Claude jelzi, mikor jöhet**, egy külön sorban: `🔄 Jöhet a /clear – az új session: <mi következik>`. Előtte az Állapot szakasz naprakész, és a munkakönyvtár változásait az Állapot leírja. Jelzési pontok:
+- **feladathatár:** az előző feladat lezárása és az új feladat ágának létrehozása után (ez a rendes eset, feladatonként egyszer);
+- **hosszú session közben:** ha a beszélgetés már hosszú (sok fájlolvasás, több kör javítás), a következő biztonságos ponton: jóváhagyott terv után, vagy commit után, zöld builddel. Félbehagyott szerkesztés, piros build vagy megválaszolatlan kérdés mellett nem.
+
 ## Munkamód (kötelező)
 
 1. **Egyszerre egy feladat** a TASKS.md-ből, a sorrendet és a függőségeket tartva.
@@ -61,7 +65,7 @@ dotnet format --verify-no-changes
 dotnet run --project src/Iparker.Dwh.Worker -- run-once PotloKuldes --adatkor SZALLAS --dry-run
 ```
 
-Csomagverzió csak a `Directory.Packages.props`-ban lehet (Central Package Management); a `.csproj`-ban verzió nélküli `PackageReference`. **Új NuGet-csomag felvétele előtt kérdezz.**
+Csomagverzió csak a `Directory.Packages.props`-ban lehet (Central Package Management); a `.csproj`-ban verzió nélküli `PackageReference`. **Új NuGet-csomag felvétele előtt kérdezz.** Csomagváltás után a `packages.lock.json` fájlokat is commitold (a CI `--locked-mode`-ban restore-ol).
 
 ## Felépítés (SPEC 9)
 

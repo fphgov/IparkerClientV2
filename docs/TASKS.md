@@ -27,24 +27,20 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 10:00
-- **Utolsó lezárt feladat:** T-0.4 (PR #1, merge 2026-12-22 08:17); archiválva a `tasks-done.md`-be.
-- **Folyamatban lévő feladat:** T-0.13 (#38336), ág `task/38336-T-0.13-spec-0.4`. Commitolva és pusholva, **PR #2 nyitva, merge-re vár**. Merge után: Munkanapló befejezés (`gh pr view 2 --json mergedAt`), a T-0.13 sora a `tasks-done.md`-be, ez a szakasz a következő feladatra áll.
-- **A T-0.13 tartalma (PR #2):**
-  - `docs/SPEC.md` v0.4: D-17 (hajnali küldés 05:00 előtt, napi egy esti státuszlekérdezés, polling nélkül), G3 alapelv, FR-21 / BR-59d `LancIgazitas`, FR-46; a felhasználó jóváhagyta (előző session).
-  - `docs/TASKS.md`: T-0.4 lezárása a Munkanaplóban; T-3.8, T-3.15 módosítva, új T-3.11a, T-6.5a (a SPEC v0.4 miatt); ez az Állapot szakasz.
-  - `docs/tasks-done.md`: T-0.4 sora.
-  - `CLAUDE.md`: „Session indítása” szakasz (átadási mechanizmus).
-  - `docs/jegyzetek/`: D-17 és FR-21 hatása (rendszerterv 11, telepítés-üzemeltetés 8, kézikönyv 3, 5, 7).
-- **Következő lépés:** a PR #2 merge-e. Utána a következő feladat – javaslat: **T-0.5** (CI), majd T-0.7 és M1 (T-1.1-től).
-- **A felhasználótól várt:** a PR #2 átnézése és merge-e.
+- **Frissítve:** 2026-12-22 10:32
+- **Utolsó lezárt feladat:** T-0.13 (#38336, PR #2, merge 2026-12-22 10:02).
+- **Folyamatban lévő feladat:** **T-0.5** (CI), #38337, ág `task/38337-T-0.5-ci`. Commitolva, pusholva, **PR #3 nyitva, a CI első futása zöld** (`build-test` 45 mp, `gitleaks` 5 commit, nincs találat); merge-re vár.
+- **Merge után:** Munkanapló befejezés (`gh pr view 3 --json mergedAt`), a T-0.5 sora a `tasks-done.md`-be (döntések: gitleaks image a licences action helyett; NFR-41 kapu üres Core-nál átenged; NuGet lock fájlok), ez a szakasz a következő feladatra áll. 👤 ágvédelem a `master`-en: kötelező `build-test` és `gitleaks`; Claude megadja a `gh api` parancsot.
+- **Következő feladat (javaslat):** T-0.7 (spec-xlsx-ek a `docs/spec/` alá), majd M1 (T-1.1-től).
+- **A felhasználótól várt:** a PR #3 átnézése és merge-e.
 
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
 |---|---|---|---|---|---|
 | T-0.4 | #38335 | `task/38335-T-0.4-solution-vaz` | 2026-12-21 19:59 | 2026-12-22 08:17 | 12ó 18p |
-| T-0.13 | #38336 | `task/38336-T-0.13-spec-0.4` | 2026-12-22 09:49 | | |
+| T-0.13 | #38336 | `task/38336-T-0.13-spec-0.4` | 2026-12-22 09:49 | 2026-12-22 10:02 | 13p |
+| T-0.5 | #38337 | `task/38337-T-0.5-ci` | 2026-12-22 10:11 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -73,13 +69,12 @@ Ezek nem az új repó feladatai, de az átállásig a régi kliens üzeme rajtuk
 |---|---|---|---|
 | T-0.1 | [ ] 👤 Az új teszt (Windows 2022) és éles (Linux Docker) host **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
 | T-0.2 | [ ] 👤 Titokrotáció: régi tokenek, a `DWHService.cs` teszt jelszava, a `docker-compose.yml` DB jelszava; a titkok eltávolítása a régi repók aktív ágáról | 10, R-06 | a régi titkok érvénytelenek |
-| T-0.5 | [ ] CI (GitHub Actions): build, `dotnet format --verify-no-changes`, unit és integrációs teszt Dockerrel, lefedettség-riport, gitleaks; Dependabot; PR-sablon (feladat-ID, T-azonosító, érintett BR-ek) | 15 | minden PR-en lefut |
+| T-0.5 | [~] CI (GitHub Actions): build, `dotnet format --verify-no-changes`, unit és integrációs teszt Dockerrel, lefedettség-riport, gitleaks; Dependabot; PR-sablon (feladat-ID, T-azonosító, érintett BR-ek) | 15 | minden PR-en lefut |
 | T-0.6 | [ ] 👤 Az aktuális WSDL beszerzése a KKSzB gateway-ről, verziózva a repóba ⛔ NY-19 | 7.1 | WSDL a repóban, forrással és dátummal |
 | T-0.7 | [ ] A spec-dokumentumok másolata `docs/spec/` alá, verziószámos fájlnévvel (a mintacsomag **nem**) | 15.2, NFR-11 | xlsx-ek a repóban |
 | T-0.8 | [ ] 👤 R-01 hatásfelmérés (Melléklet C) az éles DB-n, mind a hat táblára | 18, NY-08 | érintett rekordszám táblánként dokumentálva |
 | T-0.9 | [ ] 👤 A teljes `KuldesLog` folytonossági vizsgálata (Melléklet D); a hézagok és beragadt rekordok (pl. 4748) tisztázása | 16 F0 | eltéréslista, mindegyikhez döntés |
 | T-0.10 | [ ] 👤 Kérdéscsomag a DWH supportnak: NY-02, 03, 04, 05, 07, 08, 13, 17, 19, 20, 22 | 19 | válaszok a SPEC-be bevezetve |
-| T-0.13 | [~] SPEC v0.4 bevezetése: D-17 (hajnali küldés, napi egy esti státuszlekérdezés, polling nélkül), G3 alapelv, FR-21 / BR-59d `LancIgazitas`, FR-46; a TASKS.md érintett sorai (T-3.8, T-3.11a, T-3.15, T-6.5a); a `docs/jegyzetek/` frissítése; CLAUDE.md „Session indítása” és TASKS.md „Állapot (átadás)” | 1, 5, 6.9a, 10, 14, 20 | a SPEC v0.4, a TASKS.md, a jegyzetek és a CLAUDE.md a `master`-en, PR-ral |
 | T-0.11 | [ ] 👤 Kérdések az üzemeltetésnek: NY-06, 09, 10, 12, 14, 21, 25; az IT-nak: NY-11; a szakrendszergazdának: NY-16, NY-23 | 19 | válaszok a SPEC-be bevezetve |
 
 ---

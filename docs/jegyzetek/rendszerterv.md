@@ -35,9 +35,15 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **Stílus** (T-0.4): `.editorconfig` (LF, file-scoped namespace, `_camelCase` privát mezők, nincs kötelező fájlfejléc és XML-dokumentáció), `stylecop.json`. Ellenőrzés: `dotnet format --verify-no-changes`.
 - **Tesztprojektek** (T-0.4): a `tests/` alatti `*Tests` projektek automatikusan xUnit v3 futtatható projektek (`tests/Directory.Build.props`); tesztnévben aláhúzás megengedett (CA1707). Üres tesztprojekt nem lehet: a Microsoft Testing Platform 0 teszt esetén 8-as kóddal bukik, ezért egy tesztprojekt csak az első valódi tesztjével jön létre.
 - **Verzió** (T-0.4): MinVer a `vX.Y.Z` git tagekből; tag nélkül `0.0.0-alpha.0.<commitszám>`.
+- **NuGet lock fájlok** (T-0.5): `RestorePackagesWithLockFile` (`Directory.Build.props`); projektenként `packages.lock.json`, commitolva. Csomagváltás után a `dotnet restore` frissíti őket, ezeket is commitolni kell; a CI `--locked-mode`-ban restore-ol, eltérésnél bukik. Buktató: XML-kommentben `--` nem lehet (a props betöltése hibázik, a restore „TargetFramework ''” hibát ad).
+- **Helyi eszközök** (T-0.5): `dotnet-tools.json` (gyökér) – `dotnet-reportgenerator-globaltool`; telepítés: `dotnet tool restore`.
+- **PR-sablon** (T-0.5): `.github/pull_request_template.md` – feladat-ID, T-azonosító, érintett szabályok, ellenőrzőlista.
 
 ## 10. Tesztelési stratégia
-- Forrás: SPEC 15. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 15.
+- **Lefedettség** (T-0.5): `Microsoft.Testing.Extensions.CodeCoverage` minden tesztprojektben (`tests/Directory.Build.props`). Helyben: `dotnet test --results-directory TestResults --coverage --coverage-output-format cobertura`, majd `dotnet tool run reportgenerator "-reports:TestResults/**/*.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:HtmlInline`. A tesztprojektek nem számítanak bele.
+- **NFR-41 kapu** (T-0.5): `.github/scripts/coverage_gate.py` – az összefésült Coberturában az `Iparker.Dwh.Core` sorlefedettsége ≥ 90%, különben a CI piros. Amíg a Core-ban nincs mérhető sor, figyelmeztetéssel átenged.
+- **Teszt-riport** (T-0.5): xUnit v3 TRX (`--report-xunit-trx`), a CI artifactjában.
 
 ## 11. Döntések
 - Forrás: SPEC 20. A megvalósítás közben hozott kisebb döntések ide, a feladat azonosítójával.

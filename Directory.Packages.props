@@ -17,5 +17,7 @@
 
   <ItemGroup Label="Tesztek">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Lefedettségmérés a Microsoft Testing Platformon (NFR-41, CI-kapu). -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
   </ItemGroup>
 </Project>
