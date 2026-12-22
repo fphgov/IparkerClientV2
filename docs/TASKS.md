@@ -29,7 +29,7 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 
 - **Frissítve:** 2026-12-22 19:30
 - **Utolsó lezárt feladat:** T-1.1 (#38339, PR #8, merge 2026-12-22 14:03).
-- **Folyamatban lévő feladat:** **T-1.4** (mezőformázók és mezőtisztítás), #38341, ág `task/38341-T-1.4-mezoformazok`. Fázis: **kész; commit és PR** (`Core/Formazas/`: `MezoFormazo`, `MezoTisztito`, `MezoFormazasException`; 126 teszt zöld, format zöld).
+- **Folyamatban lévő feladat:** **T-1.4** (mezőformázók és mezőtisztítás), #38341, ág `task/38341-T-1.4-mezoformazok`. Fázis: **kész; PR #9 nyitva, CI zöld (build-test, gitleaks); merge-re vár** (`Core/Formazas/`: `MezoFormazo`, `MezoTisztito`, `MezoFormazasException`; 126 teszt zöld, format zöld).
 - **Döntések (2026-12-22):** (1) tört szám tizedesjele `,` a DB-skálával (`120,00`), mint a régi kliens magyar Windowson; szándékos eltérés az általános interfész-spec pontjától – SPEC 0.6, BR-08 bevezetve; (2) a `reader["x"]` szöveges mezőket is trimmeljük (BR-08); (3) `DbOszlopEleje`: rövidebb érték teljes egészében, NULL → üres.
 - **SPEC 0.6:** BR-08 (tizedesjel) és NFR-01/15.3 (trim) jóváhagyva, bevezetve.
 - **Függőben:** Dependabot PR #7 (SDK ≥ 10.0.405 kell helyben).
