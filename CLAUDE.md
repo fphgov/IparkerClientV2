@@ -27,10 +27,19 @@ A dokumentumok nem töltődnek be automatikusan, és a SPEC hosszú (1100+ sor).
 - A TASKS.md-ben csak a nyitott és folyamatban lévő feladatok vannak; a kész feladat a merge után a `docs/tasks-done.md`-be kerül, legfeljebb néhány mondatos megjegyzéssel (mi készült el, a döntések, a nyitott pontok).
 - **Memória** (`~/.claude/…/memory`): csak a felhasználóról és a munkamódról szóló tartós tudnivaló. Projekttény, terv vagy feladatállapot a repóba kerül, mert az új session ott keresi.
 
+## Session indítása (kötelező, minden `/clear` után)
+
+Az előző session beszélgetése elveszik; a folytatáshoz szükséges állapot **csak a repóban** van. Mielőtt bármit javasolsz:
+1. Olvasd el a TASKS.md **„Állapot (átadás)”** szakaszát és a Munkanaplót.
+2. Futtasd: `git status --short`, `git branch --show-current`, `git log --oneline -5`, `gh pr list --state all --limit 3`.
+3. Vesd össze a kettőt (pl. van-e nem commitolt változás, nyitott PR, merge utáni archiválás), és **foglald össze a felhasználónak** néhány sorban: hol tartunk, mi a következő lépés, mire vársz tőle. Csak ezután haladj.
+
+Az „Állapot (átadás)” szakaszt **minden fordulópontnál frissítsd**: feladat kezdése (ID, ág), terv jóváhagyása, eltérés vagy nyitott kérdés, commit/PR, merge, SPEC-javaslat elfogadása, és mindig, mielőtt a felhasználónak `/clear`-t javasolsz. Ide kerül minden, ami csak a beszélgetésben hangzott el, de a folytatáshoz kell (jóváhagyott terv lényege, félbehagyott lépés, a felhasználótól várt válasz). Röviden; a kész feladat megjegyzése a merge után a `tasks-done.md`-be megy, az Állapot szakasz pedig a következő lépésre áll.
+
 ## Munkamód (kötelező)
 
 1. **Egyszerre egy feladat** a TASKS.md-ből, a sorrendet és a függőségeket tartva.
-2. **Feladat-azonosító és ág.** Kezdés előtt add meg a felhasználónak a feladatkezelőben létrehozandó task **címét és rövid leírását** (a TASKS.md sora, a SPEC-hivatkozásokkal és a kész-feltétellel). A felhasználó létrehozza, és megadja az azonosítóját. Ezután:
+2. **Feladat-azonosító és ág.** Kezdés előtt add meg a felhasználónak a feladatkezelőben (OpenProject) létrehozandó task **címét és rövid leírását** (a TASKS.md sora, a SPEC-hivatkozásokkal és a kész-feltétellel). A felhasználó létrehozza, és megadja az azonosítóját. Ezután:
    - ág: `task/<FeladatId>-<T-azonosító>-<rövid-név>` (pl. `task/1234-T-1.8-checksum`), a `master`-ből ágaztatva;
    - a TASKS.md „Munkanapló” táblájába beírod a feladat-azonosítót és az ágat.
 3. **Először terv, aztán kód.** Kódírás előtt írd le röviden: mit csinálsz, mely fájlokat érinti, milyen teszteket írsz. Várd meg a jóváhagyást.
@@ -38,7 +47,7 @@ A dokumentumok nem töltődnek be automatikusan, és a SPEC hosszú (1100+ sor).
 5. A jóváhagyott terv szerint dolgozz. Ha közben eltérés kell, állj meg és jelezd.
 6. A feladat végén: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` – mind zöld legyen. Utána frissítsd a TASKS.md-t és a **dokumentációs jegyzeteket** (`docs/jegyzetek/`: rendszerterv, telepítés-üzemeltetés, felhasználói kézikönyv; szabályok: `docs/jegyzetek/README.md`), és foglald össze, mi változott.
 7. **A SPEC.md-t engedély nélkül ne módosítsd.** Ha módosítás kell (új szabály, új konfigurációs kulcs, nyitott kérdés lezárása), javasold.
-8. Ne kezdj bele a következő feladatba kérés nélkül. **Feladatonként új session:** a merge után figyelmeztesd a felhasználót, hogy új session következik (`/clear`). Az új session a CLAUDE.md, a TASKS.md és a git-előzmények alapján folytatja.
+8. Ne kezdj bele a következő feladatba kérés nélkül. **Feladatonként új session:** a merge után frissítsd az „Állapot (átadás)” szakaszt, és figyelmeztesd a felhasználót, hogy új session következik (`/clear`). Az új session a „Session indítása” lépései szerint folytatja. Nem commitolt változás `/clear` előtt csak akkor maradhat, ha az Állapot szakasz leírja, mi az és mi a sorsa.
 9. Commit, push és PR csak a felhasználó kérésére. Commitüzenet magyarul, a feladat azonosítójával: `<rövid összefoglaló> [T-1.8]`.
 10. A felhasználó magyarul kommunikál; a válaszaid magyarul írd.
 

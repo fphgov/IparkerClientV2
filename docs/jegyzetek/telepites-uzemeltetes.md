@@ -26,7 +26,8 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - Forrás: SPEC 8.3, 13.1. (még nincs megvalósítási jegyzet; T-3.1)
 
 ## 8. Napi működés, megfigyelés
-- Forrás: SPEC 14.1, 14.2. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 14.1, 14.2.
+- **Napi ritmus** (T-0.13, SPEC D-17): küldés 01:30-kor (`Utemezes:NapiKuldes`; a DWH 05:00 előtt várja), státuszlekérdezés egyszer, 20:00-kor (`Utemezes:StatuszLekerdezes`, `0 20 * * *`). Reggel azt kell ellenőrizni, hogy a küldés megtörtént-e (riasztás: FR-42, 05:00), este az esti lekérdezés eredményét (FR-46, ha a küldés még folyamatban van). Napközben a státusz nem változik a felületen, csak kézi lekérdezésre (FR-10).
 
 ## 9. Rendszeres feladatok
 - Forrás: SPEC 14.3 (tokencsere, CA-csere, titokrotáció, image-frissítés).

@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.3 (tervezet) |
-| **Dátum** | 2026-12-21 |
+| **Verzió** | 0.4 (tervezet) |
+| **Dátum** | 2026-12-22 |
+| **Változás (0.4)** | A küldés és a státuszlekérdezés külön ütemezve marad, mint a régi kliensben: hajnali küldés, napi egy esti státuszlekérdezés, folyamatos követés nélkül (FR-03, BR-62, BR-59, FR-46, D-17); kódmódosítás nélkül javítható hiba felületről javítható (G3), új `LancIgazitas` művelet (FR-21, BR-59d, 14.4) |
 | **Változás (0.3)** | A 2026-12-i incidens tényei (kézi láncjavítás, a NISZ-értesítés dátuma); 903 a mérföldkövekben; a CA-kezelés egységesítése (BR-65b); új repó (`fphgov/IparkerClientV2`), repószerkezet, kódminőségi eszközök; D-09 megerősítve, D-16 (magyar azonosítók) |
 | **Változás (0.2)** | Pontosítás az általános interfész-specifikáció v2.6, a hibakód-katalógus v4.1, a deperszonalizációs fieldMapping v1.3, a Smoke-leírás v1.2 és a WSDL-elérhetőségi tájékoztató alapján |
 | **Státusz** | Egyeztetésre vár (lásd [19. Nyitott kérdések](#19-nyitott-kérdések)) |
@@ -66,7 +67,7 @@ Helyük: `H:\MUNKA\IPARKER\FRISS\`. Az ugyanott lévő GAZD üzleti melléklet (
 |---|---|
 | G1 | A régi klienst **új projektben, újraírással** kiváltani (.NET 10), bit-szinten kompatibilis kimenettel és a meglévő küldési lánc folytatásával. |
 | G2 | Éles futtatás **Linux Dockerben**; teszt futtatás **Windows Server 2022**-n. |
-| G3 | A hibás vagy kimaradt küldések javítása **webes felületről**, szabályozott műveletekkel, Visual Studio nélkül. |
+| G3 | A hibás vagy kimaradt küldések javítása **webes felületről**, szabályozott műveletekkel, Visual Studio nélkül. **Alapelv:** minden küldési hiba, amely kódmódosítás nélkül javítható (kimaradt időszak, elcsúszott időszak vagy lánc, beragadt állapot, forrásadat-hiba), a felületről javítható; kézi SQL-re nincs szükség. Ami kódmódosítást igényel (programhiba, specifikáció-változás), az fejlesztői javítás. |
 | G4 | A küldések, hibák és naplók **átlátható megjelenítése** a szakrendszergazda és az üzemeltető számára. |
 | G5 | A régi kliens ismert hibáinak megszüntetése (18. fejezet), különösen a csendes adatvesztésé (R-01). |
 | G6 | A Deperson szolgáltatás költöztetése Linux Dockerbe, változatlan kimenettel. |
@@ -146,9 +147,9 @@ A tesztküldések a teszt környezet integrációs síkjára mennek, a csomagné
 
 | ID | Követelmény |
 |---|---|
-| FR-01 | **Napi küldés.** Adatkörönként naponta egyszer (alapértelmezés: 01:30 Europe/Budapest, konfigurálható cron) a worker előállítja és feladja a pótló/napi csomagot a BR-10 szerinti időszakra. |
+| FR-01 | **Napi küldés.** Adatkörönként naponta egyszer (alapértelmezés: 01:30 Europe/Budapest, konfigurálható cron) a worker előállítja és feladja a pótló/napi csomagot a BR-10 szerinti időszakra. A DWH az adatküldést 05:00 előtt várja. |
 | FR-02 | **Üres csomag.** Ha az időszakban nincs változás, üres csomagot kell feladni (`ures = 1`, BR-21). |
-| FR-03 | **Státuszkövetés.** Feltöltés után a worker lekérdezi a DWH státuszt, amíg az lezárt állapotba nem kerül, vagy le nem jár a figyelési ablak (alapértelmezés: 24 óra). Függőben lévő küldésekre ütemezetten is (alapértelmezés: 30 percenként) lekérdez. |
+| FR-03 | **Esti státuszlekérdezés.** A küldés és a státuszlekérdezés külön ütemezett feladat (D-17). A feltöltés után a worker nem követi folyamatosan a státuszt. Naponta egyszer, este (alapértelmezés: 20:00 Europe/Budapest, konfigurálható cron) lekérdezi az összes függő (3, 0) küldés DWH-státuszát. Ha a DWH hibát jelez, a hibanapló alapján a feladó oldalon kell javítani (FR-04, BR-64a). Ha a küldés este sem zárult le, értesítés megy (FR-46). Ezen felül státusz csak a napi küldés előtt (BR-51) és kézi kérésre (FR-10) kérdezhető le. |
 | FR-04 | **Hibanapló.** Hibás (nem 50/6) DWH-státusz esetén a worker letölti és eltárolja a DWH hibanaplóját (`GetDocumentErrorLog`), és értelmezi (BR-63). |
 | FR-05 | **Függő küldés esetén nincs új küldés.** Ha az adatkör utolsó küldése folyamatban van, a napi futás nem állít elő új csomagot, csak státuszt kérdez (BR-51). |
 | FR-06 | **Megszakadt küldés felismerése.** Ha egy küldés helyi állapotban (1, 2) ragadt, és nincs futó feladat hozzá, a worker megszakadtnak jelöli és értesít (BR-55). |
@@ -170,6 +171,7 @@ Minden kézi művelet **feladatként** (`KuldesFeladat`) kerül rögzítésre; a
 | FR-16 | `Kapcsolatteszt` | DB, Deperson és DWH gateway elérhetőségének ellenőrzése (DWH-n csak státuszlekérdezés egy ismert `documentId`-ra). | Admin |
 | FR-17 | Feladat visszavonása | `Varakozik` állapotú feladat visszavonása. | Indítója, admin |
 | FR-18 | `TeljesTablaKuldes` *(opcionális, NY-08)* | Kijelölt táblák összes rekordjának feladása (pl. R-01 pótlása). | Admin |
+| FR-21 | `LancIgazitas` | A küldési lánc igazítása a DWH nyilvántartásához, ha a kliens és a DWH szerinti utolsó sikeres időszak eltér, és az automatikus egyeztetés (6.9a) nem tudta rendezni. Bemenet: a DWH szerinti utolsó sikeres időszak és annak forrása (203-as üzenet, `GetDocumentStatusByFilename`, DWH support közlése; kötelező). Előnézet, megerősítés és indoklás kötelező; részletek: BR-59d. | Admin |
 
 FR-19: Feladat csak akkor hozható létre, ha az adott pillanatban érvényes (pl. `PotloKuldes` nem indítható, ha az adatkörnek függő küldése van). Az ellenőrzést **a felület és a worker is** elvégzi; a worker végrehajtás előtt újra ellenőriz.
 
@@ -192,10 +194,11 @@ FR-20: Egyszerre legfeljebb egy feladat fut (BR-70); a többi sorban vár.
 |---|---|---|
 | FR-40 | Küldés hibával lezárult (60, DWH hibakód, 901, 999); az értesítés tartalmazza a hibakód jelentését (`DwhHibakod`) | üzemeltető, szakrendszergazda |
 | FR-41 | Küldés figyelmeztetéssel elfogadva (6) | szakrendszergazda (napi összesítő) |
-| FR-42 | Az ütemezett napi futás nem történt meg (worker szívverés hiányzik vagy nincs aznapi küldés 06:00-ig) | üzemeltető |
+| FR-42 | Az ütemezett napi futás nem történt meg (worker szívverés hiányzik vagy nincs aznapi küldés 05:00-ig) | üzemeltető |
 | FR-43 | DWH token lejár 30, 14, 7 napon belül, majd naponta | üzemeltető |
 | FR-44 | Deperson vagy gateway tartósan elérhetetlen (3 egymást követő hiba) | üzemeltető |
 | FR-45 | A gateway tanúsítványa 30, 14, 7 napon belül lejár, vagy tanúsítványhiba történt (BR-65d, BR-65e) | üzemeltető |
+| FR-46 | Az esti státuszlekérdezéskor a küldés még mindig folyamatban van (3, 0) | üzemeltető, szakrendszergazda |
 
 Címzettek, SMTP adatok: konfigurációból (10. fejezet).
 
@@ -393,7 +396,7 @@ stateDiagram-v2
     Elvetve --> [*]
 ```
 
-- **BR-51:** Ha az adatkör legutolsó küldése *folyamatban* osztályú (1, 2, 3, 0), új küldés nem indul; 3 és 0 esetén státuszlekérdezés következik.
+- **BR-51:** Ha az adatkör legutolsó küldése *folyamatban* osztályú (1, 2, 3, 0), új küldés nem indul; 3 és 0 esetén a napi futás egyszer lekérdezi a státuszt, és ha a küldés ezzel lezárult, a napi küldés a szokásos módon folytatódik.
 - **BR-52:** Minden állapotváltás egyetlen helyen (állapotgép komponens) történik, és `KuldesLogEsemeny` rekordot ír (8.2).
 - **BR-53:** Csak a táblázatban és az ábrán szereplő átmenetek megengedettek; minden más kivételt dob.
 - **BR-54:** A 6-os (figyelmeztetéses) és 50-es állapot a lánc szempontjából egyenértékűen sikeres.
@@ -411,19 +414,25 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   2. „A csomag már létezik.” fault ugyanarra a csomagnévre;
   3. a DWH 203-as hibaüzenete, amely megadja a DWH szerinti utolsó sikeres intervallumot (pl. `Hibas ido intervallum az utolso sikeres intervallum (20261210 - 20261211)`). A worker ezt a hibanaplóból kiolvassa.
 - **BR-59 Egyeztetési szabályok:** a DWH szerinti utolsó sikeres intervallumot (`[A, B]`) összeveti a `KuldesLog`-gal:
-  - ha van 903, 60 vagy 901 állapotú küldés pontosan `[A, B]` időszakkal: az **sikeres (50) lesz „DWH által igazolt” megjegyzéssel**; a rá épülő, 203-mal elutasított küldés elvetett (902) lesz; a lánc `B + 1`-től folytatódik, és a worker automatikusan pótló küldést indít;
+  - ha van 903, 60 vagy 901 állapotú küldés pontosan `[A, B]` időszakkal: az **sikeres (50) lesz „DWH által igazolt” megjegyzéssel**; a rá épülő, 203-mal elutasított küldés elvetett (902) lesz; a lánc `B + 1`-től folytatódik; a pótlást a következő ütemezett napi küldés végzi (BR-10), külön küldés nem indul (D-17);
   - ha a `KuldesLog` utolsó sikeres küldése is `[A, B]`: a 203 más okból jött, automatikus javítás nincs, értesítés megy;
   - ha a `KuldesLog`-ban nincs `[A, B]` időszakú küldés, vagy a DWH szerinti `B` későbbi a kliens összes ismert küldésénél: automatikus javítás nincs, a lánc blokkolt, értesítés megy (admin döntés, FR-15).
 - **BR-59a Checksum az egyeztetés után:** a folytatás előző checksumja a DWH által igazolt küldés checksumja (üres csomagnál a `KuldesLog`-ban tárolt, láncot nem léptető érték, BR-22).
 - **BR-59b Korlát:** adatkörönként naponta legfeljebb 2 automatikus egyeztetés futhat; e fölött a lánc blokkolt, és admin döntés kell. Minden egyeztetési lépés `KuldesLogEsemeny` rekordot ír (régi és új állapot, forrás, a DWH üzenete), és értesítést küld.
-- **BR-59c Regressziós eset:** a 2026-12-12 – 12-14 közötti szállás-eset (10144 timeout → 60, 10145 → 203/210) automatikus tesztként szerepel: a várt eredmény a 10144 → 50, 10145 → 902, majd pótló küldés `2026-12-12`-től.
+- **BR-59d Kézi lánc-igazítás (FR-21):**
+  - **Előnézet:** a worker a BR-59 szabályai szerint kiszámolja, melyik küldés milyen állapotot kapna (50 „DWH által igazolt (kézi)” megjegyzéssel, illetve 902 elvetett), melyik checksumra épül tovább a lánc (BR-59a), és mi lesz a következő küldés időszaka (BR-10). Az előnézet nem módosít semmit; dry-run feladatként fut, az eredménye a feladatnál látható.
+  - **Végrehajtás:** csak az előnézet jóváhagyása után, megerősítéssel és indoklással. Ha az előnézet óta a `KuldesLog` megváltozott, a végrehajtás leáll, és új előnézet kell.
+  - **Visszakövethetőség:** minden érintett küldés régi és új értékei, a forrás és az indoklás `KuldesLogEsemeny` rekordba kerülnek, és `ERRORS` bejegyzés is készül; kézi mentőtábla nem kell.
+  - **Korlátok:** csak `KuldesLog` állapot és `UzenetAzonosito` változhat, időszak, checksum és csomag nem; futó vagy függő (1, 2, 3, 0) küldésnél nem indítható (FR-19).
+  - A folytatást a következő napi küldés vagy egy „Pótló küldés” végzi (D-17).
+- **BR-59c Regressziós eset:** a 2026-12-12 – 12-14 közötti szállás-eset (10144 timeout → 60, 10145 → 203/210) automatikus tesztként szerepel: a várt eredmény a 10144 → 50, 10145 → 902, majd pótló küldés `2026-12-12`-től. Ugyanez a végeredmény a 2026-12-18-i kézi SQL-javítás helyett `LancIgazitas` művelettel is elérhető (a DWH szerinti időszak megadásával); ez is automatikus teszt.
 
 ### 6.10 Hibakezelés és újrapróbálás
 
 - **BR-60:** Átmeneti hibának számít: időtúllépés, hálózati hiba, HTTP 5xx, 408, 429 és `CommunicationException` jellegű SOAP-hiba. Nem átmeneti: SOAP fault üzleti hibával, 4xx (kivéve 408, 429), hitelesítési hiba.
 - **BR-61:** Feltöltés: legfeljebb 5 kísérlet, exponenciális várakozással (2, 4, 8, 16 mp, felső korlát 300 mp). Minden kísérlet ugyanazt a `feladasAzonosito`-t és csomagnevet használja (NY-05). Ha a kísérletek kimerültek és legalább egy kísérletnél a kérés elment, de válasz nem jött, az állapot 903 (BR-57); ha egyik kísérlet sem jutott el a szerverig (pl. DNS, TCP-kapcsolódás hiba), 60.
 - **BR-61a Időkorlát:** a feltöltés időkorlátja konfigurálható, alapértelmezés 300 mp (a régi kliens 60 mp-e 2026-12-12-én rendszeresen kevésnek bizonyult).
-- **BR-62:** Státuszlekérdezés: első várakozás a `varhatoAllapotValtozasSec` (2–300 mp közé korlátozva), utána konfigurálható időközönként a figyelési ablak végéig.
+- **BR-62:** Státuszlekérdezés csak három alkalommal történik: az esti ütemezett lekérdezéskor (FR-03), a napi küldés előtt (BR-51) és kézi kérésre (FR-10). Ismételt, időközönkénti lekérdezés (polling) nincs. A `varhatoAllapotValtozasSec` értéket eltároljuk (`VarakozasiIdo`), de az ütemezést nem befolyásolja. Egy lekérdezésen belül az átmeneti hibákra a BR-60 szerinti újrapróbálás érvényes.
 - **BR-60a SOAP fault üzenetek:** a `DWHFileService` a metaadat-hibákat kód nélkül, szöveges fault üzenetként (`UploadDocumentFault`) adja vissza (pl. „Hiányzó metaadatok”, „Hibás fájl név”, „A fájlnév és a metadatok nem egyeznek (időszaktól)”, „A küldő nem jogosult feltölteni ezt az adatot”). Ezek nem átmeneti hibák; a küldés 60-as (Sikertelen feltöltés) állapotba kerül, a fault szövege eltárolódik. Újrakezdési pont: tömörítés (általános spec 7. táblázat).
 - **BR-60b „A csomag már létezik.”:** ilyenkor a csomagnév már szerepel a DWH-ban. Ha ez egy átmeneti hiba utáni újrapróbálásnál jön, a csomag valószínűleg az előző kísérletben megérkezett: a worker `GetDocumentStatusByFilename`-mel (ha elérhető, NY-19) lekérdezi és átveszi az állapotot; egyébként 901 és admin döntés. Egyéb esetben a BR-14 megsértését jelzi (programhiba).
 - **BR-60c „Nem tartozik hiba log …”:** a `GetDocumentErrorLog` erre a faultra nem hibát jelez, hanem azt, hogy nincs hibanapló. Ez **210-es státusz mellett is előfordul** (igazolt: `KuldesLog` 4745, 2020-06-04). Ilyenkor a küldés 210 marad, a felület jelzi, hogy a hiba oka a DWH-tól nem kérhető le, és az értesítés a DWH tájékoztató e-mailjére (14.2), illetve a DWH supportra irányít.
@@ -565,7 +574,7 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 | Oszlop | Típus | Megjegyzés |
 |---|---|---|
 | `Id` | int identity | PK |
-| `Tipus` | varchar(40) | `NapiKuldes`, `StatuszLekerdezes`, `PotloKuldes`, `DryRun`, `Ujrakuldes`, `LancUjrainditas`, `KuldesLezarasa`, `Kapcsolatteszt`, `TeljesTablaKuldes` |
+| `Tipus` | varchar(40) | `NapiKuldes`, `StatuszLekerdezes`, `PotloKuldes`, `DryRun`, `Ujrakuldes`, `LancUjrainditas`, `KuldesLezarasa`, `Kapcsolatteszt`, `TeljesTablaKuldes`, `LancIgazitas` |
 | `AdatkorId` | int NULL | NULL = mindkét adatkör, ahol értelmezett |
 | `Parameterek` | nvarchar(max) NULL | JSON (pl. `KuldesLogId`, `Tol`, `Ig` dry-runnál, `Tablak`) |
 | `Indoklas` | nvarchar(1000) NULL | kötelező az FR-13, 14, 15, 18 esetén |
@@ -732,7 +741,7 @@ IparkerClientV2/
 1. **Ütemező:** cron szerint `NapiKuldes` és `StatuszLekerdezes` feladatokat szúr be (`Forras = Utemezett`). Ha a feladat már létezik az adott napra, nem szúr be újat (idempotens).
 2. **Feladatfeldolgozó:** konfigurálható időközönként (alapértelmezés: 20 mp) a legrégebbi `Varakozik` feladatot `Fut` állapotba teszi (atomikus `UPDATE ... OUTPUT`), megszerzi az applockot (BR-70), újravalidálja (FR-19), végrehajtja, majd lezárja.
 3. **Küldési folyamat (adatkörönként):**
-   `időszak (BR-10)` → `KuldesLog` 1 → `leválogatás (BR-10a)` → `deperszonalizálás` → `állományok + napló` → `tar.gz` → `checksum` → `KuldesCsomag` → 2 → `UploadDocument` → 3 → státuszkövetés → 0 / 50 / 6 / hiba → hibanapló → értesítés.
+   `időszak (BR-10)` → `KuldesLog` 1 → `leválogatás (BR-10a)` → `deperszonalizálás` → `állományok + napló` → `tar.gz` → `checksum` → `KuldesCsomag` → 2 → `UploadDocument` → 3. Az esti státuszlekérdezés (FR-03) külön feladat: → 0 / 50 / 6 / hiba → hibanapló → értesítés.
 4. **Szívverés:** percenként `WorkerAllapot` frissítés.
 5. **Indulási ellenőrzések:** konfiguráció, környezet-végpont egyezés (NFR-05), séma-verzió, token lejárat, megszakadt küldések (BR-55).
 6. **CLI (vészhelyzeti út UI nélkül):** `worker run-once <feladattípus> [--adatkor] [--dry-run]`. Ugyanazt a feladatfeldolgozót használja, és ugyanúgy naplóz a `KuldesFeladat`-ba (`KeroFelhasznalo = cli:<OS user>`).
@@ -755,13 +764,12 @@ Forrás: `appsettings.json` → `appsettings.{Environment}.json` → környezeti
 | `Dwh:FajlVerzio` | `1.0` | |
 | `Dwh:DeperszonVerzio` | `1.0.622.0` | |
 | `Dwh:Feltoltes:MaxProbalkozas` | `5` | |
-| `Dwh:Statusz:MinVarakozasMp` / `MaxVarakozasMp` / `FigyelesiAblakOra` | `2` / `300` / `24` | |
 | `Dwh:Tls:CaKonyvtar` | `/etc/iparker-dwh/ca` (Docker kötet) / `C:\IparkerDwh\ca` | |
 | `Dwh:FeltoltesIdokorlatMp` | `300` | |
 | `Deperson:BaseUrl` | `http://deperson:5001` | |
 | `Deperson:IdokorlatMp` | `120` | |
 | `Utemezes:NapiKuldes` | `30 1 * * *` | |
-| `Utemezes:StatuszLekerdezes` | `*/30 * * * *` | |
+| `Utemezes:StatuszLekerdezes` | `0 20 * * *` | |
 | `Utemezes:Idozona` | `Europe/Budapest` | |
 | `Feladat:LekerdezesiIdokozMp` | `20` | |
 | `Csomagtar:MegorzesNap` | `365` | |
@@ -788,7 +796,7 @@ Forrás: `appsettings.json` → `appsettings.{Environment}.json` → környezeti
 |---|---|---|
 | **Áttekintés** | Adatkör-kártyák: utolsó sikeres időszak, aktuális állapot, hézag- vagy hibajelzés; worker szívverés; következő futás; token lejárat | gyorsgomb: Pótló küldés, Státusz frissítése |
 | **Küldések** | Lista szűrőkkel (adatkör, státusz, időszak) | részletek |
-| **Küldés részletei** | Metaadatok, állapot-idővonal (`KuldesLogEsemeny`), DWH hibanapló táblázatosan és nyersen, `ERRORS` bejegyzések, kapcsolódó feladatok | csomag letöltése; Státusz lekérdezése; (admin) Újraküldés, Lezárás |
+| **Küldés részletei** | Metaadatok, állapot-idővonal (`KuldesLogEsemeny`), DWH hibanapló táblázatosan és nyersen, `ERRORS` bejegyzések, kapcsolódó feladatok | csomag letöltése; Státusz lekérdezése; (admin) Újraküldés, Lezárás, Lánc igazítása |
 | **Feladatok** | Lista (típus, kérő, állapot, időpontok, eredmény) | Új feladat varázsló; visszavonás |
 | **Új feladat varázsló** | 1. típus → 2. adatkör → 3. a rendszer által számolt időszak megjelenítése, figyelmeztetések → 4. indoklás (ha kötelező) → 5. megerősítés | |
 | **Rendszer** (admin) | Környezet, verziók, nem titkos konfiguráció, utolsó kapcsolatteszt | Kapcsolatteszt |
@@ -815,6 +823,7 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 | Lánc-újraindítás (FR-14) | | ✓ |
 | Megszakadt küldés lezárása (FR-15) | | ✓ |
 | Teljes tábla küldés (FR-18) | | ✓ |
+| Lánc igazítása a DWH-hoz (FR-21) | | ✓ |
 | Kapcsolatteszt, Rendszer oldal | | ✓ |
 
 ---
@@ -834,7 +843,7 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 | NFR-15 | Audit | Minden kézi művelet kérője, időpontja, indoklása és eredménye visszakereshető (`KuldesFeladat`, `KuldesLogEsemeny`). |
 | NFR-20 | Idő | Minden üzleti dátumszámítás explicit Europe/Budapest időzónában történik, `TimeProvider` absztrakción keresztül (tesztelhetőség). |
 | NFR-21 | Megbízhatóság | Worker-újraindulás után a félbeszakadt munka felismerhető (BR-55), adat nem duplikálódik a láncban. |
-| NFR-22 | Megbízhatóság | A napi küldés sikeres lefutása normál esetben 06:00-ig megtörténik. |
+| NFR-22 | Megbízhatóság | A napi küldés feltöltése normál esetben 05:00-ig megtörténik. |
 | NFR-23 | Megbízhatóság | Mellékes szolgáltatás (SMTP, értesítés) hibája soha nem szakíthatja meg a küldést; csak naplózódik, és a felület Rendszer oldalán jelzés jelenik meg (R-20). |
 | NFR-30 | Naplózás | Strukturált napló a következő mezőkkel, ahol értelmezett: `KuldesLogId`, `KuldesFeladatId`, `Adatkor`, `FeladasAzonosito`, `DocumentId`. Konténerben konzolra (JSON), Windowson gördülő fájlba (14 nap). |
 | NFR-31 | Megfigyelhetőség | Szívverés (DB) és `/health` endpoint. |
@@ -881,8 +890,8 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 
 ### 14.1 Napi működés
 
-- A worker 01:30-kor küld, utána 30 percenként kérdezi le a függő küldések státuszát.
-- Az üzemeltető reggel az Áttekintés oldalon vagy az értesítésekből ellenőriz.
+- A worker 01:30-kor küld (a DWH 05:00 előtt várja), és 20:00-kor egyszer lekérdezi a függő küldések státuszát (D-17).
+- Az üzemeltető reggel a küldés megtörténtét, a nap végén az esti lekérdezés eredményét ellenőrzi az Áttekintés oldalon vagy az értesítésekből.
 
 ### 14.2 Megfigyelés és riasztás
 
@@ -909,8 +918,9 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 | Kimaradt napok (pl. a worker nem futott) | Áttekintés → „Pótló küldés”. Az időszakot a rendszer számolja; egy csomagban pótol (spec 1.2). |
 | DWH 2xx hibakód | Küldés részletei → hibanapló áttekintése → forrásadat javítása a webes kliensben → „Pótló küldés”. |
 | Figyelmeztetéses (6) befogadás | Hibanapló áttekintése; a lánc továbblép, teendő csak adatjavítás esetén van. |
-| Megszakadt küldés (901) 2-es állapotból | Ha a worker a csomagnév alapján nem tudta tisztázni (BR-55): DWH support megkérdezése, hogy megérkezett-e a csomag. Ha nem → „Lezárás” (902), majd „Pótló küldés”. Ha igen → egyeztetés, szükség esetén `UzenetAzonosito` rögzítése admin úton. |
-| Bizonytalan (903) küldés, vagy 203 a DWH-tól | Általában nincs teendő: a worker automatikusan egyeztet (6.9a), és értesít az eredményről. Ha a lánc blokkolt maradt, a Küldés részletei oldalon látszik az ok; admin döntés: „Lezárás”, majd „Pótló küldés”. |
+| Megszakadt küldés (901) 2-es állapotból | Ha a worker a csomagnév alapján nem tudta tisztázni (BR-55): DWH support megkérdezése, hogy megérkezett-e a csomag. Ha nem → „Lezárás” (902), majd „Pótló küldés”. Ha igen → „Lánc igazítása” (FR-21) a DWH által közölt állapottal (szükség esetén `UzenetAzonosito` rögzítésével). |
+| Bizonytalan (903) küldés, vagy 203 a DWH-tól | Általában nincs teendő: a worker automatikusan egyeztet (6.9a), és értesít az eredményről. Ha a lánc blokkolt maradt, a Küldés részletei oldalon látszik az ok; admin döntés: ha a DWH szerinti utolsó sikeres időszak ismert (pl. a 203-as üzenetből) → „Lánc igazítása” (FR-21); egyébként „Lezárás”, majd „Pótló küldés”. |
+| Elcsúszott időszak (a kliens és a DWH szerinti utolsó sikeres időszak eltér) | A DWH szerinti időszak megállapítása (203-as üzenet, csomagnév szerinti lekérdezés vagy DWH support) → „Lánc igazítása” (FR-21): előnézet, ellenőrzés, végrehajtás. A folytatást a következő napi küldés végzi, vagy „Pótló küldés”. Kézi SQL-javítás nem szükséges. |
 | 22 – hibás checksum | A `KuldesLog` láncának ellenőrzése (utolsó sikeres nem üres küldés checksumja). DWH supporttal egyeztetve „Lánc-újraindítás”, majd „Pótló küldés”. |
 | 203 – hibás időintervallum | Az időszak-idővonalon a hézag vagy átfedés megkeresése; általában egy korábbi hibás csomag javítása hiányzik → „Pótló küldés” (BR-12). |
 | 54 – karakterkódolás, 20/28 – szerkezet, sorvég | Programhiba (FR-07-nek ki kellett volna szűrnie): fejlesztői javítás, majd „Pótló küldés”. |
@@ -1074,6 +1084,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | D-14 | A 60 marad helyi „Sikertelen feltöltés”; új helyi kódok 901, 902, 903, 999 | kompatibilis a meglévő adatokkal és a régi klienssel; a DWH 60-as kódja IPARKER-nél nem fordul elő; a 901–999 kódok nem ütköznek a DWH kódjaival |
 | D-15 | Az adatkör-leírók a spec „vezérlőtábla” ajánlásának (általános spec 3. fejezet) kódbeli megfelelői | a spec paraméterezhető, vezérlőtábla-alapú leválogatást ajánl; a C# leíró ugyanezt adja típusbiztosan és tesztelhetően |
 | D-16 | A domain-azonosítók magyarul, ékezet nélkül (`KuldesLog`, `IdoszakEleje`, `PotloKuldes`); a technikai keret angol | a DB-táblák és a DWH-spec magyar fogalmakat használ, így nincs fordítási réteg; a fogalmak jelentése a 2. fejezetben |
+| D-17 | A küldés és a státuszlekérdezés külön ütemezett feladat: hajnali küldés (05:00 előtt), napi egy esti státuszlekérdezés, polling nélkül (2026-12-22, a régi kliens működése szerint) | a DWH feldolgozási ideje kiszámíthatatlan; a szoros követés felesleges hálózati terhelés, a napi ellenőrzés elég; ha a küldés este sem sikeres, a hibát a feladó oldalon kell javítani, és ez a következő napi küldéssel megtörténik |
 
 ---
 
