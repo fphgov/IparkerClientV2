@@ -27,17 +27,17 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 09:55
+- **Frissítve:** 2026-12-22 10:00
 - **Utolsó lezárt feladat:** T-0.4 (PR #1, merge 2026-12-22 08:17); archiválva a `tasks-done.md`-be.
-- **Folyamatban lévő feladat:** T-0.13 (#38336), ág `task/38336-T-0.13-spec-0.4`. Kész: az ág, a Munkanapló-sor és a jegyzetek pótlása (D-17, FR-21). Hátra van: commit az ágra, push, PR a `master`-re (a felhasználó kérésére), merge után archiválás.
-- **Nem commitolt változások a T-0.13 ágán:**
+- **Folyamatban lévő feladat:** T-0.13 (#38336), ág `task/38336-T-0.13-spec-0.4`. Commitolva és pusholva, **PR #2 nyitva, merge-re vár**. Merge után: Munkanapló befejezés (`gh pr view 2 --json mergedAt`), a T-0.13 sora a `tasks-done.md`-be, ez a szakasz a következő feladatra áll.
+- **A T-0.13 tartalma (PR #2):**
   - `docs/SPEC.md` v0.4: D-17 (hajnali küldés 05:00 előtt, napi egy esti státuszlekérdezés, polling nélkül), G3 alapelv, FR-21 / BR-59d `LancIgazitas`, FR-46; a felhasználó jóváhagyta (előző session).
   - `docs/TASKS.md`: T-0.4 lezárása a Munkanaplóban; T-3.8, T-3.15 módosítva, új T-3.11a, T-6.5a (a SPEC v0.4 miatt); ez az Állapot szakasz.
   - `docs/tasks-done.md`: T-0.4 sora.
   - `CLAUDE.md`: „Session indítása” szakasz (átadási mechanizmus).
   - `docs/jegyzetek/`: D-17 és FR-21 hatása (rendszerterv 11, telepítés-üzemeltetés 8, kézikönyv 3, 5, 7).
-- **Következő lépés:** commit és PR. A T-0.13 merge-e után a következő feladat – javaslat: **T-0.5** (CI), majd T-0.7 és M1 (T-1.1-től).
-- **A felhasználótól várt:** jóváhagyás a commitra, a pushra és a PR-ra.
+- **Következő lépés:** a PR #2 merge-e. Utána a következő feladat – javaslat: **T-0.5** (CI), majd T-0.7 és M1 (T-1.1-től).
+- **A felhasználótól várt:** a PR #2 átnézése és merge-e.
 
 ## Munkanapló
 
