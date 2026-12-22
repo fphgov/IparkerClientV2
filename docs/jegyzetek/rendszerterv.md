@@ -43,6 +43,7 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - Forrás: SPEC 15.
 - **Lefedettség** (T-0.5): `Microsoft.Testing.Extensions.CodeCoverage` minden tesztprojektben (`tests/Directory.Build.props`). Helyben: `dotnet test --results-directory TestResults --coverage --coverage-output-format cobertura`, majd `dotnet tool run reportgenerator "-reports:TestResults/**/*.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:HtmlInline`. A tesztprojektek nem számítanak bele.
 - **NFR-41 kapu** (T-0.5): `.github/scripts/coverage_gate.py` – az összefésült Coberturában az `Iparker.Dwh.Core` sorlefedettsége ≥ 90%, különben a CI piros. Amíg a Core-ban nincs mérhető sor, figyelmeztetéssel átenged.
+- **Spec-dokumentumok** (T-0.7): `docs/spec/` – az üzleti melléklet v3.1, a fieldMapping v1.3 és a hibakód-katalógus v4.1 xlsx **tisztított** másolata (szerző, megjegyzések, nyomtatóbeállítás, helyi útvonal nélkül; a cellatartalom azonos). Forrás, verzió, SHA-256 és az eltávolított megjegyzések szövege: `docs/spec/README.md`; új verziónál a `docs/spec/xlsx_tisztitas.py` scripttel kell tisztítani. A spec-megfelelőségi teszt (BR-02) ezeket olvassa; az xlsx-olvasó választása az M1-ben.
 - **Teszt-riport** (T-0.5): xUnit v3 TRX (`--report-xunit-trx`), a CI artifactjában.
 
 ## 11. Döntések
