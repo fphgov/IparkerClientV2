@@ -10,7 +10,14 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **Worker** (T-0.4): `Microsoft.NET.Sdk.Worker`, egyelőre üres Generic Host (`Host.CreateApplicationBuilder`).
 
 ## 3. Domain (Core)
-- Forrás: SPEC 6. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 6.
+- **Adatkör-leírók** (T-1.1): `src/Iparker.Dwh.Core/Adatkorok/`. `AdatkorLeirok.Szallas` / `.Uzlet` / `.Osszes` → `AdatkorLeiro` (kód, `AdatkorId`, állományok) → `AllomanyLeiro` (név, `ForrasLeiro`, oszlopok) → `OszlopLeiro` (DWH-név, `DwhTipus`, `OszlopForras`, PK, eljárásnév). A leírók: `SzallasLeirok.cs`, `UzletLeirok.cs`; az oszloplista csak itt él (BR-01).
+- **Az első öt oszlop** (T-1.1): `AllomanyLeiro.FejreszOszlopok`, a konstruktor teszi a saját oszlopok elé; forrásuk `FejreszForras`.
+- **Oszlopforrások** (T-1.1): `DbOszlopForras` (DB-oszlop; `NullErtek`: NULL helyett írt érték, a régi `SafeGetInt` miatt `"0"` az üzlet néhány azonosítójánál), `DbOszlopEleje` (szöveg első n karaktere: `adoszam` → 8 / 2), `UresForras` (mindig üres, pl. `cim_azon`; `bevasarlokp.hrsz`: a táblában nincs, a fieldMappingben marad, R-24), `AllandoForras` (üzlet és üzlet/uzem `cim_azon` = `0`: a táblában nincs, a régi kliens 0-t írt; `kulonengedely.aktiv` = `1`: a táblában nincs, R-24). Az `ntak_azon` (szhely, uzlet) a DB-ből jön (R-23). A DB-oszlopneveket az éles séma (INFORMATION_SCHEMA, 2026-12-22) alapján ellenőriztük.
+- **Forrás és sorszűrés** (T-1.1): `ForrasLeiro` (tábla, `DeltaOszlop` = `UtolsoModDatuma`), `LetezikKapcsoltFeltetel` (az `uzem` állományok: csak a szálláshelyhez / üzlethez kötött üzemek; a régi `DISTINCT … INNER JOIN` helyett `EXISTS`), `PozitivFeltetel` (`uzletkertevjell`: csak `VlatoTipusId > 0`, mint a régi kliensben). A SQL-t az Infrastructure generálja.
+- **Származtatott adatok** (T-1.1): `AllomanyLeiro.FieldMapping` (a Depersonnak küldött `mező|eljárás,…`, kisbetűs eljárásnévvel, BR-04), `ElsodlegesKulcs` (FR-07), `RendezesiOszlopok` (delta-oszlop, majd a kulcs DB-oszlopai, BR-08a).
+- **Állománysorrend** (T-1.1): az adatkörön belül a régi kliens naplósorrendje (szállás: esemeny, forg, szhely, uzem, ntakellenorzes; üzlet: a SPEC 6.1 táblája szerint). A napló (BR-09, T-1.6) ezt használhatja; a golden teszt ellenőrzi.
+- **Érvényesség** (T-1.1): a konstruktor kivételt dob érvénytelen név (BR-06a), ismétlődő oszlop- vagy állománynév, nem DB-ből jövő kulcsoszlop vagy deperszonalizált mező esetén.
 
 ## 4. Integrációk (Infrastructure)
 - Forrás: SPEC 7. (még nincs megvalósítási jegyzet)
@@ -43,10 +50,13 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - Forrás: SPEC 15.
 - **Lefedettség** (T-0.5): `Microsoft.Testing.Extensions.CodeCoverage` minden tesztprojektben (`tests/Directory.Build.props`). Helyben: `dotnet test --results-directory TestResults --coverage --coverage-output-format cobertura`, majd `dotnet tool run reportgenerator "-reports:TestResults/**/*.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:HtmlInline`. A tesztprojektek nem számítanak bele.
 - **NFR-41 kapu** (T-0.5): `.github/scripts/coverage_gate.py` – az összefésült Coberturában az `Iparker.Dwh.Core` sorlefedettsége ≥ 90%, különben a CI piros. Amíg a Core-ban nincs mérhető sor, figyelmeztetéssel átenged.
-- **Spec-dokumentumok** (T-0.7): `docs/spec/` – az üzleti melléklet v3.1, a fieldMapping v1.3 és a hibakód-katalógus v4.1 xlsx **tisztított** másolata (szerző, megjegyzések, nyomtatóbeállítás, helyi útvonal nélkül; a cellatartalom azonos). Forrás, verzió, SHA-256 és az eltávolított megjegyzések szövege: `docs/spec/README.md`; új verziónál a `docs/spec/xlsx_tisztitas.py` scripttel kell tisztítani. A spec-megfelelőségi teszt (BR-02) ezeket olvassa; az xlsx-olvasó választása az M1-ben.
+- **Spec-dokumentumok** (T-0.7): `docs/spec/` – az üzleti melléklet v3.1, a fieldMapping v1.3 és a hibakód-katalógus v4.1 xlsx **tisztított** másolata (szerző, megjegyzések, nyomtatóbeállítás, helyi útvonal nélkül; a cellatartalom azonos). Forrás, verzió, SHA-256 és az eltávolított megjegyzések szövege: `docs/spec/README.md`; új verziónál a `docs/spec/xlsx_tisztitas.py` scripttel kell tisztítani. A spec-megfelelőségi teszt (BR-02) ezeket olvassa.
+- **Spec-megfelelőségi teszt** (T-1.1): `tests/Iparker.Dwh.Core.Tests/Spec/`. `XlsxOlvaso` (saját, `System.IO.Compression` + `XDocument`; új csomag nélkül), `SpecDokumentumok` (beolvasás; a fejlécsor oszlopcímeit ellenőrzi, szerkezetváltozásnál hibát dob), `SpecOsszevetes` (tiszta függvény: állományok, oszlopnevek, sorrend, típus és formátum, PK, deperszonalizálás az xlsx és a v1.3 szerint), `SpecKivetelek` (szándékos eltérések szabályazonosítóval; a teszt a feleslegessé vált tételt is jelzi). Az xlsx-ek a csproj-ból a kimenet `spec/` mappájába másolódnak. Új specverziónál: a fájl cseréje után a `SpecDokumentumok` fájlnév-konstansát kell átírni.
 - **Teszt-riport** (T-0.5): xUnit v3 TRX (`--report-xunit-trx`), a CI artifactjában.
 
 ## 11. Döntések
 - Forrás: SPEC 20. A megvalósítás közben hozott kisebb döntések ide, a feladat azonosítójával.
+- **Kompatibilitás a régi klienssel** (T-1.1, felhasználói döntés 2026-12-22): a régi kliens által ténylegesen küldött értékek (fieldMapping, NULL → `0`, állandó oszlopok) maradnak; javítás csak nyilvánvaló elírásnál, visszaállíthatóan (R-22).
+- **StyleCop** (T-1.1): az SA1611, SA1615, SA1623, SA1642 kikapcsolva (`.editorconfig`): az XML-dokumentáció magyar, és nem kötelező; az angol kötött kezdőszövegek („Gets …”) nem illenek hozzá.
 - (T-0.4) Az `Infrastructure.Tests` és a `Golden.Tests` projekt az első valódi tesztjükkel jön létre (T-2.1, T-4.2), lásd 9. fejezet.
 - (T-0.13) SPEC v0.4: a küldés és a státuszlekérdezés két külön ütemezett feladat, polling nincs (SPEC D-17, FR-03, BR-62); a `Dwh:Statusz:*` várakozási kulcsok megszűntek. Új feladattípus a `LancIgazitas` (SPEC FR-21, BR-59d): a worker oldala T-3.11a, a felület T-6.5a.

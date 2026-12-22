@@ -27,12 +27,18 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 11:50
-- **Utolsó lezárt feladat:** T-0.5 (#38337, PR #3, merge 2026-12-22 10:31). Ágvédelem: 👤 a felhasználó állítja be (a parancsot megkapta).
-- **Folyamatban lévő feladat:** **T-0.7** (spec-xlsx-ek), #38338, ág `task/38338-T-0.7-spec-xlsx`. Commitolva, pusholva, **PR #6 nyitva, a CI zöld**; merge-re vár. A PR a Dependabot főverzió-tiltását is tartalmazza; a Dependabot PR #4 (SDK 11) és #5 (Hosting 11) lezárva.
-- **Merge után:** Munkanapló befejezés (`gh pr view 6 --json mergedAt`); a T-0.7 sora a `tasks-done.md`-be (döntés: a dokumentumok közzétehetők, tisztított másolat; a T-0.5 utánjavítása is ebben a PR-ben); helyi ág törlése; ez a szakasz a következő feladatra áll.
-- **Következő feladat (javaslat):** M1, T-1.1.
-- **A felhasználótól várt:** a PR #6 átnézése és merge-e.
+- **Frissítve:** 2026-12-22 15:15
+- **Utolsó lezárt feladat:** T-0.7 (#38338, PR #6, merge 2026-12-22 12:38).
+- **Folyamatban lévő feladat:** **T-1.1** (adatkör-leírók és spec-megfelelőségi teszt), #38339, ág `task/38339-T-1.1-adatkor-leirok`. Fázis: **kész; PR #8 nyitva, CI zöld (build-test, gitleaks); merge-re vár**.
+- **Jóváhagyott terv lényege:** Core `Adatkorok/` névtér: `AdatkorLeiro`, `AllomanyLeiro` (az első öt oszlopot a modell teszi elé; `FieldMapping` és rendezési kulcs a leíróból), `OszlopLeiro` (DWH-név, forrás: DB-oszlop / mindig üres / generált, `DwhTipus`, PK, eljárásnév szövegként), `ForrasLeiro` (tábla, delta-oszlop, `uzem`-nél létezési feltétel); `SzallasLeirok` (5), `UzletLeirok` (14), DB-nevek a régi kliensből + EF-modellből. Teszt: **saját xlsx-olvasó** a tesztprojektben (új csomag nincs, döntés 2026-12-22), tiszta összevető függvény + kivétellista, negatív esetek, a hat elküldött fieldMapping bájtra (SPEC BR-04 táblája). Kapcsoló nincs.
+- **SPEC 0.5 (jóváhagyva, bevezetve):** BR-04/BR-04a átírva (régi leképezés megy, `egyeb_uzem_azon` nem deperszonalizált), R-13 kezelése, új R-22 (`|v` → `egyeb`, visszaállítható), NY-07, NFR-01, 15.2 (típus, formátum), 15.3, fogalomtár.
+- **Nem commitolt változások az ágon:** nincs (minden a T-1.1 commitjában).
+- **Döntések (2026-12-22, a séma után; a séma éles):** `uzlet` 55 oszlop; `ntak_azon` (szhely, uzlet) a DB-ből; `kulonengedely.aktiv` = `1` (a táblában nincs); `bevasarlokp.hrsz` üres, a fieldMappingben marad (a Deperson-leképezés nem változik). Bevezetve, 52 teszt zöld.
+- **SPEC:** R-23, R-24, NFR-01, 15.3 jóváhagyva és bevezetve (2026-12-22).
+- **Nyitott pontok a T-1.4-hez:** `forg.ev`, `ntakellenorzes.eloiras_ev` (`DwhTipus.Ev`) kimeneti alakja a DB-típustól függ (a régi kliens `yyyy-MM-dd`-t írna dátumnál); a régi kliens a `reader["x"]` szöveges mezőket nem trimmeli (`SafeGetString` igen) – BR-08 szerint trim.
+- **Következő lépés:** merge után archiválás (`tasks-done.md`, a T-1.4-es nyitott pontok a T-1.4 sorába), Munkanapló befejezés, majd T-1.4.
+- **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
+- **A felhasználótól várt:** a PR átnézése és merge.
 
 ## Munkanapló
 
@@ -41,7 +47,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-0.4 | #38335 | `task/38335-T-0.4-solution-vaz` | 2026-12-21 19:59 | 2026-12-22 08:17 | 12ó 18p |
 | T-0.13 | #38336 | `task/38336-T-0.13-spec-0.4` | 2026-12-22 09:49 | 2026-12-22 10:02 | 13p |
 | T-0.5 | #38337 | `task/38337-T-0.5-ci` | 2026-12-22 10:11 | 2026-12-22 10:31 | 20p |
-| T-0.7 | #38338 | `task/38338-T-0.7-spec-xlsx` | 2026-12-22 11:18 | | |
+| T-0.7 | #38338 | `task/38338-T-0.7-spec-xlsx` | 2026-12-22 11:18 | 2026-12-22 12:38 | 1ó 20p |
+| T-1.1 | #38339 | `task/38339-T-1.1-adatkor-leirok` | 2026-12-22 13:19 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -71,7 +78,6 @@ Ezek nem az új repó feladatai, de az átállásig a régi kliens üzeme rajtuk
 | T-0.1 | [ ] 👤 Az új teszt (Windows 2022) és éles (Linux Docker) host **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
 | T-0.2 | [ ] 👤 Titokrotáció: régi tokenek, a `DWHService.cs` teszt jelszava, a `docker-compose.yml` DB jelszava; a titkok eltávolítása a régi repók aktív ágáról | 10, R-06 | a régi titkok érvénytelenek |
 | T-0.6 | [ ] 👤 Az aktuális WSDL beszerzése a KKSzB gateway-ről, verziózva a repóba ⛔ NY-19 | 7.1 | WSDL a repóban, forrással és dátummal |
-| T-0.7 | [~] A spec-dokumentumok másolata `docs/spec/` alá, verziószámos fájlnévvel (a mintacsomag **nem**) | 15.2, NFR-11 | xlsx-ek a repóban |
 | T-0.8 | [ ] 👤 R-01 hatásfelmérés (Melléklet C) az éles DB-n, mind a hat táblára | 18, NY-08 | érintett rekordszám táblánként dokumentálva |
 | T-0.9 | [ ] 👤 A teljes `KuldesLog` folytonossági vizsgálata (Melléklet D); a hézagok és beragadt rekordok (pl. 4748) tisztázása | 16 F0 | eltéréslista, mindegyikhez döntés |
 | T-0.10 | [ ] 👤 Kérdéscsomag a DWH supportnak: NY-02, 03, 04, 05, 07, 08, 13, 17, 19, 20, 22 | 19 | válaszok a SPEC-be bevezetve |
@@ -85,9 +91,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.1 | [ ] Adatkör-leíró modell: állomány, forrás, oszlopok (név, típus, formázás), elsődleges kulcs, deperszonalizációs eljárás | BR-01, D-10, D-15 | a modell kifejezi mind a 19 állományt |
-| T-1.2 | [ ] A szállás (5) és üzlet (14) állomány leírói; fieldMapping v1.3 | 6.1, BR-04, BR-04a ⛔ NY-07 | minden leíró kész; az `egyeb_uzem_azon` kapcsolóval |
-| T-1.3 | [ ] Spec-megfelelőségi teszt az xlsx-ek ellen, kivétellistával | 15.2, BR-02, NFR-40 | a teszt zöld, és egy szándékosan elrontott leírónál piros |
+| T-1.1 | [~] **Adatkör-leírók és spec-megfelelőségi teszt** (a korábbi T-1.1, T-1.2, T-1.3 összevonva, 2026-12-22): (a) leíró-modell: állomány, forrás, oszlopok (név, típus, formázás), elsődleges kulcs, deperszonalizációs eljárás; (b) a szállás (5) és üzlet (14) állomány leírói, az elküldött fieldMapping a régi kliensé, a bevásárlóközpont `|v` elírása javítva (BR-04, R-22; az `egyeb_uzem_azon` nincs deperszonalizálva, BR-04a); (c) spec-megfelelőségi teszt a `docs/spec/` xlsx-ek ellen, kivétellistával | BR-01, BR-02, BR-04, BR-04a, R-22, R-23, R-24, D-10, D-15, 6.1, 15.2, NFR-40 | a modell kifejezi mind a 19 állományt; minden leíró kész; a teszt zöld, és egy szándékosan elrontott leírónál piros |
 | T-1.4 | [ ] Mezőformázók (szöveg, dátum, logikai, szám) és mezőtisztítás | BR-07a, BR-08 | unit tesztek, határesetekkel (NULL, `\|`, CRLF, 1400 előtti dátum) |
 | T-1.5 | [ ] Sorformázó és rendezés; az első öt oszlop | BR-07, BR-08a, 6.1 | unit tesztek |
 | T-1.6 | [ ] Napló-generátor | BR-09, BR-23 | sorrend a régi kliens szerint (golden ellenőrzi, T-4.2) |
@@ -207,7 +211,7 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | T-8.2 | [ ] 👤 Cutover: régi Task Scheduler feladat letiltása, új worker éles módba | F6 | 3 egymást követő sikeres nap mindkét adatkörben |
 | T-8.3 | [ ] Visszaállási terv kipróbálva (utolsó rekord nem lehet 901/902/903/999 vagy új DWH kód) | 16 | – |
 | T-8.4 | [ ] R-01 adatpótlás ⛔ NY-08 | F7, FR-18 | a DWH visszaigazolja |
-| T-8.5 | [ ] `egyeb_uzem_azon` deperszonalizálás bevezetése ⛔ NY-07 | BR-04a | egyeztetett időpontban élesítve |
+| T-8.5 | [ ] `egyeb_uzem_azon` deperszonalizálására átállás, ha a DWH support és az adatvédelem így dönt ⛔ NY-07 | BR-04a | döntés megszületett; ha átállás, egyeztetett időpontban élesítve |
 | T-8.6 | [ ] 👤 Régi kliens archiválása | F7 | repó archivált, Task Scheduler feladat törölve |
 | T-8.7 | [ ] Dokumentáció véglegesítése | F7 | elfogadva |
 
@@ -222,7 +226,7 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | NY-04 | ismételt küldés checksumja | DWH support | T-3.11 (Ujrakuldes) |
 | NY-05 | timeout utáni „A csomag már létezik.” | DWH support | T-3.10 |
 | NY-06 | Deperson DB, salt, verzió | üzemeltetés, ASP Keret | T-5.1 – T-5.4 |
-| NY-07 | `egyeb_uzem_azon` bevezetése | DWH support, adatvédelem | T-1.2 (kapcsoló), T-8.5 |
+| NY-07 | `egyeb_uzem_azon` bevezetése | DWH support, adatvédelem | T-8.5 |
 | NY-08 | R-01 pótlás módja | DWH support | T-3.12, T-8.4 |
 | NY-09 | teszt host kialakítása | üzemeltetés | T-7.2 |
 | NY-10 | éles host (LINVDOCK1T/LINVDOCK1 vagy új szerver), registry, SQL login | felhasználó, üzemeltetés | T-7.1, T-7.3 |

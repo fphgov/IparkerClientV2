@@ -2,4 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
   </ItemGroup>
+
+  <!-- A spec-megfelelőségi teszt bemenete (15.2, BR-02): a docs/spec/ alatti xlsx-ek. -->
+  <ItemGroup>
+    <None Include="..\..\docs\spec\*.xlsx" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
