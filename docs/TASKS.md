@@ -27,9 +27,9 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 15:05
+- **Frissítve:** 2026-12-22 15:15
 - **Utolsó lezárt feladat:** T-0.7 (#38338, PR #6, merge 2026-12-22 12:38).
-- **Folyamatban lévő feladat:** **T-1.1** (adatkör-leírók és spec-megfelelőségi teszt), #38339, ág `task/38339-T-1.1-adatkor-leirok`. Fázis: **kész, commitolva, PR nyitva (lásd lent)**.
+- **Folyamatban lévő feladat:** **T-1.1** (adatkör-leírók és spec-megfelelőségi teszt), #38339, ág `task/38339-T-1.1-adatkor-leirok`. Fázis: **kész; PR #8 nyitva, CI zöld (build-test, gitleaks); merge-re vár**.
 - **Jóváhagyott terv lényege:** Core `Adatkorok/` névtér: `AdatkorLeiro`, `AllomanyLeiro` (az első öt oszlopot a modell teszi elé; `FieldMapping` és rendezési kulcs a leíróból), `OszlopLeiro` (DWH-név, forrás: DB-oszlop / mindig üres / generált, `DwhTipus`, PK, eljárásnév szövegként), `ForrasLeiro` (tábla, delta-oszlop, `uzem`-nél létezési feltétel); `SzallasLeirok` (5), `UzletLeirok` (14), DB-nevek a régi kliensből + EF-modellből. Teszt: **saját xlsx-olvasó** a tesztprojektben (új csomag nincs, döntés 2026-12-22), tiszta összevető függvény + kivétellista, negatív esetek, a hat elküldött fieldMapping bájtra (SPEC BR-04 táblája). Kapcsoló nincs.
 - **SPEC 0.5 (jóváhagyva, bevezetve):** BR-04/BR-04a átírva (régi leképezés megy, `egyeb_uzem_azon` nem deperszonalizált), R-13 kezelése, új R-22 (`|v` → `egyeb`, visszaállítható), NY-07, NFR-01, 15.2 (típus, formátum), 15.3, fogalomtár.
 - **Nem commitolt változások az ágon:** nincs (minden a T-1.1 commitjában).
