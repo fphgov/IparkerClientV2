@@ -27,12 +27,12 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 10:25
+- **Frissítve:** 2026-12-22 10:32
 - **Utolsó lezárt feladat:** T-0.13 (#38336, PR #2, merge 2026-12-22 10:02).
-- **Folyamatban lévő feladat:** **T-0.5** (CI), #38337, ág `task/38337-T-0.5-ci`. Terv jóváhagyva 10:11 (lefedettségi csomag + ReportGenerator, NFR-41 kapu üres Core-nál átenged, NuGet lock fájlok). **Megvalósítva, helyben zöld** (build, format, test, locked restore); **nincs commitolva**.
-- **Nem commitolt változások az ágon:** a T-0.13 lezárása és a CLAUDE.md „/clear ütemezése” (az előző sessionből), valamint a T-0.5 teljes tartalma: `.github/` (`workflows/ci.yml`, `scripts/coverage_gate.py`, `dependabot.yml`, `pull_request_template.md`), `dotnet-tools.json`, `packages.lock.json` ×4, `Directory.Build.props` (lock fájl), `Directory.Packages.props` + `tests/Directory.Build.props` (CodeCoverage), jegyzetek (rendszerterv 9–10, telepítés-üzemeltetés 5), CLAUDE.md (lock fájl sor). Mind egy commitba megy.
-- **Következő lépés:** commit + push + PR a felhasználó kérésére; a PR-en a CI első futásának ellenőrzése (a gitleaks a teljes előzményt nézi, és a Docker-alapú futás itt még nem volt kipróbálva, mert helyben nem fut a Docker). Merge után 👤 ágvédelem (`build-test`, `gitleaks` kötelező).
-- **A felhasználótól várt:** a commit/push/PR engedélyezése.
+- **Folyamatban lévő feladat:** **T-0.5** (CI), #38337, ág `task/38337-T-0.5-ci`. Commitolva, pusholva, **PR #3 nyitva, a CI első futása zöld** (`build-test` 45 mp, `gitleaks` 5 commit, nincs találat); merge-re vár.
+- **Merge után:** Munkanapló befejezés (`gh pr view 3 --json mergedAt`), a T-0.5 sora a `tasks-done.md`-be (döntések: gitleaks image a licences action helyett; NFR-41 kapu üres Core-nál átenged; NuGet lock fájlok), ez a szakasz a következő feladatra áll. 👤 ágvédelem a `master`-en: kötelező `build-test` és `gitleaks`; Claude megadja a `gh api` parancsot.
+- **Következő feladat (javaslat):** T-0.7 (spec-xlsx-ek a `docs/spec/` alá), majd M1 (T-1.1-től).
+- **A felhasználótól várt:** a PR #3 átnézése és merge-e.
 
 ## Munkanapló
 
