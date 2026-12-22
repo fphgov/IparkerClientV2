@@ -1,0 +1,5 @@
+P:System.DateTime.Now;Az idő TimeProvider-ből jöjjön, Europe/Budapest szerint (NFR-20)
+P:System.DateTime.UtcNow;Az idő TimeProvider-ből jöjjön (NFR-20)
+P:System.DateTime.Today;Az üzleti nap TimeProvider-ből, Europe/Budapest szerint (NFR-20)
+P:System.DateTimeOffset.Now;Az idő TimeProvider-ből jöjjön, Europe/Budapest szerint (NFR-20)
+P:System.DateTimeOffset.UtcNow;Az idő TimeProvider-ből jöjjön (NFR-20)
