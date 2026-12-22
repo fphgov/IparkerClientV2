@@ -1,0 +1,54 @@
+# Függőségfrissítések (T-0.5). A csomagverziók a Directory.Packages.props-ban (CPM),
+# a packages.lock.json fájlokat a Dependabot frissíti; a PR-t a CI ellenőrzi.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Budapest
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Függőség (NuGet):"
+    groups:
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+      teszteszkozok:
+        patterns:
+          - "xunit*"
+          - "Microsoft.Testing.*"
+          - "Testcontainers*"
+          - "WireMock.Net*"
+          - "Verify*"
+      analizatorok:
+        patterns:
+          - "StyleCop.Analyzers"
+          - "Microsoft.CodeAnalysis.*"
+          - "MinVer"
+
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Budapest
+    commit-message:
+      prefix: "Függőség (.NET SDK):"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Budapest
+    commit-message:
+      prefix: "Függőség (Actions):"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

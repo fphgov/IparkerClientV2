@@ -16,6 +16,8 @@
     <Product>IPARKER DWH adatküldő</Product>
     <!-- Verzió a vX.Y.Z git tagekből. -->
     <MinVerTagPrefix>v</MinVerTagPrefix>
+    <!-- Reprodukálható restore: projektenként packages.lock.json; a CI zárolt módban (locked mode) ellenőrzi (T-0.5). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

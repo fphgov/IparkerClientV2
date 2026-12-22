@@ -16,7 +16,13 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - Forrás: SPEC 13.2. (még nincs megvalósítási jegyzet; T-7.2)
 
 ## 5. CI/CD
-- Forrás: TASKS T-0.5, T-7.3a. (még nincs megvalósítási jegyzet)
+- Forrás: TASKS T-0.5, T-7.3a.
+- **CI** (T-0.5): `.github/workflows/ci.yml`, PR-en és push-on a `master`-re, kézzel is indítható; jogosultság `contents: read`. Két job:
+  - `build-test` (`ubuntu-latest`, Docker a Testcontainershez): `dotnet restore --locked-mode`, `dotnet build -c Release`, `dotnet format --verify-no-changes`, `dotnet test` lefedettséggel; lefedettségi összesítő a futás summary-jában, a `test-results` artifact (TRX, Cobertura, HTML) 14 napig; NFR-41 kapu.
+  - `gitleaks`: a teljes git-előzmény titokkeresése a `zricethezav/gitleaks` image-dzsel (verzió és digest rögzítve), `--redact` kapcsolóval. A `gitleaks-action` szervezeti repóban licencet kérne, ezért nem azt használjuk.
+- **Rögzített actionök** (T-0.5): minden `uses:` commit-SHA-ra mutat (mellette kommentben a verzió); kézzel ne írjuk át taggé.
+- **Dependabot** (T-0.5): `.github/dependabot.yml` – NuGet (CPM, lock fájlokkal), .NET SDK (`global.json`), GitHub Actions; hétfőnként 06:00, csoportosítva. A PR-eket a CI ellenőrzi, merge kézzel.
+- **Ágvédelem** (T-0.5, 👤): a `master`-en kötelező a `build-test` és a `gitleaks` zöld állapota, és PR nélkül nem lehet közvetlenül pusholni.
 
 ## 6. Konfiguráció és titkok
 - Forrás: SPEC 10.
