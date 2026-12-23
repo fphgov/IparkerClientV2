@@ -27,16 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-22 19:30
-- **Utolsó lezárt feladat:** T-1.1 (#38339, PR #8, merge 2026-12-22 14:03).
-- **Folyamatban lévő feladat:** **T-1.4** (mezőformázók és mezőtisztítás), #38341, ág `task/38341-T-1.4-mezoformazok`. Fázis: **kész; PR #9 nyitva, CI zöld (build-test, gitleaks); merge-re vár** (`Core/Formazas/`: `MezoFormazo`, `MezoTisztito`, `MezoFormazasException`; 126 teszt zöld, format zöld).
-- **Döntések (2026-12-22):** (1) tört szám tizedesjele `,` a DB-skálával (`120,00`), mint a régi kliens magyar Windowson; szándékos eltérés az általános interfész-spec pontjától – SPEC 0.6, BR-08 bevezetve; (2) a `reader["x"]` szöveges mezőket is trimmeljük (BR-08); (3) `DbOszlopEleje`: rövidebb érték teljes egészében, NULL → üres.
-- **SPEC 0.6:** BR-08 (tizedesjel) és NFR-01/15.3 (trim) jóváhagyva, bevezetve.
-- **Függőben:** Dependabot PR #7 (SDK ≥ 10.0.405 kell helyben).
-- **Nem commitolt változások az ágon:** nincs (minden a T-1.4 commitjában).
-- **Következő lépés:** PR átnézése, merge; utána archiválás (`tasks-done.md`), Munkanapló befejezés, majd T-1.5.
+- **Frissítve:** 2026-12-23 09:40
+- **Utolsó lezárt feladat:** T-1.4 (#38341, PR #9, merge 2026-12-22 20:00).
+- **Folyamatban lévő feladat:** **T-1.5** (sorformázó és rendezés; az első öt oszlop), #38354, ág `task/38354-T-1.5-sorformazo`. Terv jóváhagyva 09:15 (memóriabeli rendezés). Fázis: **kész; PR #10 nyitva, CI zöld (build-test, gitleaks); merge-re vár** (`Core/Formazas/`: `FejreszErtekek`, `SorRendezo`, `SorFormazo`, `FormazottAllomany`, `NyersSor`; 173 teszt).
+- **Nem commitolt változások az ágon:** nincs.
+- **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
+- **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **A felhasználótól várt:** a PR átnézése és merge; döntés a PR #7-ről.
+- **Következő lépés (a merge után):** archiválás (`tasks-done.md`, Munkanapló befejezés), majd T-1.6 (napló-generátor).
+- **A felhasználótól várt:** a PR #10 átnézése és merge; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
@@ -47,7 +46,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-0.5 | #38337 | `task/38337-T-0.5-ci` | 2026-12-22 10:11 | 2026-12-22 10:31 | 20p |
 | T-0.7 | #38338 | `task/38338-T-0.7-spec-xlsx` | 2026-12-22 11:18 | 2026-12-22 12:38 | 1ó 20p |
 | T-1.1 | #38339 | `task/38339-T-1.1-adatkor-leirok` | 2026-12-22 13:19 | 2026-12-22 14:03 | 44p |
-| T-1.4 | #38341 | `task/38341-T-1.4-mezoformazok` | 2026-12-22 18:42 | | |
+| T-1.4 | #38341 | `task/38341-T-1.4-mezoformazok` | 2026-12-22 18:42 | 2026-12-22 20:00 | 1ó 18p |
+| T-1.5 | #38354 | `task/38354-T-1.5-sorformazo` | 2026-12-23 09:15 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -90,8 +90,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.4 | [~] Mezőformázók (szöveg, dátum, logikai, szám) és mezőtisztítás; a `DwhTipus` szerint (T-1.1). Nyitott pontok a T-1.1-ből: `Ev` típus (`forg.ev`, `ntakellenorzes.eloiras_ev`, a DB-ben `int`) → `yyyy`; a régi kliens a `reader["x"]` szöveges mezőket nem trimmelte, a BR-08 szerint trim; `DbOszlopForras.NullErtek`, `DbOszlopEleje`, `AllandoForras` kezelése | BR-07a, BR-08 | unit tesztek, határesetekkel (NULL, `\|`, CRLF, 1400 előtti dátum) |
-| T-1.5 | [ ] Sorformázó és rendezés; az első öt oszlop | BR-07, BR-08a, 6.1 | unit tesztek |
+| T-1.5 | [~] Sorformázó és rendezés; az első öt oszlop | BR-07, BR-08a, 6.1 | unit tesztek |
 | T-1.6 | [ ] Napló-generátor | BR-09, BR-23 | sorrend a régi kliens szerint (golden ellenőrzi, T-4.2) |
 | T-1.7 | [ ] Csomag- és állománynév, csomagverzió | BR-05, BR-06, BR-06a, BR-14 | unit tesztek, `_n` csak a csomagnéven |
 | T-1.8 | [ ] Checksum-számítás, lánckezdő és reset | BR-30 – BR-33b | ismert vektorok + a spec `md5sum` referencia-eljárása |
@@ -109,7 +108,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.1 | [ ] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT); az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
+| T-2.1 | [ ] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT); az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre. A sor a DB-oszlopnév → érték szótár, a `RendezesiOszlopok`-kal együtt; `ORDER BY` nem kell, a Core rendez (T-1.5) | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
 | T-2.2 | [ ] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell | 8.1, 8.2, R-08, R-17 | integrációs tesztek; `KuldesLogId` soha 0 |
 | T-2.3 | [ ] Deperson kliens (HTTP-státusz, `ErrorCode`, fejléc- és sorszám-ellenőrzés, időkorlát) | 7.2, BR-50 – BR-53d | WireMock: siker, 500, `ErrorCode`, lassú válasz |
 | T-2.4 | [ ] tar.gz író (`System.Formats.Tar`) | BR-09a | könyvtár nélküli, `0440`; GNU `tar` kibontja |
