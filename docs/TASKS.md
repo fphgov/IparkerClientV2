@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-23 16:25
-- **Utolsó lezárt feladat:** T-1.5 (#38354, PR #10, merge 2026-12-23 14:49).
-- **Folyamatban lévő feladat:** **T-1.6** (napló-generátor), #38355, ág `task/38355-T-1.6-naplo` (létrehozva). Fázis: **PR #11 nyitva, CI zöld**, review-ra és merge-re vár. Terv: `Core/Formazas/NaploFormazo.Naplo(AdatkorLeiro, FejreszErtekek, szótár állománynév → FormazottAllomany)`, sorrend az `Allomanyok` szerint (= a régi kliens naplósorrendje); az alapnév (BR-06, kiterjesztés nélkül) új `AllomanyNev.Alapnev`-ben (A változat; a T-1.7 bővíti kiterjesztéssel, csomagnévvel, `_n`-nel). A BR-21 (üres csomaghoz nincs napló) a csomagképzés dolga.
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-23 22:55
+- **Utolsó lezárt feladat:** T-1.6 (#38355, PR #11, merge 2026-12-23 17:54).
+- **Folyamatban lévő feladat:** **T-1.7** (csomag- és állománynév, csomagverzió), #38360, ág `task/38360-T-1.7-csomagnev` (létrehozva). Fázis: **kész, commitra vár**. Terv: `AllomanyNev` bővítése (`Dat`, `Naplo`, BR-06a ellenőrzés), új `CsomagNev.Nev(fejresz, kuldesSorszama)` (BR-05) és `CsomagVerzio.Kovetkezo(korabbiSorszamok)` (BR-14), mind a `Core/Formazas/`-ban; tesztek BR-azonosítós névvel. BR-14 „A” értelmezés: minden korábbi azonos időszakú küldés számít, állapottól függetlenül → SPEC 0.7 (jóváhagyva, bevezetve).
+- **Nem commitolt változások az ágon:** a T-1.6 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.7 kezdése, SPEC 0.7, ez a szakasz és a T-1.7 kódja; a T-1.7 commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a PR #11 merge-e (felhasználó); utána archiválás (Munkanapló befejezés, `tasks-done.md`), majd a T-1.7 task-adatai és ága.
-- **A felhasználótól várt:** a PR #11 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** a T-1.7 kész (build, 214 teszt, format zöld; jegyzet a rendszertervben; T-2.2 kiegészítve a BR-14 leválogatással). Commit, push, PR a felhasználó kérésére.
+- **A felhasználótól várt:** commit/PR kérése a T-1.7-re; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
@@ -48,7 +48,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.1 | #38339 | `task/38339-T-1.1-adatkor-leirok` | 2026-12-22 13:19 | 2026-12-22 14:03 | 44p |
 | T-1.4 | #38341 | `task/38341-T-1.4-mezoformazok` | 2026-12-22 18:42 | 2026-12-22 20:00 | 1ó 18p |
 | T-1.5 | #38354 | `task/38354-T-1.5-sorformazo` | 2026-12-23 09:15 | 2026-12-23 14:49 | 5ó 34p |
-| T-1.6 | #38355 | `task/38355-T-1.6-naplo` | 2026-12-23 16:19 | | |
+| T-1.6 | #38355 | `task/38355-T-1.6-naplo` | 2026-12-23 17:19 | 2026-12-23 17:54 | 35p |
+| T-1.7 | #38360 | `task/38360-T-1.7-csomagnev` | 2026-12-23 22:55 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -91,8 +92,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.6 | [ ] Napló-generátor | BR-09, BR-23 | sorrend a régi kliens szerint (golden ellenőrzi, T-4.2) |
-| T-1.7 | [ ] Csomag- és állománynév, csomagverzió | BR-05, BR-06, BR-06a, BR-14 | unit tesztek, `_n` csak a csomagnéven |
+| T-1.7 | [~] Csomag- és állománynév, csomagverzió | BR-05, BR-06, BR-06a, BR-14 | unit tesztek, `_n` csak a csomagnéven |
 | T-1.8 | [ ] Checksum-számítás, lánckezdő és reset | BR-30 – BR-33b | ismert vektorok + a spec `md5sum` referencia-eljárása |
 | T-1.9 | [ ] Időszak-szabály | BR-10 – BR-13, BR-15, R-18 | unit tesztek: naprakész lánc, hézag, első küldés, időzóna-határ (DST) |
 | T-1.10 | [ ] Állapotgép: minden megengedett átmenet, tiltott átmenet kivételt dob; 60 helyi; 901/902/903/999 | 6.9, BR-50a – BR-55, D-14 | átmenetenként teszt |
@@ -109,7 +109,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-2.1 | [ ] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT); az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre. A sor a DB-oszlopnév → érték szótár, a `RendezesiOszlopok`-kal együtt; `ORDER BY` nem kell, a Core rendez (T-1.5) | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
-| T-2.2 | [ ] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell | 8.1, 8.2, R-08, R-17 | integrációs tesztek; `KuldesLogId` soha 0 |
+| T-2.2 | [ ] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell; az azonos időszakú korábbi `KuldesSorszama`-k leválogatása állapotszűrés nélkül (BR-14, → `CsomagVerzio`) | 8.1, 8.2, R-08, R-17, BR-14 | integrációs tesztek; `KuldesLogId` soha 0 |
 | T-2.3 | [ ] Deperson kliens (HTTP-státusz, `ErrorCode`, fejléc- és sorszám-ellenőrzés, időkorlát) | 7.2, BR-50 – BR-53d | WireMock: siker, 500, `ErrorCode`, lassú válasz |
 | T-2.4 | [ ] tar.gz író (`System.Formats.Tar`) | BR-09a | könyvtár nélküli, `0440`; GNU `tar` kibontja |
 | T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
