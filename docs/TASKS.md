@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-23 22:55
+- **Frissítve:** 2026-12-23 23:04
 - **Utolsó lezárt feladat:** T-1.6 (#38355, PR #11, merge 2026-12-23 17:54).
-- **Folyamatban lévő feladat:** **T-1.7** (csomag- és állománynév, csomagverzió), #38360, ág `task/38360-T-1.7-csomagnev` (létrehozva). Fázis: **kész, commitra vár**. Terv: `AllomanyNev` bővítése (`Dat`, `Naplo`, BR-06a ellenőrzés), új `CsomagNev.Nev(fejresz, kuldesSorszama)` (BR-05) és `CsomagVerzio.Kovetkezo(korabbiSorszamok)` (BR-14), mind a `Core/Formazas/`-ban; tesztek BR-azonosítós névvel. BR-14 „A” értelmezés: minden korábbi azonos időszakú küldés számít, állapottól függetlenül → SPEC 0.7 (jóváhagyva, bevezetve).
-- **Nem commitolt változások az ágon:** a T-1.6 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.7 kezdése, SPEC 0.7, ez a szakasz és a T-1.7 kódja; a T-1.7 commitjába kerülnek.
+- **Folyamatban lévő feladat:** **T-1.7** (csomag- és állománynév, csomagverzió), #38360, ág `task/38360-T-1.7-csomagnev` (létrehozva). Fázis: **PR #12 nyitva, CI zöld**, review-ra és merge-re vár. Terv: `AllomanyNev` bővítése (`Dat`, `Naplo`, BR-06a ellenőrzés), új `CsomagNev.Nev(fejresz, kuldesSorszama)` (BR-05) és `CsomagVerzio.Kovetkezo(korabbiSorszamok)` (BR-14), mind a `Core/Formazas/`-ban; tesztek BR-azonosítós névvel. BR-14 „A” értelmezés: minden korábbi azonos időszakú küldés számít, állapottól függetlenül → SPEC 0.7 (jóváhagyva, bevezetve).
+- **Nem commitolt változások az ágon:** a T-1.6 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a T-1.7 kész (build, 214 teszt, format zöld; jegyzet a rendszertervben; T-2.2 kiegészítve a BR-14 leválogatással). Commit, push, PR a felhasználó kérésére.
-- **A felhasználótól várt:** commit/PR kérése a T-1.7-re; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** a PR #12 merge-e (felhasználó); utána archiválás (Munkanapló befejezés, `tasks-done.md`), majd a T-1.8 task-adatai és ága.
+- **A felhasználótól várt:** a PR #12 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
