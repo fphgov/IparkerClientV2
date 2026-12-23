@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-23 16:35
+- **Frissítve:** 2026-12-23 16:25
 - **Utolsó lezárt feladat:** T-1.5 (#38354, PR #10, merge 2026-12-23 14:49).
-- **Folyamatban lévő feladat:** **T-1.6** (napló-generátor), #38355, ág `task/38355-T-1.6-naplo` (létrehozva). Fázis: **kód és tesztek kész, build/test/format zöld, nincs commitolva** (a commitra/PR-re a felhasználó kérése kell). Terv: `Core/Formazas/NaploFormazo.Naplo(AdatkorLeiro, FejreszErtekek, szótár állománynév → FormazottAllomany)`, sorrend az `Allomanyok` szerint (= a régi kliens naplósorrendje); az alapnév (BR-06, kiterjesztés nélkül) új `AllomanyNev.Alapnev`-ben (A változat; a T-1.7 bővíti kiterjesztéssel, csomagnévvel, `_n`-nel). A BR-21 (üres csomaghoz nincs napló) a csomagképzés dolga.
-- **Nem commitolt változások az ágon:** a T-1.5 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.6 kezdése, ez a szakasz; a T-1.6 első commitjába kerülnek.
+- **Folyamatban lévő feladat:** **T-1.6** (napló-generátor), #38355, ág `task/38355-T-1.6-naplo` (létrehozva). Fázis: **PR #11 nyitva, CI zöld**, review-ra és merge-re vár. Terv: `Core/Formazas/NaploFormazo.Naplo(AdatkorLeiro, FejreszErtekek, szótár állománynév → FormazottAllomany)`, sorrend az `Allomanyok` szerint (= a régi kliens naplósorrendje); az alapnév (BR-06, kiterjesztés nélkül) új `AllomanyNev.Alapnev`-ben (A változat; a T-1.7 bővíti kiterjesztéssel, csomagnévvel, `_n`-nel). A BR-21 (üres csomaghoz nincs napló) a csomagképzés dolga.
+- **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit és PR a felhasználó kérésére; merge után archiválás (`tasks-done.md`), majd T-1.7.
-- **A felhasználótól várt:** döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** a PR #11 merge-e (felhasználó); utána archiválás (Munkanapló befejezés, `tasks-done.md`), majd a T-1.7 task-adatai és ága.
+- **A felhasználótól várt:** a PR #11 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
