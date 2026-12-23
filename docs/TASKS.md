@@ -29,13 +29,13 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 
 - **Frissítve:** 2026-12-23 09:40
 - **Utolsó lezárt feladat:** T-1.4 (#38341, PR #9, merge 2026-12-22 20:00).
-- **Folyamatban lévő feladat:** **T-1.5** (sorformázó és rendezés; az első öt oszlop), #38354, ág `task/38354-T-1.5-sorformazo`. Terv jóváhagyva 09:15 (memóriabeli rendezés). Fázis: **kód és tesztek kész, build/test (173)/format zöld; commitra vár** (`Core/Formazas/`: `FejreszErtekek`, `SorRendezo`, `SorFormazo`, `FormazottAllomany`, `NyersSor`).
-- **Nem commitolt változások az ágon:** a T-1.4 lezárása (Munkanapló, `tasks-done.md`), a T-1.5 teljes munkája, a jegyzet és ez a szakasz; mind a T-1.5 commitjába kerül.
+- **Folyamatban lévő feladat:** **T-1.5** (sorformázó és rendezés; az első öt oszlop), #38354, ág `task/38354-T-1.5-sorformazo`. Terv jóváhagyva 09:15 (memóriabeli rendezés). Fázis: **kész; PR #10 nyitva, CI zöld (build-test, gitleaks); merge-re vár** (`Core/Formazas/`: `FejreszErtekek`, `SorRendezo`, `SorFormazo`, `FormazottAllomany`, `NyersSor`; 173 teszt).
+- **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
-- **Következő lépés:** a T-1.5 terve: SPEC BR-07, BR-08a, 6.1; a T-1.4 `MezoFormazo`-ja és az `AllomanyLeiro` (`FejreszOszlopok`, `RendezesiOszlopok`) alapján.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **A felhasználótól várt:** a T-1.5 átnézése, commit/PR kérése; a teszt host adatai (OS-verzió) a runner-kérdéshez; döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés (a merge után):** archiválás (`tasks-done.md`, Munkanapló befejezés), majd T-1.6 (napló-generátor).
+- **A felhasználótól várt:** a PR #10 átnézése és merge; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
