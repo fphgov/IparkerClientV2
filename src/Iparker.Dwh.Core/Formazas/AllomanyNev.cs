@@ -1,4 +1,5 @@
 using System.Globalization;
+using Iparker.Dwh.Core.Adatkorok;
 
 namespace Iparker.Dwh.Core.Formazas;
 
@@ -9,6 +10,15 @@ namespace Iparker.Dwh.Core.Formazas;
 /// </summary>
 public static class AllomanyNev
 {
+    /// <summary>A <c>.dat</c> állomány teljes neve (BR-06).</summary>
+    /// <param name="fejresz">A csomag adatköre és időszaka.</param>
+    /// <param name="allomany">Az állomány azonosítója (pl. <c>szhely</c>).</param>
+    public static string Dat(FejreszErtekek fejresz, string allomany) => Alapnev(fejresz, allomany) + ".dat";
+
+    /// <summary>A napló (<c>.log</c>) teljes neve (BR-06, BR-09).</summary>
+    /// <param name="fejresz">A csomag adatköre és időszaka.</param>
+    public static string Naplo(FejreszErtekek fejresz) => Alapnev(fejresz, NaploLeiro.Nev) + ".log";
+
     /// <summary>Az állomány neve kiterjesztés nélkül; ez kerül a napló <c>fajlnev</c> mezőjébe is (BR-09).</summary>
     /// <param name="fejresz">A csomag adatköre és időszaka.</param>
     /// <param name="allomany">Az állomány azonosítója (pl. <c>szhely</c>, <c>naplo</c>).</param>
@@ -16,6 +26,11 @@ public static class AllomanyNev
     {
         ArgumentNullException.ThrowIfNull(fejresz);
         ArgumentNullException.ThrowIfNull(allomany);
+
+        if (!AllomanyLeiro.ErvenyesNev(allomany))
+        {
+            throw new ArgumentException($"Érvénytelen állománynév: '{allomany}' (csak kisbetű, számjegy és _, BR-06a).", nameof(allomany));
+        }
 
         return string.Join(
             '_',
@@ -28,5 +43,5 @@ public static class AllomanyNev
             Datum(fejresz.Ig));
     }
 
-    private static string Datum(DateOnly datum) => datum.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+    internal static string Datum(DateOnly datum) => datum.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 }

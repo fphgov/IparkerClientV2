@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.6 (tervezet) |
-| **Dátum** | 2026-12-22 |
+| **Verzió** | 0.7 (tervezet) |
+| **Dátum** | 2026-12-23 |
+| **Változás (0.7)** | A csomagverzió (BR-14) az azonos időszakú korábbi küldések mindegyikét figyelembe veszi, állapottól függetlenül |
 | **Változás (0.6)** | A tört szám tizedesjele `,`, mint a régi kliensben, a DB-skálával (BR-08); a szöveges mezők trimmelése szándékos eltérés (NFR-01, 15.3) |
 | **Változás (0.5)** | A Deperson felé a régi kliens fieldMappingje megy, az `egyeb_uzem_azon` továbbra is deperszonalizálás nélkül (BR-04, BR-04a, R-13, NY-07); a bevásárlóközpont `\|v` elírása javítva (R-22); a régi kliens további hibái a DB-séma alapján (R-23, R-24); a spec-teszt a típust és a formátumot is összeveti (15.2); „Adatkör-leíró” a fogalomtárban |
 | **Változás (0.4)** | A küldés és a státuszlekérdezés külön ütemezve marad, mint a régi kliensben: hajnali küldés, napi egy esti státuszlekérdezés, folyamatos követés nélkül (FR-03, BR-62, BR-59, FR-46, D-17); kódmódosítás nélkül javítható hiba felületről javítható (G3), új `LancIgazitas` művelet (FR-21, BR-59d, 14.4) |
@@ -294,7 +295,7 @@ Az oszlopok pontos listája és sorrendje az üzleti specifikáció „Állomán
 - **BR-11:** Az időszakok folytonosak: egy új csomag `tol` értéke mindig az előző sikeres csomag `ig + 1`. Átfedés és hézag nem megengedett (spec 1.2).
 - **BR-12:** Hibával lezárult küldés után a következő küldés **ugyanazzal a szabállyal** (BR-10) számol, vagyis a hibás küldés időszaka újra benne lesz. (A régi kliens itt állapotonként mást csinált: R-02.) A DWH a folytonosságot ellenőrzi (203-as hiba), és amíg egy hibás csomag javítása be nem töltődik, a következő időszak csomagját nem fogadja el (általános spec 3.1.3). Azt, hogy a javítás a hibás csomag pontos időszakára `_n` verzióként menjen-e, vagy elfogadott a kibővített pótló időszak, a DWH supporttal meg kell erősíteni (NY-20). Amíg ez nem dől el, a BR-10 szabály marad; ha a kiszámolt időszak megegyezik a hibás csomagéval, a BR-14 automatikusan javító verziót képez.
 - **BR-13:** Ha még nincs sikeres küldés az adatkörben, a feladat hibával leáll, és kézi beavatkozást kér (ősfeltöltés nem cél; a DWH az első csomagnak ősfeltöltést vár, 201-es hiba).
-- **BR-14 Csomagverzió:** a csomagnévnek egyedinek kell lennie (a DWH ugyanazt a nevet „A csomag már létezik.” hibával elutasítja). Ezért `KuldesSorszama` = az azonos adatkörű, azonos `tol`–`ig` időszakú, korábban **feltöltésig eljutott** küldések legnagyobb `KuldesSorszama` értéke + 1; ha nincs ilyen, 0. A régi kliens csak sikeres küldés megismétlésekor növelte (R-15).
+- **BR-14 Csomagverzió:** a csomagnévnek egyedinek kell lennie (a DWH ugyanazt a nevet „A csomag már létezik.” hibával elutasítja). Ezért `KuldesSorszama` = az azonos adatkörű, azonos `tol`–`ig` időszakú, korábbi küldések **állapotától függetlenül** vett legnagyobb `KuldesSorszama` értéke + 1; ha nincs ilyen, 0. Az állapotból nem dönthető el biztosan, hogy egy küldés eljutott-e a feltöltésig (a 60, 901, 902 keletkezhet előtte és utána is, a régi rekordokhoz nincs eseménynapló); a számozási hézag nem hiba, a kihagyott feltöltött küldés viszont névütközést okoz. A régi kliens csak sikeres küldés megismétlésekor növelte (R-15).
 - **BR-15:** `ig` legfeljebb a tegnapi nap lehet, és a leválogatás csak az időszak vége után, éjfél után futhat (a DWH a későbbi `idoszakIg`-et elutasítja).
 
 ### 6.5 Ismételt küldés
