@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-24 11:40
-- **Utolsó lezárt feladat:** T-1.9 (#38362, PR #14, merge 2026-12-24 10:58). Archiválva a `tasks-done.md`-ben.
-- **Folyamatban lévő feladat:** **T-1.10** (állapotgép), #38363, ág `task/38363-T-1.10-allapotgep` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 11:21), kód készül.** Döntések: az ábrán kívüli átmenetek (BR-55: 901→DWH-státusz; BR-59: 60/901→50, 203→902; BR-59d: lezárt nem sikeres→50/902) bekerülnek, SPEC 6.9-ábra-kiegészítés javaslatként; azonos állapot = nincs váltás, nincs esemény; a forrás része az átmenet kulcsának; ismert DWH-kódok és 999-leképezés a T-1.11-ben. **Kód kész (2026-12-24):** `Core/Allapot/` (`FolyamatStatusz`, `StatuszOsztaly`, `ValtasForrasa`, `AllapotValtas`, `AllapotGep`, `TiltottAllapotValtasException`), tesztek `Allapot/`; build, test (3517), format zöld; rendszerterv-jegyzet frissítve. SPEC 0.8 (6.9 ábra, BR-53, 10–59 az 50 nélkül) jóváhagyva és bevezetve (2026-12-24). Commitolva, push, **PR #15** nyitva (2026-12-24).
+- **Frissítve:** 2026-12-24 13:20
+- **Utolsó lezárt feladat:** T-1.10 (#38363, PR #15, merge 2026-12-24 13:15). Archiválva a `tasks-done.md`-ben.
+- **Folyamatban lévő feladat:** **T-1.12** (egyeztetési döntéslogika), #38364, ág `task/38364-T-1.12-egyeztetes` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 13:50); kód kész** (`Core/Egyeztetes/`, tesztek `Egyeztetes/`; build, test 3562, format zöld; rendszerterv-jegyzet frissítve). SPEC 0.9 (BR-59, BR-59b pontosítás) jóváhagyva és bevezetve (2026-12-24); commit, push, **PR #16** nyitva (`Core/Egyeztetes/`: `Egyeztetes.Dont(kuldesek, dwh [A,B], mod Egyeztetes|LancIgazitas, maiEgyeztetesekSzama)` → `Javitas` / `NincsTeendo` / `Blokkolt`, `AllapotValtas`-okkal az `AllapotGep`-en át; `CsomagnevAlapjan` a BR-58/1-hez). Döntések (felhasználó, 2026-12-24): az igazolt küldés `UzenetAzonosito`-ja, ha üres, `DWH203-<Id>` / kézinél `KEZI-<Id>-DWH203` (a 12-18-i minta); kliens előrébb tart (utolsó sikeres > B) → `Blokkolt(KliensElorebbTart)`; napi korlát = a napon ténylegesen javító automatikus egyeztetések száma (a számolás a T-3.9-é). Valós adat (`KuldesLog` 10143–10147): 10143 50 [12-08,12-09]; 10144 [12-10,12-11]; 10145 [12-10,12-12]; 10146 50 [12-10,12-13]; 10147 50 [12-14,12-18]. A regressziós teszt a 10146 előtti állapotot modellezi (10144 60, 10145 210 → 50 / 902, tovább 12-12-től). A T-1.11 (⛔ NY-02, NY-03, NY-22) helyett a felhasználó döntése (2026-12-24); a DWH szerinti `[A, B]` intervallumot a T-1.12 bemenetként kapja, a 203-as szövegből való kiolvasás a T-1.11-é marad.
 - **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.11.
-- **A felhasználótól várt:** a PR #15 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a következő feladat (T-1.13).
+- **A felhasználótól várt:** a T-1.12 PR merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -52,7 +52,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.7 | #38360 | `task/38360-T-1.7-csomagnev` | 2026-12-23 22:55 | 2026-12-23 23:04 | 9p |
 | T-1.8 | #38361 | `task/38361-T-1.8-checksum` | 2026-12-24 09:38 | 2026-12-24 09:47 | 9p |
 | T-1.9 | #38362 | `task/38362-T-1.9-idoszak` | 2026-12-24 10:23 | 2026-12-24 10:58 | 35p |
-| T-1.10 | #38363 | `task/38363-T-1.10-allapotgep` | 2026-12-24 11:21 | | |
+| T-1.10 | #38363 | `task/38363-T-1.10-allapotgep` | 2026-12-24 11:21 | 2026-12-24 13:15 | 1ó 54p |
+| T-1.12 | #38364 | `task/38364-T-1.12-egyeztetes` | 2026-12-24 13:50 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -95,9 +96,8 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.10 | [~] Állapotgép: minden megengedett átmenet, tiltott átmenet kivételt dob; 60 helyi; 901/902/903/999 | 6.9, BR-50a – BR-55, D-14 | átmenetenként teszt |
 | T-1.11 | [ ] DWH státuszszöveg és hibanapló értelmezése (6-os átminősítés, 210 kivétel, 203 intervallum kiolvasása) | BR-63, BR-58 ⛔ NY-02, NY-03, NY-22 | unit tesztek valós (anonimizált) szövegmintákkal |
-| T-1.12 | [ ] Egyeztetési döntéslogika (6.9a), napi korláttal | BR-57 – BR-59c | a 10144/10145 regressziós eset zöld |
+| T-1.12 | [~] Egyeztetési döntéslogika (6.9a), napi korláttal | BR-57 – BR-59c | a 10144/10145 regressziós eset zöld |
 | T-1.13 | [ ] Feladó oldali előellenőrzés | FR-07 | hibakódonként teszt (18, 20, 28, 29, 54, 58, 59) |
 | T-1.14 | [ ] Feladat-validáció (mikor érvényes egy feladattípus) | FR-19, 5.2 | típusonként teszt |
 | T-1.15 | [ ] Hibaosztályozás (átmeneti / nem átmeneti) és újrakezdési pont | BR-60, BR-64a | unit tesztek |

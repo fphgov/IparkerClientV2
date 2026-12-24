@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.8 (tervezet) |
+| **Verzió** | 0.9 (tervezet) |
 | **Dátum** | 2026-12-24 |
+| **Változás (0.9)** | Az egyeztetés pontosítása (BR-59, BR-59b): kliens előrébb tart, a 902-be kerülő küldések köre, az igazolható küldés kiválasztása, futó küldés mellett nincs egyeztetés, az igazolás jelölése az `UzenetAzonosito`-ban, a napi korlátba számító egyeztetések |
 | **Változás (0.8)** | Az állapotgép kiegészül a BR-55, a BR-59, a BR-59d és a BR-60b által előírt átmenetekkel; az átmenet kulcsa (régi, új állapot, forrás), azonos állapot nem váltás (BR-53); a DWH-hibakódok tartománya az 50 nélkül értendő (6.9) |
 | **Változás (0.7)** | A csomagverzió (BR-14) az azonos időszakú korábbi küldések mindegyikét figyelembe veszi, állapottól függetlenül |
 | **Változás (0.6)** | A tört szám tizedesjele `,`, mint a régi kliensben, a DB-skálával (BR-08); a szöveges mezők trimmelése szándékos eltérés (NFR-01, 15.3) |
@@ -434,8 +435,14 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   - ha van 903, 60 vagy 901 állapotú küldés pontosan `[A, B]` időszakkal: az **sikeres (50) lesz „DWH által igazolt” megjegyzéssel**; a rá épülő, 203-mal elutasított küldés elvetett (902) lesz; a lánc `B + 1`-től folytatódik; a pótlást a következő ütemezett napi küldés végzi (BR-10), külön küldés nem indul (D-17);
   - ha a `KuldesLog` utolsó sikeres küldése is `[A, B]`: a 203 más okból jött, automatikus javítás nincs, értesítés megy;
   - ha a `KuldesLog`-ban nincs `[A, B]` időszakú küldés, vagy a DWH szerinti `B` későbbi a kliens összes ismert küldésénél: automatikus javítás nincs, a lánc blokkolt, értesítés megy (admin döntés, FR-15).
+  - ha a kliens utolsó sikeres küldése a DWH szerinti `B` után ér véget (a kliens előrébb tart): automatikus javítás nincs, a lánc blokkolt, értesítés megy (admin döntés, FR-15).
+  - **Pontosítás (0.9):**
+    - Igazolható küldés csak a kliens utolsó sikeres küldése utáni lehet; ha több `[A, B]` időszakú jelölt van, a legutolsó (legnagyobb `Id`).
+    - Elvetett (902) a DWH által igazolt küldésnél később indított, 203 vagy 210 állapotú küldés; a többi küldés állapota nem változik.
+    - Futó vagy függő (1, 2, 3, 0) küldés mellett automatikus egyeztetés sem fut (BR-51, BR-59d).
+    - Az igazolás jelölése: az igazolt küldés `UzenetAzonosito`-ja, ha üres, `DWH203-<Id>` (kézi lánc-igazításnál `KEZI-<Id>-DWH203`, a 2026-12-18-i kézi javítás mintájára); a meglévő DWH `documentId` megmarad. A „DWH által igazolt” megjegyzés, az intervallum, a forrás és a DWH üzenete a `KuldesLogEsemeny.Uzenet`-be kerül.
 - **BR-59a Checksum az egyeztetés után:** a folytatás előző checksumja a DWH által igazolt küldés checksumja (üres csomagnál a `KuldesLog`-ban tárolt, láncot nem léptető érték, BR-22).
-- **BR-59b Korlát:** adatkörönként naponta legfeljebb 2 automatikus egyeztetés futhat; e fölött a lánc blokkolt, és admin döntés kell. Minden egyeztetési lépés `KuldesLogEsemeny` rekordot ír (régi és új állapot, forrás, a DWH üzenete), és értesítést küld.
+- **BR-59b Korlát:** adatkörönként naponta (Europe/Budapest) legfeljebb 2 automatikus egyeztetés futhat; a korlátba a ténylegesen javító (állapotot váltó) egyeztetések számítanak, a csomagnév szerinti egyeztetés (BR-58/1) nem; e fölött a lánc blokkolt, és admin döntés kell. Minden egyeztetési lépés `KuldesLogEsemeny` rekordot ír (régi és új állapot, forrás, a DWH üzenete), és értesítést küld.
 - **BR-59d Kézi lánc-igazítás (FR-21):**
   - **Előnézet:** a worker a BR-59 szabályai szerint kiszámolja, melyik küldés milyen állapotot kapna (50 „DWH által igazolt (kézi)” megjegyzéssel, illetve 902 elvetett), melyik checksumra épül tovább a lánc (BR-59a), és mi lesz a következő küldés időszaka (BR-10). Az előnézet nem módosít semmit; dry-run feladatként fut, az eredménye a feladatnál látható.
   - **Végrehajtás:** csak az előnézet jóváhagyása után, megerősítéssel és indoklással. Ha az előnézet óta a `KuldesLog` megváltozott, a végrehajtás leáll, és új előnézet kell.
