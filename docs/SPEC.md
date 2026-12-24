@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.9 (tervezet) |
+| **Verzió** | 0.10 (tervezet) |
 | **Dátum** | 2026-12-24 |
+| **Változás (0.10)** | A feladó oldali előellenőrzés (FR-07) kódlistája a hibakód-katalógus v4.1 szerint bővül: az időszak-mezők (53), a `szr_azon` (59), az állomány- és csomagnév (51), a napló hiánya (16), a hiányzó `.dat` (19), az állományszám (17) és a naplóformátum (41) |
 | **Változás (0.9)** | Az egyeztetés pontosítása (BR-59, BR-59b): kliens előrébb tart, a 902-be kerülő küldések köre, az igazolható küldés kiválasztása, futó küldés mellett nincs egyeztetés, az igazolás jelölése az `UzenetAzonosito`-ban, a napi korlátba számító egyeztetések |
 | **Változás (0.8)** | Az állapotgép kiegészül a BR-55, a BR-59, a BR-59d és a BR-60b által előírt átmenetekkel; az átmenet kulcsa (régi, új állapot, forrás), azonos állapot nem váltás (BR-53); a DWH-hibakódok tartománya az 50 nélkül értendő (6.9) |
 | **Változás (0.7)** | A csomagverzió (BR-14) az azonos időszakú korábbi küldések mindegyikét figyelembe veszi, állapottól függetlenül |
@@ -160,7 +161,7 @@ A tesztküldések a teszt környezet integrációs síkjára mennek, a csomagné
 | FR-05 | **Függő küldés esetén nincs új küldés.** Ha az adatkör utolsó küldése folyamatban van, a napi futás nem állít elő új csomagot, csak státuszt kérdez (BR-51). |
 | FR-06 | **Megszakadt küldés felismerése.** Ha egy küldés helyi állapotban (1, 2) ragadt, és nincs futó feladat hozzá, a worker megszakadtnak jelöli és értesít (BR-55). |
 | FR-08 | **Automatikus egyeztetés.** Ha a feltöltés kimenetele bizonytalan, vagy a DWH 203-as hibával jelzi, hogy a nyilvántartása eltér a kliensétől, a worker a 6.9a szerint helyreállítja a láncot és folytatja a küldést; ahol ez nem egyértelmű, blokkol és értesít. |
-| FR-07 | **Feladó oldali előellenőrzés.** Feltöltés előtt a worker ugyanazokat a formai ellenőrzéseket elvégzi, amelyeket a DWH is elvégez (általános spec 3.2.3): fejléc és oszlopszám az xlsx szerint, sorvégjel, UTF-8, `\|` és sortörés hiánya a mezőkben, a napló sorszámai, elsődleges kulcs egyedisége az állományon belül, kulcsmező nem üres, az első öt oszlop értéke, állomány- és csomagnév. Hiba esetén a csomag nem megy el, a küldés hibás lesz, és az üzenet a megfelelő DWH-hibakódra hivatkozik (18, 20, 28, 29, 54, 58, 59). |
+| FR-07 | **Feladó oldali előellenőrzés.** Feltöltés előtt a worker ugyanazokat a formai ellenőrzéseket elvégzi, amelyeket a DWH is elvégez (általános spec 3.2.3): fejléc és oszlopszám az xlsx szerint, sorvégjel, UTF-8, `\|` és sortörés hiánya a mezőkben, a napló sorszámai, elsődleges kulcs egyedisége az állományon belül, kulcsmező nem üres, az első öt oszlop értéke, állomány- és csomagnév, a napló és a csomag állománykészlete. Hiba esetén a csomag nem megy el, a küldés hibás lesz, és az üzenet a megfelelő DWH-hibakódra hivatkozik (katalógus v4.1): 54 kódolás (BOM is), 28 sorvégjel, 20 oszlopszerkezet, 29 kulcs-egyediség, 58 üres kulcsmező, 59 `szr_azon`/`ak_azon`/`csomag_pir_azon` és a PIR az állomány nevében, 53 `idoszak_tol`/`idoszak_ig`, 51 állomány- vagy csomagnév, 18 a napló sorszáma, 16 nincs napló, 19 a naplóban szereplő `.dat` hiányzik, 17 az állományszám eltér a naplótól, 41 a naplósor formátuma. A hibaüzenet mezőértéket nem tartalmaz (NFR-30). (Pontosítás 0.10.) |
 
 ### 5.2 Kézi műveletek (feladatok)
 

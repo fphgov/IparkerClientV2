@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-24 13:20
-- **Utolsó lezárt feladat:** T-1.10 (#38363, PR #15, merge 2026-12-24 13:15). Archiválva a `tasks-done.md`-ben.
-- **Folyamatban lévő feladat:** **T-1.12** (egyeztetési döntéslogika), #38364, ág `task/38364-T-1.12-egyeztetes` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 13:50); kód kész** (`Core/Egyeztetes/`, tesztek `Egyeztetes/`; build, test 3562, format zöld; rendszerterv-jegyzet frissítve). SPEC 0.9 (BR-59, BR-59b pontosítás) jóváhagyva és bevezetve (2026-12-24); commit, push, **PR #16** nyitva (`Core/Egyeztetes/`: `Egyeztetes.Dont(kuldesek, dwh [A,B], mod Egyeztetes|LancIgazitas, maiEgyeztetesekSzama)` → `Javitas` / `NincsTeendo` / `Blokkolt`, `AllapotValtas`-okkal az `AllapotGep`-en át; `CsomagnevAlapjan` a BR-58/1-hez). Döntések (felhasználó, 2026-12-24): az igazolt küldés `UzenetAzonosito`-ja, ha üres, `DWH203-<Id>` / kézinél `KEZI-<Id>-DWH203` (a 12-18-i minta); kliens előrébb tart (utolsó sikeres > B) → `Blokkolt(KliensElorebbTart)`; napi korlát = a napon ténylegesen javító automatikus egyeztetések száma (a számolás a T-3.9-é). Valós adat (`KuldesLog` 10143–10147): 10143 50 [12-08,12-09]; 10144 [12-10,12-11]; 10145 [12-10,12-12]; 10146 50 [12-10,12-13]; 10147 50 [12-14,12-18]. A regressziós teszt a 10146 előtti állapotot modellezi (10144 60, 10145 210 → 50 / 902, tovább 12-12-től). A T-1.11 (⛔ NY-02, NY-03, NY-22) helyett a felhasználó döntése (2026-12-24); a DWH szerinti `[A, B]` intervallumot a T-1.12 bemenetként kapja, a 203-as szövegből való kiolvasás a T-1.11-é marad.
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-24 14:20
+- **Utolsó lezárt feladat:** T-1.12 (#38364, PR #16, merge 2026-12-24 14:03). Archiválva a `tasks-done.md`-ben.
+- **Folyamatban lévő feladat:** **T-1.13** (feladó oldali előellenőrzés, FR-07), #37426, ág `task/37426-T-1.13-elozetes-ellenorzes` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 14:20); kód kész** (`Core/Eloellenorzes/`, tesztek `Eloellenorzes/`; build, test 3618, format zöld; rendszerterv-jegyzet frissítve; SPEC 0.10 bevezetve); commit, push, **PR #17** nyitva. Terv: `Core/Eloellenorzes/` – `CsomagEloellenorzes.Ellenoriz(AdatkorLeiro, FejreszErtekek, csomagNev, állománynév → bájtok)` a Deperson utáni végleges tartalmon → `EloellenorzesEredmeny` (hibánként DWH-kód, állomány, darabszám, legfeljebb 10 sorszám, oszlop; mezőérték nincs, NFR-30); `DwhHibakod` konstansok. Döntés (felhasználó, 2026-12-24, SPEC 0.10): az FR-07 kódlistája bővül: időszak-mezők 53, `szr_azon` 59, név 51, nincs napló 16, hiányzó `.dat` 19, állományszám 17, naplóformátum 41. Nyitott pont a T-3.6-ban: a hibás előellenőrzés állapotkódja. A T-1.11 továbbra is blokkolt (⛔ NY-02, NY-03, NY-22).
+- **Nem commitolt változások az ágon:** a T-1.12 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése, a T-3.9 nyitott pontjai), a T-1.13 kezdése, ez a szakasz; a T-1.13 első commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a következő feladat (T-1.13).
-- **A felhasználótól várt:** a T-1.12 PR merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.14.
+- **A felhasználótól várt:** a PR #17 merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -53,7 +53,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.8 | #38361 | `task/38361-T-1.8-checksum` | 2026-12-24 09:38 | 2026-12-24 09:47 | 9p |
 | T-1.9 | #38362 | `task/38362-T-1.9-idoszak` | 2026-12-24 10:23 | 2026-12-24 10:58 | 35p |
 | T-1.10 | #38363 | `task/38363-T-1.10-allapotgep` | 2026-12-24 11:21 | 2026-12-24 13:15 | 1ó 54p |
-| T-1.12 | #38364 | `task/38364-T-1.12-egyeztetes` | 2026-12-24 13:50 | | |
+| T-1.12 | #38364 | `task/38364-T-1.12-egyeztetes` | 2026-12-24 13:50 | 2026-12-24 14:03 | 13p |
+| T-1.13 | #37426 | `task/37426-T-1.13-elozetes-ellenorzes` | 2026-12-24 14:20 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -97,8 +98,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-1.11 | [ ] DWH státuszszöveg és hibanapló értelmezése (6-os átminősítés, 210 kivétel, 203 intervallum kiolvasása) | BR-63, BR-58 ⛔ NY-02, NY-03, NY-22 | unit tesztek valós (anonimizált) szövegmintákkal |
-| T-1.12 | [~] Egyeztetési döntéslogika (6.9a), napi korláttal | BR-57 – BR-59c | a 10144/10145 regressziós eset zöld |
-| T-1.13 | [ ] Feladó oldali előellenőrzés | FR-07 | hibakódonként teszt (18, 20, 28, 29, 54, 58, 59) |
+| T-1.13 | [~] Feladó oldali előellenőrzés | FR-07 | hibakódonként teszt (16, 17, 18, 19, 20, 28, 29, 41, 51, 53, 54, 58, 59) |
 | T-1.14 | [ ] Feladat-validáció (mikor érvényes egy feladattípus) | FR-19, 5.2 | típusonként teszt |
 | T-1.15 | [ ] Hibaosztályozás (átmeneti / nem átmeneti) és újrakezdési pont | BR-60, BR-64a | unit tesztek |
 
@@ -131,10 +131,10 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-3.3 | [ ] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió, token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
 | T-3.4 | [ ] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
-| T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
+| T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; a hibás előellenőrzés állapotkódja nyitott, T-1.13 → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
 | T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
 | T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
-| T-3.9 | [ ] Automatikus egyeztetés bekötése | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
+| T-3.9 | [ ] Automatikus egyeztetés bekötése (a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrzése: üres csomag volt-e) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
 | T-3.11 | [ ] Kézi feladattípusok: StatuszLekerdezes, PotloKuldes, DryRun, Ujrakuldes, LancUjrainditas, KuldesLezarasa, Kapcsolatteszt | FR-10 – FR-17 | típusonként integrációs teszt |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
