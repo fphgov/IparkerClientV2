@@ -27,16 +27,16 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-24 09:38
-- **Utolsó lezárt feladat:** T-1.7 (#38360, PR #12, merge 2026-12-23 23:04). A PR az ág két utolsó, csak az Állapot szakaszt érintő commitja nélkül ment be; ezeket ez a szakasz váltja ki.
-- **Folyamatban lévő feladat:** **T-1.8** (checksum-számítás, lánckezdő és reset), #38361, ág `task/38361-T-1.8-checksum` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 09:38), kód készül.** A terv: `Core/Lanc/ChecksumLanc` (`LancKezdo`, `Szamol`, `KuldesChecksum(elozo, csomagBajtok, lancUjrainditas)` → DWH-checksum és `KuldesLog.Checksum`), a régi kliens szerint (`BasePackage.cs` 221–244): az előző = az utolsó sikeres küldés `KuldesLog.Checksum`-ja (üresnél is ki van töltve); üres csomag: DWH-nak `null`, a log az előzőt kapja; reset csak nem üres csomagnál hat. Eltérés csak R-11 (előző hiányában `d41d8…` előtag, BR-31). Felhasználói elv: ha a doksi nem pontos, a régi alkalmazás megoldása a minta.
-- **Nem commitolt változások az ágon:** a T-1.7 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.8 kezdése, ez a szakasz; a T-1.8 első commitjába kerülnek.
+- **Frissítve:** 2026-12-24 10:23
+- **Utolsó lezárt feladat:** T-1.8 (#38361, PR #13, merge 2026-12-24 09:47). Archiválva a `tasks-done.md`-ben.
+- **Folyamatban lévő feladat:** **T-1.9** (időszak-szabály), #38362, ág `task/38362-T-1.9-idoszak` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 10:23), kód készül.** A terv: `Core/Idoszak/`: `KuldesiIdoszak` (Tol ≤ Ig), `UzletiNap.Tegnap(TimeProvider, TimeZoneInfo)`, `IdoszakSzabaly.Szamol(utolsó sikeres IdoszakVege?, tegnap)` → Küldendő / Naprakész (R-18) / Nincs kiindulópont (BR-13), `IdoszakSzabaly.IgMegengedett` (BR-15). Tesztek saját rögzített `TimeProvider`-rel (új NuGet nélkül; a `FakeTimeProvider` felvétele a T-3.x-nél kérdés). Kockázat a T-3.x / T-7.2-höz: 2012 R2-n nincs ICU, az IANA zónaazonosító nem biztos, hogy feloldódik.
+- **Nem commitolt változások az ágon:** a T-1.8 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.9 kezdése, ez a szakasz; a T-1.9 első commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Kód kész (2026-12-24):** `Core/Lanc/ChecksumLanc.cs`, `KuldesChecksum.cs`, 20 teszt (`Lanc/ChecksumLancTests.cs`); build, test (234), format zöld; rendszerterv-jegyzet frissítve. Commitolva, push, PR nyitva (a felhasználó kérésére, 2026-12-24; a szám: `gh pr list`).
-- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.9.
-- **A felhasználótól várt:** döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Kód kész (2026-12-24):** `Core/Idoszak/` (`KuldesiIdoszak`, `UzletiNap`, `IdoszakEredmeny`, `IdoszakSzabaly`), 35 teszt (`Idoszak/`); build, test (269), format zöld; rendszerterv- és üzemeltetési jegyzet frissítve. Commitolva, push, **PR #14** nyitva (2026-12-24).
+- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.10.
+- **A felhasználótól várt:** a PR #14 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
@@ -51,7 +51,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.5 | #38354 | `task/38354-T-1.5-sorformazo` | 2026-12-23 09:15 | 2026-12-23 14:49 | 5ó 34p |
 | T-1.6 | #38355 | `task/38355-T-1.6-naplo` | 2026-12-23 17:19 | 2026-12-23 17:54 | 35p |
 | T-1.7 | #38360 | `task/38360-T-1.7-csomagnev` | 2026-12-23 22:55 | 2026-12-23 23:04 | 9p |
-| T-1.8 | #38361 | `task/38361-T-1.8-checksum` | 2026-12-24 09:38 | | |
+| T-1.8 | #38361 | `task/38361-T-1.8-checksum` | 2026-12-24 09:38 | 2026-12-24 09:47 | 9p |
+| T-1.9 | #38362 | `task/38362-T-1.9-idoszak` | 2026-12-24 10:23 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -94,8 +95,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.8 | [~] Checksum-számítás, lánckezdő és reset | BR-30 – BR-33b | ismert vektorok + a spec `md5sum` referencia-eljárása |
-| T-1.9 | [ ] Időszak-szabály | BR-10 – BR-13, BR-15, R-18 | unit tesztek: naprakész lánc, hézag, első küldés, időzóna-határ (DST) |
+| T-1.9 | [~] Időszak-szabály | BR-10 – BR-13, BR-15, R-18 | unit tesztek: naprakész lánc, hézag, első küldés, időzóna-határ (DST) |
 | T-1.10 | [ ] Állapotgép: minden megengedett átmenet, tiltott átmenet kivételt dob; 60 helyi; 901/902/903/999 | 6.9, BR-50a – BR-55, D-14 | átmenetenként teszt |
 | T-1.11 | [ ] DWH státuszszöveg és hibanapló értelmezése (6-os átminősítés, 210 kivétel, 203 intervallum kiolvasása) | BR-63, BR-58 ⛔ NY-02, NY-03, NY-22 | unit tesztek valós (anonimizált) szövegmintákkal |
 | T-1.12 | [ ] Egyeztetési döntéslogika (6.9a), napi korláttal | BR-57 – BR-59c | a 10144/10145 regressziós eset zöld |
