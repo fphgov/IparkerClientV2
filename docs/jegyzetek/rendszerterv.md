@@ -61,7 +61,9 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - Forrás: SPEC 10. (még nincs megvalósítási jegyzet)
 
 ## 8. Hibakezelés, naplózás, megfigyelhetőség
-- Forrás: SPEC 6.10, 12 (NFR-30, NFR-31). (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 6.10, 12 (NFR-30, NFR-31).
+- **Hibaosztályozás** (T-1.15): `src/Iparker.Dwh.Core/Hibakezeles/`. A Core kivételtípust nem ismer: az Infrastructure a kivételt `HibaJelleg`-re képezi le (`Idotullepes`, `HalozatiHiba`, `HttpStatusz` + kód, `SoapKommunikacio`, `SoapUzletiFault`, `Hitelesites`, `Egyeb`), a `HibaOsztalyozas.Osztalyoz(jelleg, httpStatusz?)` adja az `Atmeneti` / `NemAtmeneti` osztályt (BR-60; az `Egyeb` nem átmeneti, ismeretlen hibára nincs újrapróbálás). Kód nélküli `HttpStatusz`, 400–599-en kívüli kód vagy más jellegnél megadott kód → `ArgumentException`. A leképezés (pl. `TimeoutException`, `HttpRequestException`, `CommunicationException`, `FaultException`) és a BR-61 (kísérletek, 903 vagy 60) a T-3.7 és T-3.10 feladata.
+- **Újrakezdési pont** (T-1.15): `UjrakezdesiPont` (`Levalogatas`, `Kiontes`, `NaploElallitas`, `Tomorites`; a tagnév a `DwhHibakod.UjrakezdesiPont` DB-szövege), `UjrakezdesiPontok.Kodhoz(kod)` a katalógus v4.1 minden felhasználói kódjára, csak kód szerint (a program nem számít; a 34 kétértelmű, a felhasználói jelentés dönt); a technikai kódok, a 0, az 50 és az ismeretlen kód → `null` (DWH-oldali hiba, DWH support). `SoapFault` = `Tomorites` (BR-60a), `Javitas` = `Levalogatas` (a worker mindig teljesen újraépít). A katalógus a 31-et technikainak jelöli, a BR-64a táblázata kiöntésnek: a SPEC az irányadó. A spec-teszt (`UjrakezdesiPontokTests`) a `docs/spec/ASP2_DWH_Hibakodok_es_uzenetek_v4.1.xlsx` ellen fut; a T-3.1 `DwhHibakod`-seedje ebből a leképezésből készül. A katalógus kódjainak konstansai: `Eloellenorzes/DwhHibakod` (a 203 és a 210 a `FolyamatStatusz`-ban).
 
 ## 9. Fejlesztési környezet és kódminőség
 - **SDK** (T-0.4): .NET 10, `global.json` `10.0.100` + `rollForward: latestFeature`; tesztfuttató a Microsoft Testing Platform (`global.json` → `test.runner`).

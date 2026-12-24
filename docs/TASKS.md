@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-24 16:53
-- **Utolsó lezárt feladat:** T-1.13 (#37426, PR #17, merge 2026-12-24 14:49). Archiválva a `tasks-done.md`-ben.
-- **Folyamatban lévő feladat:** **T-1.14** (feladat-validáció, FR-19, SPEC 5.2), #38366, ág `task/38366-T-1.14-feladat-validacio` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 16:53); kód kész** (`Core/Feladat/`, tesztek `Feladat/`; build, test 3706, format zöld; rendszerterv- és kézikönyv-jegyzet frissítve; SPEC 0.11 bevezetve); commit, push, **PR #18** nyitva. Terv: `Core/Feladat/` – `FeladatValidacio.Ellenoriz(FeladatKeres, AdatkorHelyzet, tegnap)` → `Ervenyes` / `Ervenytelen(hibakódok)`; típusonkénti szabályok a SPEC 0.11 szerint (FR-19 pontosítás, a döntési pontok a javaslat szerint, a felhasználó jóváhagyta); a szabálytábla a rendszerterv 6. fejezetébe kerül a webes modulnak. A T-1.11 továbbra is blokkolt (⛔ NY-02, NY-03, NY-22).
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-24 17:48
+- **Utolsó lezárt feladat:** T-1.14 (#38366, PR #18, merge 2026-12-24 17:41). Archiválva a `tasks-done.md`-ben.
+- **Folyamatban lévő feladat:** **T-1.15** (hibaosztályozás és újrakezdési pont, BR-60, BR-64a), #38367, ág `task/38367-T-1.15-hibaosztalyozas` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 17:48); kód kész** (`Core/Hibakezeles/`, `DwhHibakod` új konstansai, tesztek `Hibakezeles/`, katalógus-olvasó a `SpecDokumentumok`-ban; build, test 3783, format zöld; rendszerterv- és kézikönyv-jegyzet frissítve). **SPEC 0.12 bevezetve** (jóváhagyva 2026-12-24; BR-60: `Egyeb` nem átmeneti; BR-64a teljes leképezés; 8.2 `UjrakezdesiPont` NULL = nincs feladó oldali pont). A 31-es kódot a katalógus T-nek jelöli, a BR-64a kiöntésnek: a teszt név szerinti kivétellel a SPEC-et követi. Terv: `Core/Hibakezeles/` – `HibaJelleg` (Idotullepes, HalozatiHiba, HttpStatusz, SoapKommunikacio, SoapUzletiFault, Hitelesites, Egyeb) → `HibaOsztalyozas.Osztalyoz` → `Atmeneti`/`NemAtmeneti` (BR-60; `Egyeb` nem átmeneti); `UjrakezdesiPont` (Levalogatas, Kiontes, NaploElallitas, Tomorites) és `UjrakezdesiPontok.Kodhoz(kod)` a teljes v4.1 katalógusra, csak kód szerint (a T-kódok `null`: DWH-oldali technikai); spec-teszt a katalógus xlsx ellen. Jóváhagyott leképezés: tömörítés = SOAP fault, 13, 22, 34; kiöntés = 20, 28, 31, 32, 33, 51, 54, 61; napló = 16–19, 41; leválogatás = 29, 52, 53, 58, 59, 60, 200–206, 210; nincs = 10–12, 14, 21, 23–27, 30, 35, 40. SPEC 0.12 pontosításként javasolandó. A T-1.11 továbbra is blokkolt (⛔ NY-02, NY-03, NY-22).
+- **Nem commitolt változások az ágon:** a T-1.14 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.15 kezdése, ez a szakasz; a T-1.15 első commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.15.
-- **A felhasználótól várt:** a PR #18 merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a következő M1/M2 feladat.
+- **A felhasználótól várt:** a T-1.15 PR merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -55,7 +55,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.10 | #38363 | `task/38363-T-1.10-allapotgep` | 2026-12-24 11:21 | 2026-12-24 13:15 | 1ó 54p |
 | T-1.12 | #38364 | `task/38364-T-1.12-egyeztetes` | 2026-12-24 13:50 | 2026-12-24 14:03 | 13p |
 | T-1.13 | #37426 | `task/37426-T-1.13-elozetes-ellenorzes` | 2026-12-24 14:20 | 2026-12-24 14:49 | 29p |
-| T-1.14 | #38366 | `task/38366-T-1.14-feladat-validacio` | 2026-12-24 16:53 | | |
+| T-1.14 | #38366 | `task/38366-T-1.14-feladat-validacio` | 2026-12-24 16:53 | 2026-12-24 17:41 | 48p |
+| T-1.15 | #38367 | `task/38367-T-1.15-hibaosztalyozas` | 2026-12-24 17:48 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -99,8 +100,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-1.11 | [ ] DWH státuszszöveg és hibanapló értelmezése (6-os átminősítés, 210 kivétel, 203 intervallum kiolvasása) | BR-63, BR-58 ⛔ NY-02, NY-03, NY-22 | unit tesztek valós (anonimizált) szövegmintákkal |
-| T-1.14 | [~] Feladat-validáció (mikor érvényes egy feladattípus) | FR-19, 5.2 | típusonként teszt |
-| T-1.15 | [ ] Hibaosztályozás (átmeneti / nem átmeneti) és újrakezdési pont | BR-60, BR-64a | unit tesztek |
+| T-1.15 | [~] Hibaosztályozás (átmeneti / nem átmeneti) és újrakezdési pont | BR-60, BR-64a | unit tesztek |
 
 ---
 

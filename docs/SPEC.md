@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.11 (tervezet) |
+| **Verzió** | 0.12 (tervezet) |
 | **Dátum** | 2026-12-24 |
+| **Változás (0.12)** | A hibaosztályozás (BR-60) és az újrakezdési pontok (BR-64a) pontosítása: a nem besorolható hiba nem átmeneti; a hibakód-katalógus v4.1 minden kódjának újrakezdési pontja, csak kód szerint; a technikai kódoknak nincs feladó oldali pontja (8.2) |
 | **Változás (0.11)** | A feladat-validáció (FR-19) típusonkénti szabályai; a szerepkört csak a felület ellenőrzi; a bizonytalan (903) és a feltöltés közben megszakadt (901) küldés blokkolja a láncot módosító feladatokat; a `TeljesTablaKuldes` az NY-08 lezárásáig nem indítható; az `Indoklas` az FR-21-nél is kötelező (8.2) |
 | **Változás (0.10)** | A feladó oldali előellenőrzés (FR-07) kódlistája a hibakód-katalógus v4.1 szerint bővül: az időszak-mezők (53), a `szr_azon` (59), az állomány- és csomagnév (51), a napló hiánya (16), a hiányzó `.dat` (19), az állományszám (17) és a naplóformátum (41) |
 | **Változás (0.9)** | Az egyeztetés pontosítása (BR-59, BR-59b): kliens előrébb tart, a 902-be kerülő küldések köre, az igazolható küldés kiválasztása, futó küldés mellett nincs egyeztetés, az igazolás jelölése az `UzenetAzonosito`-ban, a napi korlátba számító egyeztetések |
@@ -463,7 +464,7 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 
 ### 6.10 Hibakezelés és újrapróbálás
 
-- **BR-60:** Átmeneti hibának számít: időtúllépés, hálózati hiba, HTTP 5xx, 408, 429 és `CommunicationException` jellegű SOAP-hiba. Nem átmeneti: SOAP fault üzleti hibával, 4xx (kivéve 408, 429), hitelesítési hiba.
+- **BR-60:** Átmeneti hibának számít: időtúllépés, hálózati hiba, HTTP 5xx, 408, 429 és `CommunicationException` jellegű SOAP-hiba. Nem átmeneti: SOAP fault üzleti hibával, 4xx (kivéve 408, 429), hitelesítési hiba. *Pontosítás (0.12):* a fentiekbe nem sorolható hiba nem átmeneti; ismeretlen hibára nincs újrapróbálás.
 - **BR-61:** Feltöltés: legfeljebb 5 kísérlet, exponenciális várakozással (2, 4, 8, 16 mp, felső korlát 300 mp). Minden kísérlet ugyanazt a `feladasAzonosito`-t és csomagnevet használja (NY-05). Ha a kísérletek kimerültek és legalább egy kísérletnél a kérés elment, de válasz nem jött, az állapot 903 (BR-57); ha egyik kísérlet sem jutott el a szerverig (pl. DNS, TCP-kapcsolódás hiba), 60.
 - **BR-61a Időkorlát:** a feltöltés időkorlátja konfigurálható, alapértelmezés 300 mp (a régi kliens 60 mp-e 2026-12-12-én rendszeresen kevésnek bizonyult).
 - **BR-62:** Státuszlekérdezés csak három alkalommal történik: az esti ütemezett lekérdezéskor (FR-03), a napi küldés előtt (BR-51) és kézi kérésre (FR-10). Ismételt, időközönkénti lekérdezés (polling) nincs. A `varhatoAllapotValtozasSec` értéket eltároljuk (`VarakozasiIdo`), de az ütemezést nem befolyásolja. Egy lekérdezésen belül az átmeneti hibákra a BR-60 szerinti újrapróbálás érvényes.
@@ -483,6 +484,8 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   | Data lake / SSIS | szakrendszeri leválogatás | 29, 58, 59, 203, 210 |
 
   A worker minden esetben teljes újraépítéssel (leválogatástól) javít, mert ez minden pontot lefed. A táblázat a felhasználói kézikönyv hibaelhárítási részének alapja.
+
+  *Pontosítás (0.12):* a katalógus v4.1 kódjainak pontja: tömörítés – SOAP fault, 13, 22, 34; kiöntés – 20, 28, 31, 32, 33, 51, 54, 61; napló előállítása – 16–19, 41; leválogatás – 29, 52, 53, 58, 59, 60, 200–206, 210. A leképezés csak a kódon múlik (a 34-nél a felhasználói jelentés dönt). A technikai kódoknak (10–12, 14, 21, 23–27, 30, 35, 40) nincs feladó oldali pontja: DWH-oldali hibák, DWH support.
 - **BR-64:** Minden hiba a `KuldesLog`-hoz kötve rögzül (`ERRORS` tábla, kompatibilis formában), és a strukturált naplóba is bekerül.
 
 ### 6.11 Párhuzamosság
@@ -668,7 +671,7 @@ Megőrzés: konfigurálható (alapértelmezés: 365 nap). A lejártakat a worker
 | `UzenetMinta` | nvarchar(500) | a naplóbeli szöveg mintája (`[DATFILE]` stb. helyőrzőkkel) |
 | `Jelentes` | nvarchar(1000) | |
 | `Tipus` | char(1) | `T` technikai / `F` felhasználói |
-| `UjrakezdesiPont` | varchar(30) | BR-64a |
+| `UjrakezdesiPont` | varchar(30) | BR-64a; NULL, ha nincs feladó oldali pont |
 | `JavasoltTeendo` | nvarchar(1000) | 14.4 alapján |
 
 Feltöltése migrációs scriptből; katalógus-változáskor új script.
