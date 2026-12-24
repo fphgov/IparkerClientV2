@@ -34,9 +34,9 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Kód kész (2026-12-24):** `Core/Idoszak/` (`KuldesiIdoszak`, `UzletiNap`, `IdoszakEredmeny`, `IdoszakSzabaly`), 35 teszt (`Idoszak/`); build, test (269), format zöld; rendszerterv- és üzemeltetési jegyzet frissítve. Nincs commitolva.
-- **Következő lépés:** a felhasználó átnézi; kérésre commit, push, PR.
-- **A felhasználótól várt:** a T-1.9 átnézése, commit/PR kérése; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Kód kész (2026-12-24):** `Core/Idoszak/` (`KuldesiIdoszak`, `UzletiNap`, `IdoszakEredmeny`, `IdoszakSzabaly`), 35 teszt (`Idoszak/`); build, test (269), format zöld; rendszerterv- és üzemeltetési jegyzet frissítve. Commitolva, push, **PR #14** nyitva (2026-12-24).
+- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.10.
+- **A felhasználótól várt:** a PR #14 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
