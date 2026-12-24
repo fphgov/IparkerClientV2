@@ -27,16 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-24 10:23
-- **Utolsó lezárt feladat:** T-1.8 (#38361, PR #13, merge 2026-12-24 09:47). Archiválva a `tasks-done.md`-ben.
-- **Folyamatban lévő feladat:** **T-1.9** (időszak-szabály), #38362, ág `task/38362-T-1.9-idoszak` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 10:23), kód készül.** A terv: `Core/Idoszak/`: `KuldesiIdoszak` (Tol ≤ Ig), `UzletiNap.Tegnap(TimeProvider, TimeZoneInfo)`, `IdoszakSzabaly.Szamol(utolsó sikeres IdoszakVege?, tegnap)` → Küldendő / Naprakész (R-18) / Nincs kiindulópont (BR-13), `IdoszakSzabaly.IgMegengedett` (BR-15). Tesztek saját rögzített `TimeProvider`-rel (új NuGet nélkül; a `FakeTimeProvider` felvétele a T-3.x-nél kérdés). Kockázat a T-3.x / T-7.2-höz: 2012 R2-n nincs ICU, az IANA zónaazonosító nem biztos, hogy feloldódik.
-- **Nem commitolt változások az ágon:** a T-1.8 archiválása (Munkanapló befejezés, `tasks-done.md`, a sor törlése), a T-1.9 kezdése, ez a szakasz; a T-1.9 első commitjába kerülnek.
+- **Frissítve:** 2026-12-24 11:40
+- **Utolsó lezárt feladat:** T-1.9 (#38362, PR #14, merge 2026-12-24 10:58). Archiválva a `tasks-done.md`-ben.
+- **Folyamatban lévő feladat:** **T-1.10** (állapotgép), #38363, ág `task/38363-T-1.10-allapotgep` (létrehozva). Fázis: **terv jóváhagyva (2026-12-24 11:21), kód készül.** Döntések: az ábrán kívüli átmenetek (BR-55: 901→DWH-státusz; BR-59: 60/901→50, 203→902; BR-59d: lezárt nem sikeres→50/902) bekerülnek, SPEC 6.9-ábra-kiegészítés javaslatként; azonos állapot = nincs váltás, nincs esemény; a forrás része az átmenet kulcsának; ismert DWH-kódok és 999-leképezés a T-1.11-ben. **Kód kész (2026-12-24):** `Core/Allapot/` (`FolyamatStatusz`, `StatuszOsztaly`, `ValtasForrasa`, `AllapotValtas`, `AllapotGep`, `TiltottAllapotValtasException`), tesztek `Allapot/`; build, test (3517), format zöld; rendszerterv-jegyzet frissítve. SPEC 0.8 (6.9 ábra, BR-53, 10–59 az 50 nélkül) jóváhagyva és bevezetve (2026-12-24); nem commitolt.
+- **Nem commitolt változások az ágon:** a T-1.9 archiválása, a T-1.10 kezdése és teljes kódja, a jegyzet, ez a szakasz; a T-1.10 commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Kód kész (2026-12-24):** `Core/Idoszak/` (`KuldesiIdoszak`, `UzletiNap`, `IdoszakEredmeny`, `IdoszakSzabaly`), 35 teszt (`Idoszak/`); build, test (269), format zöld; rendszerterv- és üzemeltetési jegyzet frissítve. Commitolva, push, **PR #14** nyitva (2026-12-24).
-- **Következő lépés:** CI és review, merge (a felhasználó); utána archiválás (`tasks-done.md`, Munkanapló befejezés `mergedAt`-ből), majd a T-1.10.
-- **A felhasználótól várt:** a PR #14 merge-e; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** commit, push, PR (a felhasználó kérésére).
+- **A felhasználótól várt:** commit/PR kérése; döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -52,7 +51,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.6 | #38355 | `task/38355-T-1.6-naplo` | 2026-12-23 17:19 | 2026-12-23 17:54 | 35p |
 | T-1.7 | #38360 | `task/38360-T-1.7-csomagnev` | 2026-12-23 22:55 | 2026-12-23 23:04 | 9p |
 | T-1.8 | #38361 | `task/38361-T-1.8-checksum` | 2026-12-24 09:38 | 2026-12-24 09:47 | 9p |
-| T-1.9 | #38362 | `task/38362-T-1.9-idoszak` | 2026-12-24 10:23 | | |
+| T-1.9 | #38362 | `task/38362-T-1.9-idoszak` | 2026-12-24 10:23 | 2026-12-24 10:58 | 35p |
+| T-1.10 | #38363 | `task/38363-T-1.10-allapotgep` | 2026-12-24 11:21 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -95,8 +95,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-1.9 | [~] Időszak-szabály | BR-10 – BR-13, BR-15, R-18 | unit tesztek: naprakész lánc, hézag, első küldés, időzóna-határ (DST) |
-| T-1.10 | [ ] Állapotgép: minden megengedett átmenet, tiltott átmenet kivételt dob; 60 helyi; 901/902/903/999 | 6.9, BR-50a – BR-55, D-14 | átmenetenként teszt |
+| T-1.10 | [~] Állapotgép: minden megengedett átmenet, tiltott átmenet kivételt dob; 60 helyi; 901/902/903/999 | 6.9, BR-50a – BR-55, D-14 | átmenetenként teszt |
 | T-1.11 | [ ] DWH státuszszöveg és hibanapló értelmezése (6-os átminősítés, 210 kivétel, 203 intervallum kiolvasása) | BR-63, BR-58 ⛔ NY-02, NY-03, NY-22 | unit tesztek valós (anonimizált) szövegmintákkal |
 | T-1.12 | [ ] Egyeztetési döntéslogika (6.9a), napi korláttal | BR-57 – BR-59c | a 10144/10145 regressziós eset zöld |
 | T-1.13 | [ ] Feladó oldali előellenőrzés | FR-07 | hibakódonként teszt (18, 20, 28, 29, 54, 58, 59) |

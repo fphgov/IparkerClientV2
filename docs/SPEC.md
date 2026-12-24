@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.7 (tervezet) |
-| **Dátum** | 2026-12-23 |
+| **Verzió** | 0.8 (tervezet) |
+| **Dátum** | 2026-12-24 |
+| **Változás (0.8)** | Az állapotgép kiegészül a BR-55, a BR-59, a BR-59d és a BR-60b által előírt átmenetekkel; az átmenet kulcsa (régi, új állapot, forrás), azonos állapot nem váltás (BR-53); a DWH-hibakódok tartománya az 50 nélkül értendő (6.9) |
 | **Változás (0.7)** | A csomagverzió (BR-14) az azonos időszakú korábbi küldések mindegyikét figyelembe veszi, állapottól függetlenül |
 | **Változás (0.6)** | A tört szám tizedesjele `,`, mint a régi kliensben, a DB-skálával (BR-08); a szöveges mezők trimmelése szándékos eltérés (NFR-01, 15.3) |
 | **Változás (0.5)** | A Deperson felé a régi kliens fieldMappingje megy, az `egyeb_uzem_azon` továbbra is deperszonalizálás nélkül (BR-04, BR-04a, R-13, NY-07); a bevásárlóközpont `\|v` elírása javítva (R-22); a régi kliens további hibái a DB-séma alapján (R-23, R-24); a spec-teszt a típust és a formátumot is összeveti (15.2); „Adatkör-leíró” a fogalomtárban |
@@ -352,7 +353,7 @@ A DWH hibakód-katalógusának további kódjai **hiányoznak** a táblából. A
 
 | Kód | Állapot | Forrás | Osztály |
 |---|---|---|---|
-| 10–59, 61 | DWH ellenőrző lépések hibái a katalógusból (pl. 13 nem kibontható, 18 sorszám-eltérés, 20 oszlopszerkezet, 22 checksum, 28 sorvégjel, 29 egyediség, 54 karakterkódolás, 58 üres kulcsmező, 59 PIR/adatkör eltérés, 61 elavult Deperson) | DWH | hibás, lezárt |
+| 10–49, 51–59, 61 (az 50 sikeres) | DWH ellenőrző lépések hibái a katalógusból (pl. 13 nem kibontható, 18 sorszám-eltérés, 20 oszlopszerkezet, 22 checksum, 28 sorvégjel, 29 egyediség, 54 karakterkódolás, 58 üres kulcsmező, 59 PIR/adatkör eltérés, 61 elavult Deperson) | DWH | hibás, lezárt |
 | 901 | Megszakadt (új) | helyi | hibás, lezárt |
 | 902 | Kézzel elvetve (új) | helyi | hibás, lezárt |
 | 903 | Bizonytalan kimenetel (új): a feltöltés elindult, de válasz nem érkezett (timeout, kapcsolatbontás) | helyi | **egyeztetésre vár** (BR-57); nem sikeres és nem hibás |
@@ -395,6 +396,17 @@ stateDiagram-v2
     Elokeszites --> Megszakadt: worker leállt
     Feltoltes --> Megszakadt: worker leállt
     Megszakadt --> Elvetve: admin lezárja (FR-15)
+    Feltoltes --> Megszakadt: „A csomag már létezik.”, állapot nem kérdezhető (BR-60b)
+    Megszakadt --> Feltoltve: egyeztetés: a DWH ismeri a csomagnevet (BR-55)
+    Megszakadt --> Sikeres: egyeztetés: 203 igazolja (BR-59)
+    Hibas --> Sikeres: 60 → 50, egyeztetés: 203 igazolja (BR-59)
+    Hibas --> Elvetve: 203/210 → 902, a rá épülő elutasított küldés (BR-59)
+    Hibas --> Sikeres: lánc-igazítás (BR-59d)
+    Hibas --> Elvetve: lánc-igazítás (BR-59d)
+    Megszakadt --> Elvetve: lánc-igazítás (BR-59d)
+    Elvetve --> Sikeres: lánc-igazítás (BR-59d)
+    Bizonytalan --> Sikeres: lánc-igazítás (BR-59d)
+    Bizonytalan --> Elvetve: lánc-igazítás (BR-59d)
     Sikeres --> [*]
     Figyelmeztetes --> [*]
     Hibas --> [*]
@@ -403,7 +415,7 @@ stateDiagram-v2
 
 - **BR-51:** Ha az adatkör legutolsó küldése *folyamatban* osztályú (1, 2, 3, 0), új küldés nem indul; 3 és 0 esetén a napi futás egyszer lekérdezi a státuszt, és ha a küldés ezzel lezárult, a napi küldés a szokásos módon folytatódik.
 - **BR-52:** Minden állapotváltás egyetlen helyen (állapotgép komponens) történik, és `KuldesLogEsemeny` rekordot ír (8.2).
-- **BR-53:** Csak a táblázatban és az ábrán szereplő átmenetek megengedettek; minden más kivételt dob.
+- **BR-53:** Csak a táblázatban és az ábrán szereplő átmenetek megengedettek; minden más kivételt dob. Az átmenet kulcsa (régi, új állapot, forrás); a forrás (küldés, megszakadt-felismerés, státuszlekérdezés, egyeztetés, lánc-igazítás, admin lezárás) része az eseménynek. Azonos régi és új állapot nem váltás, eseményt nem ír (pl. a státuszlekérdezés ismét 0-t ad).
 - **BR-54:** A 6-os (figyelmeztetéses) és 50-es állapot a lánc szempontjából egyenértékűen sikeres.
 - **BR-55 Megszakadt küldés:** 1 vagy 2 állapotú küldés, amelyhez nem tartozik futó feladat, a worker indulásakor vagy a következő futáskor 901-es állapotba kerül, és értesítés megy ki.
   - 1-es állapotból (feltöltés nem kezdődött el) a következő küldés automatikusan folytatódhat.
