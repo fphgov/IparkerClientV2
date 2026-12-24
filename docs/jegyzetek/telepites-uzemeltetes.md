@@ -27,6 +27,7 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 ## 6. Konfiguráció és titkok
 - Forrás: SPEC 10.
 - **A repó publikus** (T-0.3): titok kizárólag a szerveren (`env_file`, Docker secret, szolgáltatás környezeti változója) vagy GitHub Environment secretben lehet. A repón be van kapcsolva a secret scanning, a non-provider patterns és a push protection. Ha titok mégis bekerül a gitbe, a commit törlése nem elég: a titkot azonnal cserélni kell.
+- **Időzóna** (T-1.9): a worker minden üzleti dátumot a `Utemezes:Idozona` (alapértelmezés `Europe/Budapest`) szerint számol, a gép időzónájától függetlenül. Windows Server 2012 R2-n nincs ICU, ott az IANA-azonosító (`Europe/Budapest`) feloldása nem biztos; a Worker zóna-betöltésének (T-3.x) erre tartalék kell (`Central Europe Standard Time`), és a telepítéskor ellenőrizni kell (T-7.2).
 
 ## 7. Adatbázis-migráció
 - Forrás: SPEC 8.3, 13.1. (még nincs megvalósítási jegyzet; T-3.1)
