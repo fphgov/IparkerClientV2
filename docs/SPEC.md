@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.10 (tervezet) |
+| **Verzió** | 0.11 (tervezet) |
 | **Dátum** | 2026-12-24 |
+| **Változás (0.11)** | A feladat-validáció (FR-19) típusonkénti szabályai; a szerepkört csak a felület ellenőrzi; a bizonytalan (903) és a feltöltés közben megszakadt (901) küldés blokkolja a láncot módosító feladatokat; a `TeljesTablaKuldes` az NY-08 lezárásáig nem indítható; az `Indoklas` az FR-21-nél is kötelező (8.2) |
 | **Változás (0.10)** | A feladó oldali előellenőrzés (FR-07) kódlistája a hibakód-katalógus v4.1 szerint bővül: az időszak-mezők (53), a `szr_azon` (59), az állomány- és csomagnév (51), a napló hiánya (16), a hiányzó `.dat` (19), az állományszám (17) és a naplóformátum (41) |
 | **Változás (0.9)** | Az egyeztetés pontosítása (BR-59, BR-59b): kliens előrébb tart, a 902-be kerülő küldések köre, az igazolható küldés kiválasztása, futó küldés mellett nincs egyeztetés, az igazolás jelölése az `UzenetAzonosito`-ban, a napi korlátba számító egyeztetések |
 | **Változás (0.8)** | Az állapotgép kiegészül a BR-55, a BR-59, a BR-59d és a BR-60b által előírt átmenetekkel; az átmenet kulcsa (régi, új állapot, forrás), azonos állapot nem váltás (BR-53); a DWH-hibakódok tartománya az 50 nélkül értendő (6.9) |
@@ -181,6 +182,14 @@ Minden kézi művelet **feladatként** (`KuldesFeladat`) kerül rögzítésre; a
 | FR-21 | `LancIgazitas` | A küldési lánc igazítása a DWH nyilvántartásához, ha a kliens és a DWH szerinti utolsó sikeres időszak eltér, és az automatikus egyeztetés (6.9a) nem tudta rendezni. Bemenet: a DWH szerinti utolsó sikeres időszak és annak forrása (203-as üzenet, `GetDocumentStatusByFilename`, DWH support közlése; kötelező). Előnézet, megerősítés és indoklás kötelező; részletek: BR-59d. | Admin |
 
 FR-19: Feladat csak akkor hozható létre, ha az adott pillanatban érvényes (pl. `PotloKuldes` nem indítható, ha az adatkörnek függő küldése van). Az ellenőrzést **a felület és a worker is** elvégzi; a worker végrehajtás előtt újra ellenőriz.
+
+**Pontosítás (0.11)** – az FR-19 szabályai típusonként (a teljes tábla és a hibakódok a rendszerterv „Integrációs szerződés” fejezetében):
+- **Közös:** a `NapiKuldes` csak ütemezett, a többi kézi típus csak kézi forrással érvényes (a `StatuszLekerdezes` ütemezett is lehet, FR-03); az adatkör kötelező, kivéve a `NapiKuldes`, a `StatuszLekerdezes` (NULL = mindkét adatkör) és a `Kapcsolatteszt` (nincs adatköre) esetén; az indoklás, ahol kötelező (8.2), nem állhat csak szóközből.
+- **Szerepkör:** a jogosultságot (11.3, a tetszőleges időszakú dry-run is) csak a felület ellenőrzi; a worker a szerepköröket nem ismeri.
+- **Blokkoló küldés:** a láncot módosító feladat (`PotloKuldes`, `Ujrakuldes`, `LancUjrainditas`) nem indítható, ha az adatkörnek van futó vagy függő (1, 2, 3, 0), bizonytalan (903) vagy feltöltés közben (2-es állapotból) megszakadt 901-es küldése (BR-51, BR-55, BR-57). Az eseménynapló nélküli régi 901 feltöltés közben megszakadtnak számít.
+- **`StatuszLekerdezes`:** megadott küldésre csak függő (3, 0), `UzenetAzonosito`-val rendelkező küldésre; küldés nélkül, ha van függő küldés.
+- **`PotloKuldes`:** van sikeres küldés (BR-13), a lánc nem naprakész (BR-10); időszak nem adható meg (FR-11). **`DryRun`:** megadott időszaknál `tol ≤ ig ≤ tegnap` (BR-15), egyébként a BR-10 szerinti időszak; függő küldés mellett is indítható. **`Ujrakuldes`:** van sikeres küldés; megadott küldés csak az utolsó sikeres lehet (BR-40). **`KuldesLezarasa`:** csak 901-es küldésre (6.9). **`LancIgazitas`:** a DWH szerinti időszak (`tol ≤ ig ≤ tegnap`) és forrása kötelező; az előnézet és a végrehajtás ugyanaz a típus, a végrehajtás a jóváhagyott előnézet feladatára hivatkozik (`ElonezetFeladatId`). **`TeljesTablaKuldes`:** az NY-08 lezárásáig nem indítható. **`Kapcsolatteszt`:** mindig indítható.
+- **Visszavonás (FR-17):** csak `Varakozik` állapotú feladat vonható vissza.
 
 FR-20: Egyszerre legfeljebb egy feladat fut (BR-70); a többi sorban vár.
 
@@ -602,7 +611,7 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 | `Tipus` | varchar(40) | `NapiKuldes`, `StatuszLekerdezes`, `PotloKuldes`, `DryRun`, `Ujrakuldes`, `LancUjrainditas`, `KuldesLezarasa`, `Kapcsolatteszt`, `TeljesTablaKuldes`, `LancIgazitas` |
 | `AdatkorId` | int NULL | NULL = mindkét adatkör, ahol értelmezett |
 | `Parameterek` | nvarchar(max) NULL | JSON (pl. `KuldesLogId`, `Tol`, `Ig` dry-runnál, `Tablak`) |
-| `Indoklas` | nvarchar(1000) NULL | kötelező az FR-13, 14, 15, 18 esetén |
+| `Indoklas` | nvarchar(1000) NULL | kötelező az FR-13, 14, 15, 18, 21 esetén |
 | `Forras` | varchar(20) | `Utemezett` / `Kezi` |
 | `Allapot` | varchar(20) | `Varakozik`, `Fut`, `Kesz`, `Hibas`, `Visszavonva` |
 | `KeroFelhasznalo` | nvarchar(256) NULL | UPN; ütemezettnél NULL |
