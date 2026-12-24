@@ -10,6 +10,8 @@ internal static class SpecDokumentumok
 
     public const string FieldMappingDokumentum = "dwh_deperszon_muszaki_dokumentacio_fieldmappig_v1.3.xlsx";
 
+    public const string HibakodKatalogus = "ASP2_DWH_Hibakodok_es_uzenetek_v4.1.xlsx";
+
     private const string Szakrendszer = "iparker";
 
     private static readonly Lazy<IReadOnlyList<SpecAllomany>> _allomanyok = new(BetoltAllomanyok);
@@ -21,6 +23,28 @@ internal static class SpecDokumentumok
 
     /// <summary>A fieldMapping v1.3 „De-perszonhoz” oszlopa, kulcs: <c>adatkör/állomány</c>.</summary>
     public static IReadOnlyDictionary<string, string> FieldMappingek => _fieldMappingek.Value;
+
+    /// <summary>
+    /// A hibakód-katalógus v4.1 kóddal rendelkező sorai: (program, kód, típus: <c>T</c> technikai / <c>F</c> felhasználói).
+    /// A kód nélküli (<c>DWHFileService</c>) és a kód nélkül felsorolt sorok kimaradnak. A típus üres, ha a katalógus
+    /// sora hiányos (a <c>takaritas.sh</c> 40-es sorában a „T” a leírás oszlopába csúszott).
+    /// </summary>
+    public static IReadOnlyList<(string Program, int Kod, string Tipus)> Hibakodok()
+    {
+        var sorok = XlsxOlvaso.Lap(Utvonal(HibakodKatalogus), "Hibakódok");
+
+        FejlecEllenoriz(sorok, new Dictionary<string, string>
+        {
+            ["A"] = "Program",
+            ["B"] = "Hibakód",
+        });
+
+        return sorok
+            .Skip(1)
+            .Where(s => int.TryParse(s.GetValueOrDefault("B"), System.Globalization.CultureInfo.InvariantCulture, out _))
+            .Select(s => (s["A"], int.Parse(s["B"], System.Globalization.CultureInfo.InvariantCulture), s.GetValueOrDefault("E", string.Empty).Trim()))
+            .ToList();
+    }
 
     private static string Utvonal(string fajl) => Path.Combine(AppContext.BaseDirectory, "spec", fajl);
 

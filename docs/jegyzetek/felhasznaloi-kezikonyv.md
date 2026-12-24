@@ -26,6 +26,7 @@ A végleges `docs/felhasznaloi-kezikonyv.md` alapja (szakrendszergazdának és �
 ## 7. Hibaelhárítás felhasználói szemmel
 - Forrás: SPEC 14.4, BR-64a. Tipikus helyzetek és teendők.
 - (T-0.13) Alapelv (SPEC G3): ami kódmódosítás nélkül javítható (kimaradt vagy elcsúszott időszak, beragadt állapot, forrásadat-hiba), az a felületről javítható; elcsúszott láncnál „Lánc igazítása”, utána „Pótló küldés” vagy a következő napi küldés.
+- (T-1.15) Újrakezdési pont DWH-hibakód szerint (SPEC BR-64a, pontosítás 0.12): **tömörítés** – SOAP fault (metaadat), 13, 22, 34; **kiöntés** (állományok újra előállítása) – 20, 28, 31, 32, 33, 51, 54, 61; **napló előállítása** – 16, 17, 18, 19, 41; **leválogatás** (forrásadat) – 29, 52, 53, 58, 59, 60, 200–206, 210; nincs feladó oldali pont (DWH-oldali technikai hiba, DWH support) – 10, 11, 12, 14, 21, 23–27, 30, 35, 40. A worker minden esetben a leválogatástól építi újra a csomagot; a pont azt mutatja, hol kell a hiba okát keresni (forrásadat → webes kliens, utána „Pótló küldés”).
 
 ## 8. Gyakori kérdések
 - (a felhasználói elfogadás tapasztalataiból, T-6.8)
