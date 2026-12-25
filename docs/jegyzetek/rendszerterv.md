@@ -33,7 +33,10 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **Érvényesség** (T-1.1): a konstruktor kivételt dob érvénytelen név (BR-06a), ismétlődő oszlop- vagy állománynév, nem DB-ből jövő kulcsoszlop vagy deperszonalizált mező esetén.
 
 ## 4. Integrációk (Infrastructure)
-- Forrás: SPEC 7. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 7.
+- **Leválogatás** (T-2.1, BR-10a – BR-10c): a szerződés a Core-ban van (`Core/Levalogatas/ILevalogato`), a megvalósítás az Infrastructure-ben (`Infrastructure/Levalogatas/SqlLevalogato`, Dapper). A sor kulcsai pontosan az `AllomanyLeiro.ForrasOszlopok`: a delta-oszlop, majd a `Db`/`Eleje` forrásoszlopok, ismétlés nélkül; a NULL `null`. A levágást (`Eleje`) és a rendezést a Core végzi, a SQL a nyers oszlopot adja `ORDER BY` nélkül.
+- **A SQL alakja** (T-2.1, `LevalogatoSql.Epit`): `SELECT t.[O] AS [O], … FROM [Tabla] AS t WHERE t.[UtolsoModDatuma] >= @tol AND t.[UtolsoModDatuma] < @igPlus1`, és a leíró feltételei: `PozitivFeltetel` → `AND t.[X] > 0`; `LetezikKapcsoltFeltetel` → `AND EXISTS (SELECT 1 FROM [Fotabla] AS k WHERE k.[KO] = t.[SO])`. A határokat a `DeltaHatarok.Idoszakbol` adja. A paraméterek `DbType.DateTime2` típusúak. A táblanév séma-előtag nélküli, mint a régi kliensben. Az azonosítók csak a leíróból jönnek; `[A-Za-z0-9_]`, számjeggyel nem kezdődhetnek, egyébként `ArgumentException`.
+- **Kapcsolat** (T-2.1): `Infrastructure/Adatbazis/IDbKapcsolatGyar`, `SqlDbKapcsolatGyar` (megnyitott `SqlConnection` a kapcsolati karakterláncból). A DI-bekötés és a `ConnectionStrings:Iparker` Options a T-3.x-ben.
 
 ## 5. Adatmodell és migrációk
 - Forrás: SPEC 8. (még nincs megvalósítási jegyzet)
@@ -83,11 +86,14 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **NFR-41 kapu** (T-0.5): `.github/scripts/coverage_gate.py` – az összefésült Coberturában az `Iparker.Dwh.Core` sorlefedettsége ≥ 90%, különben a CI piros. Amíg a Core-ban nincs mérhető sor, figyelmeztetéssel átenged.
 - **Spec-dokumentumok** (T-0.7): `docs/spec/` – az üzleti melléklet v3.1, a fieldMapping v1.3 és a hibakód-katalógus v4.1 xlsx **tisztított** másolata (szerző, megjegyzések, nyomtatóbeállítás, helyi útvonal nélkül; a cellatartalom azonos). Forrás, verzió, SHA-256 és az eltávolított megjegyzések szövege: `docs/spec/README.md`; új verziónál a `docs/spec/xlsx_tisztitas.py` scripttel kell tisztítani. A spec-megfelelőségi teszt (BR-02) ezeket olvassa.
 - **Spec-megfelelőségi teszt** (T-1.1): `tests/Iparker.Dwh.Core.Tests/Spec/`. `XlsxOlvaso` (saját, `System.IO.Compression` + `XDocument`; új csomag nélkül), `SpecDokumentumok` (beolvasás; a fejlécsor oszlopcímeit ellenőrzi, szerkezetváltozásnál hibát dob), `SpecOsszevetes` (tiszta függvény: állományok, oszlopnevek, sorrend, típus és formátum, PK, deperszonalizálás az xlsx és a v1.3 szerint), `SpecKivetelek` (szándékos eltérések szabályazonosítóval; a teszt a feleslegessé vált tételt is jelzi). Az xlsx-ek a csproj-ból a kimenet `spec/` mappájába másolódnak. Új specverziónál: a fájl cseréje után a `SpecDokumentumok` fájlnév-konstansát kell átírni.
+- **Integrációs tesztek** (T-2.1): `tests/Iparker.Dwh.Infrastructure.Tests`, `[Trait("Category", "Integration")]`, Docker kell (`mcr.microsoft.com/mssql/server:2022-latest`). A konténer gyűjtemény-fixture (`MsSqlFixture`, `MsSqlGyujtemeny`), így Docker nélkül a `--filter "Category!=Integration"` futás nem indítja el. Minden teszt saját adatbázist kap. A séma a leírókból generált subset (`TesztSema`): delta `date`, az R-01 hat táblájában `datetime`, a `PozitivFeltetel` oszlopa `int`, a többi `nvarchar`. Határesetek: `23:59:59.997` és `00:00:00` mindkét végen, datetime és date oszlopon.
 - **Teszt-riport** (T-0.5): xUnit v3 TRX (`--report-xunit-trx`), a CI artifactjában.
 
 ## 11. Döntések
 - Forrás: SPEC 20. A megvalósítás közben hozott kisebb döntések ide, a feladat azonosítójával.
 - **Kompatibilitás a régi klienssel** (T-1.1, felhasználói döntés 2026-12-22): a régi kliens által ténylegesen küldött értékek (fieldMapping, NULL → `0`, állandó oszlopok) maradnak; javítás csak nyilvánvaló elírásnál, visszaállíthatóan (R-22).
 - **StyleCop** (T-1.1): az SA1611, SA1615, SA1623, SA1642 kikapcsolva (`.editorconfig`): az XML-dokumentáció magyar, és nem kötelező; az angol kötött kezdőszövegek („Gets …”) nem illenek hozzá.
-- (T-0.4) Az `Infrastructure.Tests` és a `Golden.Tests` projekt az első valódi tesztjükkel jön létre (T-2.1, T-4.2), lásd 9. fejezet.
+- (T-0.4) Az `Infrastructure.Tests` és a `Golden.Tests` projekt az első valódi tesztjükkel jön létre (T-2.1, T-4.2), lásd 9. fejezet. Az `Infrastructure.Tests` a T-2.1-ben elkészült.
+- **BR-10b `EXISTS`-szel** (T-2.1, felhasználói döntés 2026-12-25, SPEC 0.13): a régi `SELECT DISTINCT Uzem.* … INNER JOIN` helyett félösszekapcsolás. Ugyanaz az eredmény, mert az `Uzem` sorai a kulcs miatt különbözők; a teszt a több szálláshelyre hivatkozó üzemet is lefedi.
+- **Tranzitív rögzítés** (T-2.1): a `Microsoft.Data.SqlClient` 8.0.0 a sérülékeny `Microsoft.Bcl.Cryptography` 10.0.15-öt hozná (GHSA-jhxf-6qff-p2jg, NU1903 buildhiba), ezért a `Directory.Packages.props` 10.0.16-ot rögzít. A SqlClient frissítésekor ellenőrizni kell, hogy még kell-e.
 - (T-0.13) SPEC v0.4: a küldés és a státuszlekérdezés két külön ütemezett feladat, polling nincs (SPEC D-17, FR-03, BR-62); a `Dwh:Statusz:*` várakozási kulcsok megszűntek. Új feladattípus a `LancIgazitas` (SPEC FR-21, BR-59d): a worker oldala T-3.11a, a felület T-6.5a.

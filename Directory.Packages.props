@@ -15,9 +15,18 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup Label="Adatbázis (D-09: Dapper, nem EF)">
+    <PackageVersion Include="Dapper" Version="2.1.100" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Tranzitív rögzítés: a SqlClient 8.0.0 a 10.0.15-öt hozná (GHSA-jhxf-6qff-p2jg, javítva: 10.0.16). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
   <ItemGroup Label="Tesztek">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Lefedettségmérés a Microsoft Testing Platformon (NFR-41, CI-kapu). -->
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <!-- Integrációs tesztek valós MSSQL-lel (15.4); Docker kell. -->
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
   </ItemGroup>
 </Project>

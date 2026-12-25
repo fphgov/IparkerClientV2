@@ -31,6 +31,17 @@ public sealed class AllomanyLeiro
                 .OfType<DbOszlopForras>()
                 .Select(f => f.Oszlop),
         ];
+        ForrasOszlopok =
+        [
+            .. new[] { forras.DeltaOszlop }
+                .Concat(Oszlopok.Select(o => o.Forras switch
+                {
+                    DbOszlopForras db => db.Oszlop,
+                    DbOszlopEleje eleje => eleje.Oszlop,
+                    _ => null,
+                }).OfType<string>())
+                .Distinct(StringComparer.Ordinal),
+        ];
         FieldMapping = string.Join(
             ',',
             Oszlopok.Where(o => o.DeperszonEljaras is not null).Select(o => o.Nev + "|" + o.DeperszonEljaras));
@@ -61,6 +72,12 @@ public sealed class AllomanyLeiro
     /// <c>csomag_pir_azon</c> állandó, ezért nem szerepel.
     /// </summary>
     public IReadOnlyList<string> RendezesiOszlopok { get; }
+
+    /// <summary>
+    /// A leválogatandó DB-oszlopok, ismétlés nélkül: a delta-oszlop, majd az oszlopok forrásai sorrendben (BR-10a,
+    /// BR-10c). A leválogatott sor kulcsai pontosan ezek.
+    /// </summary>
+    public IReadOnlyList<string> ForrasOszlopok { get; }
 
     /// <summary>
     /// A Depersonnak küldött <c>mező|eljárás,…</c> leképezés oszlopsorrendben (BR-04, 7.2); üres, ha

@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.12 (tervezet) |
-| **Dátum** | 2026-12-24 |
+| **Verzió** | 0.13 (tervezet) |
+| **Dátum** | 2026-12-25 |
+| **Változás (0.13)** | BR-10b: az `INNER JOIN` + `DISTINCT` helyett az ezzel egyenértékű `EXISTS` félösszekapcsolás is megengedett |
 | **Változás (0.12)** | A hibaosztályozás (BR-60) és az újrakezdési pontok (BR-64a) pontosítása: a nem besorolható hiba nem átmeneti; a hibakód-katalógus v4.1 minden kódjának újrakezdési pontja, csak kód szerint; a technikai kódoknak nincs feladó oldali pontja (8.2) |
 | **Változás (0.11)** | A feladat-validáció (FR-19) típusonkénti szabályai; a szerepkört csak a felület ellenőrzi; a bizonytalan (903) és a feltöltés közben megszakadt (901) küldés blokkolja a láncot módosító feladatokat; a `TeljesTablaKuldes` az NY-08 lezárásáig nem indítható; az `Indoklas` az FR-21-nél is kötelező (8.2) |
 | **Változás (0.10)** | A feladó oldali előellenőrzés (FR-07) kódlistája a hibakód-katalógus v4.1 szerint bővül: az időszak-mezők (53), a `szr_azon` (59), az állomány- és csomagnév (51), a napló hiánya (16), a hiányzó `.dat` (19), az állományszám (17) és a naplóformátum (41) |
@@ -296,7 +297,7 @@ Az oszlopok pontos listája és sorrendje az üzleti specifikáció „Állomán
 ### 6.3 Delta-leválogatás
 
 - **BR-10a:** Egy rekord akkor kerül a csomagba, ha `UtolsoModDatuma >= @tol AND UtolsoModDatuma < @igPlus1`, ahol `@tol = tol 00:00` és `@igPlus1 = (ig + 1 nap) 00:00`. Ez `date` és `datetime` típusú oszlopra is helyes. **A régi `BETWEEN @tol AND @ig` forma tilos** (R-01).
-- **BR-10b:** Az `uzem` állomány a csatolt főtáblával (`Szhely`, ill. `Uzlet`) való `INNER JOIN` + `DISTINCT` alapján, az `Uzem.UtolsoModDatuma` szerint kerül leválogatásra (a régi működés szerint).
+- **BR-10b:** Az `uzem` állomány a csatolt főtáblával (`Szhely`, ill. `Uzlet`) való `INNER JOIN` + `DISTINCT` (vagy az ezzel egyenértékű `EXISTS` félösszekapcsolás; *0.13*) alapján, az `Uzem.UtolsoModDatuma` szerint kerül leválogatásra (a régi működés szerint).
 - **BR-10c:** Módosuláskor is a teljes rekord kerül átadásra.
 
 ### 6.4 Időszak meghatározása és folytonosság

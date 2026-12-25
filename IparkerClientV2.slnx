@@ -30,5 +30,6 @@
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/Iparker.Dwh.Core.Tests/Iparker.Dwh.Core.Tests.csproj" />
+    <Project Path="tests/Iparker.Dwh.Infrastructure.Tests/Iparker.Dwh.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
