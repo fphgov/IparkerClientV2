@@ -3,4 +3,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Iparker.Dwh.Infrastructure.Tests" />
+  </ItemGroup>
 </Project>
