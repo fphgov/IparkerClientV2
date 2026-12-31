@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 16:40
-- **Utolsó lezárt feladat:** T-2.11 (#38374, PR #26, merge 2026-12-31 15:10). Archiválva a `tasks-done.md`-ben (a T-3.1 commitjában).
-- **Folyamatban lévő feladat:** **T-3.1** (DbUp migrációk; SPEC 8, BR-50a2, BR-50c, D-13). #38375, ág `task/38375-T-3.1-migraciok` (a merge utáni masterből). Fázis: **commit `c91104b`, PR #27 nyitva; review/merge-re vár**. SPEC 0.16 bevezetve. Döntések (felhasználó, 2026-12-31): migráló az Infrastructure-ben (`Migracio/SemaMigralo`, beágyazott `db/migrations`, napló `DwhMigracioNaplo`), kézi `migrate` a T-3.13-ban; `dbup-sqlserver` 7.2.0; új `FolyamatStatusz` sorok (6.9 tartományai) egységes névvel „DWH ellenőrzési hiba (<kód>)”, a 901/902/903/999 a 6.9 szövegével, meglévő sorok nem változnak; `DwhHibakod.JavasoltTeendo` NULL + új `HibaVagyFigyelmeztetes char(1) NULL`; `WorkerAllapot.UtolsoKapcsolatteszt` NULL; `KuldesFeladat` CHECK (Tipus/Forras/Allapot); SPEC 0.16 (8.2, 8.3) jóváhagyva. Az éles `FolyamatStatusz` ellenőrizve (2026-12-31): int nem identity, `nvarchar(128) NOT NULL`, 17 sor, max. 58 karakter; az új táblák még nem léteznek (rendszerterv 5.).
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-31 17:50
+- **Utolsó lezárt feladat:** T-3.1 (#38375, PR #27, merge 2026-12-31 16:19). Archiválva a `tasks-done.md`-ben (a T-3.2 ágán, még nem commitolva).
+- **Folyamatban lévő feladat:** **T-3.2** (host, konfiguráció, Windows Service és konténer mód, DI; SPEC 9.3, 10, NFR-42). #38376, ág `task/38376-T-3.2-host` (a merge utáni masterből). Fázis: **kész, build/teszt/format zöld; commitra vár**. SPEC 0.17 (9.2) bevezetve. Eltérés a tervtől: a tartalomgyökér a program könyvtára (a próba mutatta, hogy máshonnan indítva az `appsettings.json` hiányzott); `StartAsync`+`WaitForShutdownAsync` a `RunAsync` helyett; az `AggregateException`-be csomagolt több konfigurációs hiba is kezelt. Konzol-, konténer- és Windows-szolgáltatás-próba kész (a szolgáltatást a felhasználó futtatta: RUNNING → STOPPED, exit 0; hibás konfigurációval 1067 + Eseménynapló 1001). Döntések (felhasználó, 2026-12-31): `Microsoft.Extensions.Hosting.WindowsServices` és `Microsoft.Extensions.Http` 10.0.16; új `tests/Iparker.Dwh.Worker.Tests` (SPEC 9.2-javaslat jóváhagyva). Terv: `AddWindowsService` (`IparkerDwh`), Options szekciónként `[OptionsValidator]` + `ValidateOnStart` (a Deperson/Ertesites az Infrastructure-recordok konstruktorával), `AddIparkerDwh` DI, `ValidateOnBuild`, `OptionsValidationException` → érthető üzenet, nem nulla kilépési kód; konténer-próba publish + `runtime:10.0` felcsatolva, Windows Service-próba 👤 `sc.exe` (a felhasználó futtatja). CA-betöltés és NFR-05 a T-3.3-ban, cron a T-3.4-ben.
+- **Nem commitolt változások az ágon:** a T-3.2 kódja, tesztjei (új `Worker.Tests` projekt), a SPEC 0.17, a jegyzetek, a csomagfelvétel (lock fájlok) és a T-3.1 archiválása; a T-3.2 commitjával mennek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #27 CI és merge; utána a T-3.1 archiválása a következő feladat ágán (javaslat: T-3.2 host és konfiguráció).
-- **A felhasználótól várt:** a PR #27 átnézése és merge-e; a következő feladat (javaslat: T-3.2) OpenProject-azonosítója; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után a T-3.2 archiválása a következő feladat ágán (javaslat: T-3.3 indulási ellenőrzések).
+- **A felhasználótól várt:** a commit/PR kérése; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -64,7 +64,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-2.7 | #38372 | `task/38372-T-2.7-tls` | 2026-12-31 11:59 | 2026-12-31 12:26 | 27p |
 | T-2.10 | #38373 | `task/38373-T-2.10-applock` | 2026-12-31 12:56 | 2026-12-31 13:32 | 36p |
 | T-2.11 | #38374 | `task/38374-T-2.11-smtp` | 2026-12-31 14:05 | 2026-12-31 15:10 | 1ó 5p |
-| T-3.1 | #38375 | `task/38375-T-3.1-migraciok` | 2026-12-31 15:45 | | |
+| T-3.1 | #38375 | `task/38375-T-3.1-migraciok` | 2026-12-31 15:45 | 2026-12-31 16:19 | 34p |
+| T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -126,8 +127,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.1 | [~] DbUp migrációk: 8.2 táblák; `FolyamatStatusz` kiegészítése (katalógus kódjai, 901/902/903/999); `DwhHibakod` feltöltése a v4.1 katalógusból; az `Infrastructure.Tests` fixture a `KuldesTesztSema` `KuldesLogEsemeny` DDL-je helyett a migrációs scripteket futtassa (T-2.2) | 8, BR-50a2, BR-50c | üres és éles másolat DB-n is lefut; idempotens |
-| T-3.2 | [ ] Host, konfiguráció (`Options` + `ValidateOnStart`), Windows Service és konténer mód; a `ConnectionStrings:Iparker` → `SqlDbKapcsolatGyar`, `SqlLevalogato` DI-bekötése (T-2.1) | 9.3, 10, NFR-42 | mindkét módban elindul |
+| T-3.2 | [~] Host, konfiguráció (`Options` + `ValidateOnStart`), Windows Service és konténer mód; a `ConnectionStrings:Iparker` → `SqlDbKapcsolatGyar`, `SqlLevalogato` DI-bekötése (T-2.1) | 9.3, 10, NFR-42 | mindkét módban elindul |
 | T-3.3 | [ ] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió (`SemaMigralo.HianyzoScriptekAsync`, T-3.1), token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
 | T-3.4 | [ ] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |

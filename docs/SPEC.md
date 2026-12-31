@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.16 (tervezet) |
+| **Verzió** | 0.17 (tervezet) |
 | **Dátum** | 2026-12-31 |
+| **Változás (0.17)** | Új tesztprojekt: `Iparker.Dwh.Worker.Tests` a host, a konfiguráció és a DI-bekötés tesztjeihez (9.2) |
 | **Változás (0.16)** | A migrációk (T-3.1): a migráló az Infrastructure-ben, a napló a `DwhMigracioNaplo` tábla, a kézi futtatás a worker CLI-jéből (8.3); a `KuldesFeladat` `Tipus`, `Forras` és `Allapot` oszlopa CHECK kényszert kap; a `DwhHibakod.JavasoltTeendo` NULL-ozható, új oszlop a katalógus H/F jelölése (`HibaVagyFigyelmeztetes`); a `WorkerAllapot.UtolsoKapcsolatteszt` NULL-ozható; a `FolyamatStatusz` új sorainak neve (8.1, 8.2) |
 | **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 |
 | **Változás (0.14)** | Az adatbázis időbélyegei Europe/Budapest helyi időben, mint a régi kliensben; a `KuldesLog.Checksum` `'null'` szöveges alapértéke olvasáskor hiányzó érték (8) |
@@ -753,6 +754,7 @@ IparkerClientV2/
 ├─ tests/
 │  ├─ Iparker.Dwh.Core.Tests/            # unit
 │  ├─ Iparker.Dwh.Infrastructure.Tests/  # Testcontainers MSSQL, WireMock
+│  ├─ Iparker.Dwh.Worker.Tests/          # host, konfiguráció (Options), DI-bekötés (0.17)
 │  └─ Iparker.Dwh.Golden.Tests/          # régi vs. új kimenet összevetése
 ├─ db/migrations/                  # DbUp SQL scriptek
 ├─ deploy/

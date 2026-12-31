@@ -10,10 +10,19 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - **Hálózat**: a gateway csak engedélyezett forrás-IP-ről fogad (SPEC 7.1; T-0.1).
 
 ## 3. Telepítés – éles (Linux Docker)
-- Forrás: SPEC 13.1. (még nincs megvalósítási jegyzet; T-7.1, T-7.3)
+- Forrás: SPEC 13.1. (a Dockerfile és a compose: T-7.1, T-7.3)
+- **Konténer mód** (T-3.2, NFR-42): ugyanaz a build, mint a Windows-szolgáltatásé; a `mcr.microsoft.com/dotnet/runtime:10.0` képen fut nem-root felhasználóval (`app`, UID 1654), `TZ=Europe/Budapest` mellett. `docker stop` (SIGTERM) után rendben leáll, 0-s kóddal; hibás konfigurációnál 2-es kóddal (a konténer újraindítási szabálya ezt ne pörgesse végtelenül: a hiba a konfigurációban van).
 
 ## 4. Telepítés – teszt (Windows Server 2022)
-- Forrás: SPEC 13.2. (még nincs megvalósítási jegyzet; T-7.2)
+- Forrás: SPEC 13.2. (a telepítő script: T-7.2)
+- **Windows Service mód** (T-3.2): szolgáltatásnév `IparkerDwh`. A szolgáltatásként futó worker a program könyvtárából olvassa az `appsettings.json`-t. Kézi próba (rendszergazdai PowerShell; a konfigurációt a szolgáltatás környezeti változói vagy ACL-lel védett `appsettings.Production.json` adja, SPEC 10):
+  ```powershell
+  dotnet publish src/Iparker.Dwh.Worker -c Release -r win-x64 --self-contained -o C:\IparkerDwh\app
+  sc.exe create IparkerDwh binPath= "C:\IparkerDwh\app\Iparker.Dwh.Worker.exe" start= demand
+  sc.exe start IparkerDwh; sc.exe query IparkerDwh
+  sc.exe stop IparkerDwh; sc.exe delete IparkerDwh
+  ```
+  Hibás konfigurációnál a szolgáltatás nem indul el: az `sc.exe query` `STOPPED` állapotot és `WIN32_EXIT_CODE 1067`-et mutat (a worker 2-es kilépési kódja), az ok az Eseménynaplóban olvasható (Application, forrás: `Iparker.Dwh.Worker`, EventId 1001, szekciónként egy bejegyzés a hibás kulcsokkal). A `sc.exe create` rendszergazdai konzolt igényel (különben „OpenSCManager FAILED 5”).
 
 ## 5. CI/CD
 - Forrás: TASKS T-0.5, T-7.3a.
@@ -27,6 +36,8 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 ## 6. Konfiguráció és titkok
 - Forrás: SPEC 10.
 - **A repó publikus** (T-0.3): titok kizárólag a szerveren (`env_file`, Docker secret, szolgáltatás környezeti változója) vagy GitHub Environment secretben lehet. A repón be van kapcsolva a secret scanning, a non-provider patterns és a push protection. Ha titok mégis bekerül a gitbe, a commit törlése nem elég: a titkot azonnal cserélni kell.
+- **Források és titkok** (T-3.2): `appsettings.json` (a program könyvtárában, csak nem titkos alapértékek) → `appsettings.{Environment}.json` (`DOTNET_ENVIRONMENT`, élesben `Production`) → környezeti változók (a `:` helyett `__`, pl. `Dwh__Token`, `ConnectionStrings__Iparker`). Kötelező, alapérték nélkül: `ConnectionStrings:Iparker`, `Dwh:Kornyezet` (`TESZT`/`ELES`), `Dwh:Endpoint` (https), `Dwh:Token`, `Dwh:TenantId` (GUID), `Dwh:Tls:CaKonyvtar`, `Deperson:BaseUrl`, `Ertesites:Smtp:Host`, `Ertesites:Smtp:Felado`. Fejlesztéskor a titkok `dotnet user-secrets`-ben (`--project src/Iparker.Dwh.Worker`).
+- **Induláskori konfigurációs hiba** (T-3.2): a worker nem indul, kilépési kód 2, és szekciónként egy `crit` napló (1001): „A worker nem indul: hibás konfiguráció (<Options>): <kulcs>: <szabály> …”. Az üzenet értéket nem tartalmaz; a megnevezett kulcsot kell javítani.
 - **Időzóna** (T-1.9): a worker minden üzleti dátumot a `Utemezes:Idozona` (alapértelmezés `Europe/Budapest`) szerint számol, a gép időzónájától függetlenül. Windows Server 2012 R2-n nincs ICU, ott az IANA-azonosító (`Europe/Budapest`) feloldása nem biztos; a Worker zóna-betöltésének (T-3.x) erre tartalék kell (`Central Europe Standard Time`), és a telepítéskor ellenőrizni kell (T-7.2). Ugyanez a zóna adja a DB-időbélyegeket is (helyi idő, SPEC 8, 0.14): rossz zónánál a `KuldesIdopontja`, az `ERRORDATE` és az eseménynapló ideje is elcsúszik.
 - **Deperson** (T-2.3): `Deperson:BaseUrl` (abszolút http(s) cím, pl. `http://deperson:5001`) és `Deperson:IdokorlatMp` (alap 120). Egy állomány deperszonalizálása ennyi ideig várhat; ha a nagy (pl. teljes táblás) állományoknál kevés, növelni kell. Időtúllépés és elérhetetlenség átmeneti hiba (BR-60 szerinti újrapróbálás), az `ErrorCode`, az eltérő fejléc vagy sorszám nem átmeneti: a küldés hibás, csomag nem készül (BR-53d).
 - **Gateway CA-könyvtár** (T-2.7, BR-65b, BR-65c): `Dwh:Tls:CaKonyvtar` (Docker: kötetként csatolt könyvtár; Windows: a telepítési könyvtár alatt). A KKSzB által kiadott gyökér- és köztes tanúsítványok változatlanul bemásolhatók: `.crt`, `.cer`, `.pem`, PEM vagy DER. Legalább egy gyökér kell; a régi és az új lánc egyszerre is lehet benne. A többi fájl (pl. `.txt`) kimarad. Csere után a workert újra kell indítani. Visszavonás-ellenőrzés (CRL/OCSP) nincs, a szervernek nem kell kifelé elérnie a CA-k végpontjait.
