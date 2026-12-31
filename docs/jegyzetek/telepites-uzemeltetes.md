@@ -28,6 +28,7 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - Forrás: SPEC 10.
 - **A repó publikus** (T-0.3): titok kizárólag a szerveren (`env_file`, Docker secret, szolgáltatás környezeti változója) vagy GitHub Environment secretben lehet. A repón be van kapcsolva a secret scanning, a non-provider patterns és a push protection. Ha titok mégis bekerül a gitbe, a commit törlése nem elég: a titkot azonnal cserélni kell.
 - **Időzóna** (T-1.9): a worker minden üzleti dátumot a `Utemezes:Idozona` (alapértelmezés `Europe/Budapest`) szerint számol, a gép időzónájától függetlenül. Windows Server 2012 R2-n nincs ICU, ott az IANA-azonosító (`Europe/Budapest`) feloldása nem biztos; a Worker zóna-betöltésének (T-3.x) erre tartalék kell (`Central Europe Standard Time`), és a telepítéskor ellenőrizni kell (T-7.2). Ugyanez a zóna adja a DB-időbélyegeket is (helyi idő, SPEC 8, 0.14): rossz zónánál a `KuldesIdopontja`, az `ERRORDATE` és az eseménynapló ideje is elcsúszik.
+- **Deperson** (T-2.3): `Deperson:BaseUrl` (abszolút http(s) cím, pl. `http://deperson:5001`) és `Deperson:IdokorlatMp` (alap 120). Egy állomány deperszonalizálása ennyi ideig várhat; ha a nagy (pl. teljes táblás) állományoknál kevés, növelni kell. Időtúllépés és elérhetetlenség átmeneti hiba (BR-60 szerinti újrapróbálás), az `ErrorCode`, az eltérő fejléc vagy sorszám nem átmeneti: a küldés hibás, csomag nem készül (BR-53d).
 
 ## 7. Adatbázis-migráció
 - Forrás: SPEC 8.3, 13.1. (még nincs megvalósítási jegyzet; T-3.1)
@@ -42,6 +43,7 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 ## 10. Hibaelhárítás (runbook)
 - Forrás: SPEC 14.4.
 - **Deperson-hiba a bevásárlóközpont állománynál** (T-1.1, R-22): az új kliens a `kozter_nev` és `cim_kieg` mezőt `egyeb` eljárással küldi (a régi `v` helyett). Ha a Deperson emiatt hibát ad, vagy a DWH jelez, a régi érték visszaállítható: `src/Iparker.Dwh.Core/Adatkorok/UzletLeirok.cs`, `Bevasarlokp()`, a két oszlop `deperszon` paramétere (kódmódosítás és kiadás kell, a spec-teszt kivétellistájába is fel kell venni).
+- **Deperson-hiba a naplóban** (T-2.3): a hibaüzenet csak az okot, az állományt, a HTTP-státuszt és az `ErrorCode` értékét tartalmazza, a válasz törzsét nem (BR-52d). A részletekhez a Deperson saját naplóját kell megnézni.
 
 ## 11. Verziók és visszaállás
 - **Verziószám** (T-0.4): git tagből (`vX.Y.Z`, MinVer); kiadáskor tag kell.

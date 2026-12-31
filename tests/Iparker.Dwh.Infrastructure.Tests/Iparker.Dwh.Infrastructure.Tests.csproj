@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Az Infrastructure tesztjei: unit és integrációs (Category=Integration: Testcontainers MSSQL, Docker kell; SPEC 15.4). -->
+  <!-- Az Infrastructure tesztjei: unit, WireMock (Docker nélkül) és integrációs (Category=Integration: Testcontainers MSSQL, Docker kell; SPEC 15.4). -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Iparker.Dwh.Infrastructure\Iparker.Dwh.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="WireMock.Net" />
   </ItemGroup>
 </Project>

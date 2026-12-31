@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.14 (tervezet) |
-| **Dátum** | 2026-12-25 |
+| **Verzió** | 0.15 (tervezet) |
+| **Dátum** | 2026-12-31 |
+| **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 |
 | **Változás (0.14)** | Az adatbázis időbélyegei Europe/Budapest helyi időben, mint a régi kliensben; a `KuldesLog.Checksum` `'null'` szöveges alapértéke olvasáskor hiányzó érték (8) |
 | **Változás (0.13)** | BR-10b: az `INNER JOIN` + `DISTINCT` helyett az ezzel egyenértékű `EXISTS` félösszekapcsolás is megengedett |
 | **Változás (0.12)** | A hibaosztályozás (BR-60) és az újrakezdési pontok (BR-64a) pontosítása: a nem besorolható hiba nem átmeneti; a hibakód-katalógus v4.1 minden kódjának újrakezdési pontja, csak kód szerint; a technikai kódoknak nincs feladó oldali pontja (8.2) |
@@ -561,7 +562,8 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   - `Accept: text/csv`
 - **Válasz:** a deperszonalizált állomány szövege.
 - **Hibakezelés:** nem 2xx státusz, vagy `ErrorCode` a válaszban → hiba (BR-53d). Időkorlát konfigurálható (alapértelmezés: 120 mp).
-- **Elérés:** csak belső Docker-hálózaton, publikált port nélkül (NFR-13).
+- **Elérés:** csak belső Docker-hálózaton, publikált port nélkül (NFR-13). A jelenlegi szolgáltatás a szerver tartományban van, fejlesztői gépről a tűzfal miatt nem érhető el: fejlesztéshez és teszthez a WireMock-os fake kell (15.4), valós hívás csak a teszt hostról.
+- **Nem igazolt feltevések (NY-26):** az `ErrorCode`-os hibaválasz alakja (`"ErrorCode":"<kód>"` vagy `ErrorCode=<kód>`), a válasz sorvége (`\n`), valamint hogy a fejlécsor és a sorszám változatlan marad.
 
 ### 7.3 SQL Server
 
@@ -1107,6 +1109,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | ~~NY-24~~ | **Lezárva:** a KKSzB levelei a teszt gateway szervertanúsítványának és CA-láncának cseréjéről szólnak (2025-12-10, 2026-12-21); ügyféltanúsítvány nem kell. A 2026-12-11 utáni éles kapcsolatbontásokat ezek nem okozhatták (a régi kliens nem ellenőriz tanúsítványt, és a levelek a teszt gateway-ről szólnak). Az ok nem tisztázott: a NISZ hálózati zavarról szóló értesítése 2026-11-09-i, egy hónappal korábbi. Lásd BR-65. | – | 7.1 |
 | NY-25 | Kik a regisztrált RFNY-kapcsolattartók a teszt és az éles KKSzB-nél? A tanúsítványcsere-értesítéseknek az üzemeltetéshez is el kell jutniuk. Érkezett-e hasonló levél az éles (`*.kkszb.gov.hu`) tanúsítványról? | üzemeltetés | BR-65, 14.3 |
 | NY-23 | A 9-es `AdatkorId` az **ADO szakrendszer `bevallas` adatköre** (`AdatkorTipus`: `9 bevallas ado`). 2020-ban sikeres küldése volt (`KuldesLog` 4752). A régi kliens jelenlegi kódja és WSDL-je nem tudja küldeni (az `adatkor` enumban nincs `BEVALLAS`), az adatbázisban viszont vannak hozzá táblák (`TermofoldBevallas`, `TermofoldAnalitika`, `TermofoldFekfes`, `EpitmenyBevallas*`, `Dokinfo`), és a fieldMapping v1.3 tartalmaz `ado/bevallas` leképezéseket (pl. `termfoldanalitika`, `epitmenybevallasbeteta`). A `KuldesLog` szerint 1375 küldés (1340 sikeres) történt, az utolsó időszak vége **2023-09-03**; azóta nincs küldés. Kérdések: szándékosan állt-e le (pl. a DWH már nem várja, vagy más küldi); mi küldte (a jelenlegi repó történetében nincs nyoma); kötelező-e még; ha igen, az új kliens hatókörébe kerül-e? | fejlesztés / szakrendszergazda / DWH support | 1.4, 6.1 |
+| NY-26 | A Deperson válaszának pontos formája: egy `ErrorCode`-os hibaválasz és egy szintetikus bemenetre adott sikeres válasz nyers bájtokként (sorvég, BOM, záró sorvég). A fejlesztői gépről a szolgáltatás nem érhető el, ezért a mintát az üzemeltetéstől kérjük, vagy a teszt hostról vesszük fel. | üzemeltetés | 7.2, BR-53d |
 
 ---
 
