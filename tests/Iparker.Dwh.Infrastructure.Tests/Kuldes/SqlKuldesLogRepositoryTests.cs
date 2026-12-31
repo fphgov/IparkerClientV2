@@ -149,10 +149,11 @@ public sealed class SqlKuldesLogRepositoryTests
     {
         var db = await _fixture.UjAdatbazisAsync(Ct);
         var repo = Repo(db);
+        var feladatId = await FeladatotLetrehozAsync(db);
 
         var id = await repo.LetrehozAsync(
             new UjKuldesLog(Szallas, _idoszak, 2, _feladas, "iparker_szallas_735638_735638_20261212_20261214_2.tar.gz", new string('a', 32), Ures: false),
-            kuldesFeladatId: 77,
+            kuldesFeladatId: feladatId,
             Ct);
 
         Assert.True(id > 0);
@@ -176,7 +177,7 @@ public sealed class SqlKuldesLogRepositoryTests
             kuldes);
 
         var esemeny = Assert.Single(await EsemenyekAsync(db));
-        Assert.Equal(new EsemenySor(esemeny.Id, id, _mostHelyi, null, Csomagelokeszites, "[Kuldes]", 77), esemeny);
+        Assert.Equal(new EsemenySor(esemeny.Id, id, _mostHelyi, null, Csomagelokeszites, "[Kuldes]", feladatId), esemeny);
     }
 
     [Fact]
@@ -185,10 +186,11 @@ public sealed class SqlKuldesLogRepositoryTests
         var db = await _fixture.UjAdatbazisAsync(Ct);
         var repo = Repo(db);
         var id = await repo.LetrehozAsync(new UjKuldesLog(Szallas, _idoszak, 0, _feladas, Fajlnev: "csomag.tar.gz"), null, Ct);
+        var feladatId = await FeladatotLetrehozAsync(db);
 
         var feladas = new DateTimeOffset(2026, 7, 15, 23, 45, 10, TimeSpan.Zero);
         await repo.AllapototValtAsync(
-            Valt(id, Csomagelokeszites, KuldesInditasa, "feltöltés indul", 5),
+            Valt(id, Csomagelokeszites, KuldesInditasa, "feltöltés indul", feladatId),
             new KuldesLogAdatok(FeladasIdopontja: feladas, Checksum: new string('b', 32), Ures: true),
             Ct);
         await repo.AllapototValtAsync(
@@ -208,7 +210,7 @@ public sealed class SqlKuldesLogRepositoryTests
 
         var esemenyek = await EsemenyekAsync(db);
         Assert.Equal(
-            [(null, Csomagelokeszites, "[Kuldes]", null), (Csomagelokeszites, KuldesInditasa, "[Kuldes] feltöltés indul", 5), (KuldesInditasa, Feltoltve, "[Kuldes]", (int?)null)],
+            [(null, Csomagelokeszites, "[Kuldes]", null), (Csomagelokeszites, KuldesInditasa, "[Kuldes] feltöltés indul", feladatId), (KuldesInditasa, Feltoltve, "[Kuldes]", (int?)null)],
             esemenyek.Select(e => (e.RegiStatusz, e.UjStatusz, e.Uzenet, e.KuldesFeladatId)));
     }
 
@@ -314,6 +316,18 @@ public sealed class SqlKuldesLogRepositoryTests
             Ct);
 
         return await UtolsoIdAsync(db);
+    }
+
+    // A KuldesLogEsemeny.KuldesFeladatId valódi feladatra mutat (FK, 8.2).
+    private static async Task<int> FeladatotLetrehozAsync(string db)
+    {
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.ExecuteScalarAsync<int>(new CommandDefinition(
+                "INSERT INTO KuldesFeladat (Tipus, Forras, Allapot, KeresIdopontja) OUTPUT INSERTED.Id VALUES ('NapiKuldes', 'Utemezett', 'Fut', SYSDATETIME())",
+                cancellationToken: Ct));
+        }
     }
 
     private static async Task<int> UtolsoIdAsync(string db)

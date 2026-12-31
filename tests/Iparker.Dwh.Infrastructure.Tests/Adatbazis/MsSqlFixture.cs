@@ -1,6 +1,8 @@
 using Dapper;
 using Iparker.Dwh.Infrastructure.Levalogatas;
+using Iparker.Dwh.Infrastructure.Migracio;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging.Abstractions;
 using Testcontainers.MsSql;
 
 namespace Iparker.Dwh.Infrastructure.Tests.Adatbazis;
@@ -19,19 +21,18 @@ public sealed class MsSqlFixture : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _kontener.DisposeAsync();
 
-    /// <summary>Új adatbázis a szintetikus sémával; a kapcsolati karakterláncát adja vissza.</summary>
+    /// <summary>Új adatbázis a szintetikus sémával, migrálva (D-13); a kapcsolati karakterláncát adja vissza.</summary>
     public async Task<string> UjAdatbazisAsync(CancellationToken cancellationToken)
     {
-        var nev = "t" + Guid.NewGuid().ToString("N");
+        var db = await AlapAdatbazisAsync(cancellationToken).ConfigureAwait(false);
+        await new SemaMigralo(db, NullLogger<SemaMigralo>.Instance).MigralAsync(cancellationToken).ConfigureAwait(false);
+        return db;
+    }
 
-        var mester = new SqlConnection(_kontener.GetConnectionString());
-        await using (mester.ConfigureAwait(false))
-        {
-            await mester.ExecuteAsync(new CommandDefinition($"CREATE DATABASE {LevalogatoSql.Azonosito(nev)}", cancellationToken: cancellationToken))
-                .ConfigureAwait(false);
-        }
-
-        var kapcsolatiKarakterlanc = new SqlConnectionStringBuilder(_kontener.GetConnectionString()) { InitialCatalog = nev }.ConnectionString;
+    /// <summary>Új adatbázis a migráció előtti éles állapotnak megfelelő szintetikus sémával, migrálás nélkül.</summary>
+    public async Task<string> AlapAdatbazisAsync(CancellationToken cancellationToken)
+    {
+        var kapcsolatiKarakterlanc = await UresAdatbazisAsync(cancellationToken).ConfigureAwait(false);
 
         var db = new SqlConnection(kapcsolatiKarakterlanc);
         await using (db.ConfigureAwait(false))
@@ -43,5 +44,20 @@ public sealed class MsSqlFixture : IAsyncLifetime
         }
 
         return kapcsolatiKarakterlanc;
+    }
+
+    /// <summary>Új, üres adatbázis (táblák nélkül).</summary>
+    public async Task<string> UresAdatbazisAsync(CancellationToken cancellationToken)
+    {
+        var nev = "t" + Guid.NewGuid().ToString("N");
+
+        var mester = new SqlConnection(_kontener.GetConnectionString());
+        await using (mester.ConfigureAwait(false))
+        {
+            await mester.ExecuteAsync(new CommandDefinition($"CREATE DATABASE {LevalogatoSql.Azonosito(nev)}", cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
+        }
+
+        return new SqlConnectionStringBuilder(_kontener.GetConnectionString()) { InitialCatalog = nev }.ConnectionString;
     }
 }

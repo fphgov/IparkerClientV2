@@ -33,7 +33,12 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - **Értesítések** (T-2.11, SPEC 7.4): `Ertesites:Smtp:Host`, `Ertesites:Smtp:Port` (alap 25), `Ertesites:Smtp:Felado`; `Ertesites:Cimzettek:Uzemelteto` és `Ertesites:Cimzettek:Szakrendszergazda` `;`-vel elválasztott címlista (lehet üres; hibás cím esetén a worker nem indul). Belső relay, hitelesítés és TLS nélkül; egy küldés legfeljebb 15 mp. A relay elérhetősége a Linux hostról: NY-12.
 
 ## 7. Adatbázis-migráció
-- Forrás: SPEC 8.3, 13.1. (még nincs megvalósítási jegyzet; T-3.1)
+- Forrás: SPEC 8.3, 13.1.
+- **A migráció** (T-3.1, D-13): a küldési táblák scriptjei (`db/migrations`) a worker programjába vannak beágyazva. Élesben a worker **nem migrál magától**: kiadás előtt kézzel kell futtatni (a worker `migrate` parancsa, T-3.13), induláskor a worker csak ellenőrzi, hogy minden script lefutott-e (T-3.3).
+- A lefutott scripteket a `dbo.DwhMigracioNaplo` tábla tartja nyilván (`ScriptName`, `Applied`); a várt verzió az utolsó script neve. Ellenőrzés: `SELECT ScriptName, Applied FROM dbo.DwhMigracioNaplo ORDER BY ScriptName;`
+- A scriptek újrafuttathatók, és a meglévő táblák szerkezetét nem módosítják (D-06): a `KuldesLog`, `ERRORS` és `AdatkorTipus` változatlan, a `FolyamatStatusz` csak új sorokat kap (a régi kliens ezeket is értelmezi). Új táblák: `KuldesFeladat`, `KuldesLogEsemeny`, `KuldesCsomag`, `DwhHibanaplo`, `DwhHibakod`, `WorkerAllapot`.
+- A migrációhoz a felhasználónak `CREATE TABLE`, `ALTER` (FK, index) és `INSERT` jog kell az IPARKER adatbázisban; a worker napi működéséhez ez nem kell (→ T-7.2, jogosultságok).
+- Visszaállás a régi kliensre (SPEC 16): a migrált séma mellett a régi kliens változatlanul fut; az új táblákat nem kell törölni.
 
 ## 8. Napi működés, megfigyelés
 - Forrás: SPEC 14.1, 14.2.
