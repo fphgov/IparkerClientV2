@@ -28,5 +28,7 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- Integrációs tesztek valós MSSQL-lel (15.4); Docker kell. -->
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <!-- HTTP-fake a külső szolgáltatásokra (Deperson, DWH; 15.4). -->
+    <PackageVersion Include="WireMock.Net" Version="2.39.0" />
   </ItemGroup>
 </Project>

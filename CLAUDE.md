@@ -123,6 +123,7 @@ Ezek a lánc és a DWH-kompatibilitás alapjai. Mindegyikhez kell teszt (NFR-41)
 ## Tiltások
 
 - **DWH- vagy gateway-hívás fejlesztői gépről tilos.** A gateway IP-szűrést alkalmaz. Fejlesztéshez és teszthez a WireMock-os fake szolgáltatás kell (SPEC 7.1, 15.4). Valós hívás csak a teszt hostról, az integrációs síkra (`gw.int-kkszb.gov.hu`) mehet, és csak a felhasználó kifejezett kérésére.
+- **Deperson-hívás fejlesztői gépről nem lehetséges** (a szolgáltatás a szerver tartományban van, a tűzfal blokkolja; SPEC 7.2). Fejlesztéshez és teszthez a WireMock-os fake kell; valós hívás csak a teszt hostról, a felhasználó kérésére. A válasz formájának nem igazolt részei: NY-26.
 - **Környezetet kódból vagy felületről átkapcsolni tilos** (D-05). Az endpoint konfigurációból jön; induláskor a `Dwh:Kornyezet` és a host egyezését ellenőrizni kell (NFR-05). Bedrótozott URL nem lehet (R-04).
 - **TLS-validáció kikapcsolása tilos** (NFR-12, R-05). A gateway CA-i a `Dwh:Tls:CaKonyvtar` könyvtárból jönnek, `CustomRootTrust`-tal; pinning tilos, ECC és RSA is elfogadott (BR-65).
 - **Élesben a worker nem migrál** automatikusan; csak a sémaverziót ellenőrzi (D-13).
