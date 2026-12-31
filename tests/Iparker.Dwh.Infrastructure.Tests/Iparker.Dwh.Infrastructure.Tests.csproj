@@ -8,4 +8,10 @@
     <PackageReference Include="Testcontainers.MsSql" />
     <PackageReference Include="WireMock.Net" />
   </ItemGroup>
+
+  <!-- A DwhHibakod spec-tesztje (BR-50c, 15.2): a katalógus xlsx és a Core.Tests xlsx-olvasója. -->
+  <ItemGroup>
+    <Compile Include="..\Iparker.Dwh.Core.Tests\Spec\XlsxOlvaso.cs" Link="Spec\XlsxOlvaso.cs" />
+    <None Include="..\..\docs\spec\ASP2_DWH_Hibakodok_es_uzenetek_v4.1.xlsx" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

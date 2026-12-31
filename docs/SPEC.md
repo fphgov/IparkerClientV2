@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.15 (tervezet) |
+| **Verzió** | 0.16 (tervezet) |
 | **Dátum** | 2026-12-31 |
+| **Változás (0.16)** | A migrációk (T-3.1): a migráló az Infrastructure-ben, a napló a `DwhMigracioNaplo` tábla, a kézi futtatás a worker CLI-jéből (8.3); a `KuldesFeladat` `Tipus`, `Forras` és `Allapot` oszlopa CHECK kényszert kap; a `DwhHibakod.JavasoltTeendo` NULL-ozható, új oszlop a katalógus H/F jelölése (`HibaVagyFigyelmeztetes`); a `WorkerAllapot.UtolsoKapcsolatteszt` NULL-ozható; a `FolyamatStatusz` új sorainak neve (8.1, 8.2) |
 | **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 |
 | **Változás (0.14)** | Az adatbázis időbélyegei Europe/Budapest helyi időben, mint a régi kliensben; a `KuldesLog.Checksum` `'null'` szöveges alapértéke olvasáskor hiányzó érték (8) |
 | **Változás (0.13)** | BR-10b: az `INNER JOIN` + `DISTINCT` helyett az ezzel egyenértékű `EXISTS` félösszekapcsolás is megengedett |
@@ -606,7 +607,7 @@ A `Checksum` oszlop alapértéke a `'null'` **szöveg** (`DEFAULT ('null')`). Ol
 
 **`ERRORS`** – hibanapló (`ID` int identity, `ERRORDATE` datetime2, `MSGDATA` text NULL, `EXCEPTIONLIST` text, `STACKTRACE` text NULL, `KuldesLogId` int NULL). Az új kliens is ide ír, a meglévő formátumban.
 
-**`FolyamatStatusz`** (`Id`, `Megnevezes`) – jelenleg 0–6, 50, 60, 200–206, 210 (6.9). Migrációval kiegészül a DWH hibakód-katalógus hiányzó kódjaival, valamint a 901, 902, 903 és 999 kódokkal (BR-50a2).
+**`FolyamatStatusz`** (`Id`, `Megnevezes` nvarchar(128)) – jelenleg 0–6, 50, 60, 200–206, 210 (6.9). Migrációval kiegészül a DWH ellenőrző lépéseinek kódjaival (a 6.9 tartományai: 10–49, 51–59, 61), valamint a 901, 902, 903 és 999 kódokkal (BR-50a2). Az új DWH-kódok neve egységesen „DWH ellenőrzési hiba (<kód>)”, mert egy kód programonként mást jelenthet (a jelentés a `DwhHibakod`-ban); a helyi kódoké a 6.9 szerinti („Megszakadt”, „Kézzel elvetve”, „Bizonytalan kimenetel”, „Ismeretlen DWH státusz”). A meglévő sorok nem változnak (0.16).
 
 **`AdatkorTipus`** – csak olvasás.
 
@@ -619,12 +620,12 @@ A `Checksum` oszlop alapértéke a `'null'` **szöveg** (`DEFAULT ('null')`). Ol
 | Oszlop | Típus | Megjegyzés |
 |---|---|---|
 | `Id` | int identity | PK |
-| `Tipus` | varchar(40) | `NapiKuldes`, `StatuszLekerdezes`, `PotloKuldes`, `DryRun`, `Ujrakuldes`, `LancUjrainditas`, `KuldesLezarasa`, `Kapcsolatteszt`, `TeljesTablaKuldes`, `LancIgazitas` |
+| `Tipus` | varchar(40) | CHECK (0.16): `NapiKuldes`, `StatuszLekerdezes`, `PotloKuldes`, `DryRun`, `Ujrakuldes`, `LancUjrainditas`, `KuldesLezarasa`, `Kapcsolatteszt`, `TeljesTablaKuldes`, `LancIgazitas` |
 | `AdatkorId` | int NULL | NULL = mindkét adatkör, ahol értelmezett |
 | `Parameterek` | nvarchar(max) NULL | JSON (pl. `KuldesLogId`, `Tol`, `Ig` dry-runnál, `Tablak`) |
 | `Indoklas` | nvarchar(1000) NULL | kötelező az FR-13, 14, 15, 18, 21 esetén |
-| `Forras` | varchar(20) | `Utemezett` / `Kezi` |
-| `Allapot` | varchar(20) | `Varakozik`, `Fut`, `Kesz`, `Hibas`, `Visszavonva` |
+| `Forras` | varchar(20) | CHECK (0.16): `Utemezett` / `Kezi` |
+| `Allapot` | varchar(20) | CHECK (0.16): `Varakozik`, `Fut`, `Kesz`, `Hibas`, `Visszavonva` |
 | `KeroFelhasznalo` | nvarchar(256) NULL | UPN; ütemezettnél NULL |
 | `KeresIdopontja` | datetime2 | |
 | `KezdesIdopontja`, `BefejezesIdopontja` | datetime2 NULL | |
@@ -680,7 +681,8 @@ Megőrzés: konfigurálható (alapértelmezés: 365 nap). A lejártakat a worker
 | `Jelentes` | nvarchar(1000) | |
 | `Tipus` | char(1) | `T` technikai / `F` felhasználói |
 | `UjrakezdesiPont` | varchar(30) | BR-64a; NULL, ha nincs feladó oldali pont |
-| `JavasoltTeendo` | nvarchar(1000) | 14.4 alapján |
+| `HibaVagyFigyelmeztetes` | char(1) NULL | a katalógus H/F oszlopa (0.16); a v4.1 csak a `DWHFileService` soraiban tölti ki |
+| `JavasoltTeendo` | nvarchar(1000) NULL | 14.4 alapján; amíg nincs szöveg, NULL (0.16) |
 
 Feltöltése migrációs scriptből; katalógus-változáskor új script.
 
@@ -697,11 +699,12 @@ Feltöltése migrációs scriptből; katalógus-változáskor új script.
 | `TokenLejarat` | datetime2 |
 | `GatewayTanusitvanyLejarat` | datetime2 NULL |
 | `GatewayTanusitvanyInfo` | nvarchar(500) NULL (alany, kibocsátó, gyökér, algoritmus) |
-| `UtolsoKapcsolatteszt` | nvarchar(max) JSON |
+| `UtolsoKapcsolatteszt` | nvarchar(max) NULL JSON (az első kapcsolatteszt előtt NULL, 0.16) |
 
 ### 8.3 Séma-tulajdonjog
 
 - **D-13:** A 8.2 táblák és a 8.1 táblák módosításai (pl. új `FolyamatStatusz` sorok) az **új DWH repó** migrációs scriptjeiben (`db/migrations`, DbUp) élnek. A worker induláskor ellenőrzi a séma verzióját, de **nem** migrál automatikusan élesben.
+- **Migráció (0.16):** a scriptek az Infrastructure assemblybe ágyazva, névsorrendben, scriptenként saját tranzakcióban futnak; mindegyik újrafuttatható (létezés-ellenőrzéssel). A lefutottakat a `dbo.DwhMigracioNaplo` tábla tartja nyilván (a webapp EF-migrációs naplójától független); a várt sémaverzió az utolsó script neve. A kézi futtatás a worker CLI-jének `migrate` parancsa (9.4/6).
 - A webalkalmazás ezeket a táblákat EF-fel csak olvassa, kivéve a `KuldesFeladat` beszúrását és a `Varakozik` → `Visszavonva` módosítást.
 - A közös szerződést (táblák, `Tipus` és `Allapot` értékek, `Parameterek` JSON sémája) a rendszerterv „Integrációs szerződés” fejezete rögzíti. Közös DLL nincs.
 

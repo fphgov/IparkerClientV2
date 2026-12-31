@@ -1,11 +1,10 @@
-using Iparker.Dwh.Core.Allapot;
-
 namespace Iparker.Dwh.Infrastructure.Tests.Adatbazis;
 
 /// <summary>
-/// A küldési táblák a tesztekhez (SPEC 8.1, 8.2). A <c>KuldesLog</c> és az <c>ERRORS</c> az éles séma szerint (oszloptípusok,
-/// NULL-ozhatóság, alapértékek, 2026-12-25-i lekérdezés). A <c>KuldesLogEsemeny</c> tesztbeli DDL a 8.2 szerint, a
-/// <c>KuldesFeladat</c> FK-ja nélkül: a valódi séma gazdája a T-3.1 migrációja (D-13), amelyre a fixture ott átáll.
+/// A meglévő (8.1) táblák a tesztekhez, a migráció előtti éles állapot szerint: a <c>KuldesLog</c> és az <c>ERRORS</c>
+/// az éles séma szerint (oszloptípusok, NULL-ozhatóság, alapértékek, 2026-12-25-i lekérdezés), a <c>FolyamatStatusz</c>
+/// és az <c>AdatkorTipus</c> a webapp EF-modellje szerint, a <c>FolyamatStatusz</c> csak a ma élesben meglévő kódokkal.
+/// A 8.2 táblákat és a <c>FolyamatStatusz</c> kiegészítését a migráció hozza létre (D-13, T-3.1).
 /// </summary>
 internal static class KuldesTesztSema
 {
@@ -15,10 +14,17 @@ internal static class KuldesTesztSema
     /// <summary>Üzlet adatkör (<c>AdatkorTipus</c>).</summary>
     public const int Uzlet = 6;
 
+    /// <summary>A <c>FolyamatStatusz</c> kódjai a migráció előtt (éles, 6.9): 0–6, 50, 60, 200–206, 210.</summary>
+    public static IReadOnlyList<int> MeglevoStatuszok { get; } =
+        [.. Enumerable.Range(0, 7), 50, 60, .. Enumerable.Range(200, 7), 210];
+
+    /// <summary>A meglévő kód szintetikus neve a tesztben.</summary>
+    public static string MeglevoNev(int kod) => $"Meglévő {kod}";
+
     public static IReadOnlyList<string> Utasitasok() =>
     [
-        "CREATE TABLE FolyamatStatusz (Id int NOT NULL PRIMARY KEY, Megnevezes nvarchar(200) NULL)",
-        "CREATE TABLE AdatkorTipus (Id int NOT NULL PRIMARY KEY, Megnevezes nvarchar(200) NULL)",
+        "CREATE TABLE FolyamatStatusz (Id int NOT NULL PRIMARY KEY, Megnevezes nvarchar(128) NOT NULL)",
+        "CREATE TABLE AdatkorTipus (Id int NOT NULL PRIMARY KEY, Megnevezes nvarchar(32) NULL)",
         """
         CREATE TABLE KuldesLog (
             Id int IDENTITY(1,1) NOT NULL PRIMARY KEY,
@@ -45,20 +51,10 @@ internal static class KuldesTesztSema
             STACKTRACE text NULL,
             KuldesLogId int NULL)
         """,
-        """
-        CREATE TABLE KuldesLogEsemeny (
-            Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-            KuldesLogId int NOT NULL CONSTRAINT FK_KuldesLogEsemeny_KuldesLog REFERENCES KuldesLog (Id),
-            Idopont datetime2 NOT NULL,
-            RegiStatusz int NULL,
-            UjStatusz int NOT NULL,
-            Uzenet nvarchar(2000) NULL,
-            KuldesFeladatId int NULL)
-        """,
         $"INSERT INTO AdatkorTipus (Id, Megnevezes) VALUES ({Szallas}, N'Szállás'), ({Uzlet}, N'Üzlet')",
 
-        // A 6.9 minden kódja (a 901/902/903/999 a T-3.1 migrációjával kerül az éles táblába).
-        "INSERT INTO FolyamatStatusz (Id) VALUES "
-            + string.Join(", ", Enumerable.Range(0, 1000).Where(FolyamatStatusz.Ervenyes).Select(k => $"({k})")),
+        // A migráció előtt élesben meglévő kódok (6.9), szintetikus névvel; a migráció ezeket nem írhatja felül.
+        "INSERT INTO FolyamatStatusz (Id, Megnevezes) VALUES "
+            + string.Join(", ", MeglevoStatuszok.Select(k => $"({k}, N'{MeglevoNev(k)}')")),
     ];
 }
