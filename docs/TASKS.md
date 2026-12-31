@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 10:45
-- **Utolsó lezárt feladat:** T-2.3 (#38370, PR #22, merge 2026-12-31 10:06). Archiválva a `tasks-done.md`-ben; nyitott pontok: NY-26 (Deperson válaszminták), a naplózás és a DI a T-3.x-ben.
-- **Folyamatban lévő feladat:** **T-2.4** (tar.gz író; BR-09a). #38371, ág `task/38371-T-2.4-targz-iro` (létrehozva a merge utáni masterből). Fázis: **commit `0a4abb5`, PR #23 nyitva; review/merge-re vár**. Döntés (felhasználó): GNU tar-formátum (a régi SharpZipLib-hez igazodva), ordinális névrend, `0440`, uid/gid 0, üres uname/gname.
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-31 11:47
+- **Utolsó lezárt feladat:** T-2.4 (#38371, PR #23, merge 2026-12-31 11:11). Archiválva a `tasks-done.md`-ben; nyitott pont: a régi csomag GNU fejlécének igazolása a T-4.x-ben.
+- **Folyamatban lévő feladat:** **T-2.7** (TLS; BR-65a – BR-65e, NFR-12, R-05). #38372, ág `task/38372-T-2.7-tls` (létrehozva a merge utáni masterből). A T-2.5 a T-0.6 (WSDL, NY-19) miatt nem indítható, ezért előbb a T-2.7 (felhasználó, 2026-12-31). Fázis: **kód és tesztek kész, build/test (3940)/format zöld, jegyzetek frissítve; commitra vár**. Döntések (felhasználó): nincs visszavonás-ellenőrzés (`RevocationMode = NoCheck`, `DisableCertificateDownloads`), a lánc és a név ellenőrzése marad; a CA-könyvtárból `.crt`/`.cer`/`.pem` (PEM vagy DER), a többi fájl kihagyva és listázva.
+- **Nem commitolt változások az ágon:** a T-2.4 archiválása és a T-2.7 teljes munkája (Core `Tls/`, Infrastructure `Tls/`, tesztek, jegyzetek); a T-2.7 commitjába kerülnek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #23 CI és merge, utána a T-2.4 archiválása a következő feladat (T-2.5 SOAP kliens) ágán.
-- **A felhasználótól várt:** a PR #23 átnézése és merge-e; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** a T-2.7 commitja, push és PR (a felhasználó kérésére), majd merge után archiválás.
+- **A felhasználótól várt:** a T-2.7 átnézése, commit/PR kérése; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -60,7 +60,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-2.1 | #38368 | `task/38368-T-2.1-levalogatas` | 2026-12-25 09:36 | 2026-12-25 10:45 | 1ó 9p |
 | T-2.2 | #38369 | `task/38369-T-2.2-kuldeslog-repo` | 2026-12-25 16:06 | 2026-12-31 09:38 | 137ó 32p |
 | T-2.3 | #38370 | `task/38370-T-2.3-deperson-kliens` | 2026-12-31 09:46 | 2026-12-31 10:06 | 20p |
-| T-2.4 | #38371 | `task/38371-T-2.4-targz-iro` | 2026-12-31 10:38 | | |
+| T-2.4 | #38371 | `task/38371-T-2.4-targz-iro` | 2026-12-31 10:38 | 2026-12-31 11:11 | 33p |
+| T-2.7 | #38372 | `task/38372-T-2.7-tls` | 2026-12-31 11:59 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -111,10 +112,9 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.4 | [~] tar.gz író (`System.Formats.Tar`) | BR-09a | könyvtár nélküli, `0440`; GNU `tar` kibontja |
 | T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
-| T-2.7 | [ ] TLS: CA-könyvtár, `CustomRootTrust`, tanúsítványadatok rögzítése, érthető hibaüzenet | BR-65a – BR-65e | teszt saját CA-val: elfogad, idegen gyökeret elutasít, az üzenet megnevezi az okot |
+| T-2.7 | [~] TLS: CA-könyvtár, `CustomRootTrust`, tanúsítványadatok rögzítése, érthető hibaüzenet | BR-65a – BR-65e | teszt saját CA-val: elfogad, idegen gyökeret elutasít, az üzenet megnevezi az okot |
 | T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |
 | T-2.10 | [ ] Applock (`sp_getapplock`) | BR-70 | két párhuzamos futásból egy kapja meg |
