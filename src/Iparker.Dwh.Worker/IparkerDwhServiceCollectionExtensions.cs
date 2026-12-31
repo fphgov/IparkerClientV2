@@ -19,6 +19,7 @@ using Iparker.Dwh.Infrastructure.Tls;
 using Iparker.Dwh.Infrastructure.Zarolas;
 using Iparker.Dwh.Worker.Beallitasok;
 using Iparker.Dwh.Worker.Indulas;
+using Iparker.Dwh.Worker.Utemezes;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker;
@@ -80,6 +81,9 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<IIndulasiLepes, SemaVerzioLepes>();
         services.AddSingleton<IIndulasiLepes, MegszakadtKuldesLepes>();
         services.AddHostedService<IndulasiEllenorzes>();
+
+        // Ütemező (9.4/1, D-12): az indulási ellenőrzések után indul.
+        services.AddHostedService<Utemezo>();
 
         return services;
     }

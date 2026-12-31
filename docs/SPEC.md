@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.18 (tervezet) |
+| **Verzió** | 0.19 (tervezet) |
 | **Dátum** | 2026-12-31 |
+| **Változás (0.19)** | Ütemező: az idempotencia napja a `KeresIdopontja` üzleti napja, csak `Forras = Utemezett` mellett és bármely állapotban; induláskor az aznap elmúlt időpont pótlása, korábbi napé nem; a Cronos a Core-ban (9.4/1) |
 | **Változás (0.18)** | NFR-05: pontos hostegyezés, fejlesztői loopback-kivétel a TESZT-nek (4) |
 | **Változás (0.17)** | Új tesztprojekt: `Iparker.Dwh.Worker.Tests` a host, a konfiguráció és a DI-bekötés tesztjeihez (9.2) |
 | **Változás (0.16)** | A migrációk (T-3.1): a migráló az Infrastructure-ben, a napló a `DwhMigracioNaplo` tábla, a kézi futtatás a worker CLI-jéből (8.3); a `KuldesFeladat` `Tipus`, `Forras` és `Allapot` oszlopa CHECK kényszert kap; a `DwhHibakod.JavasoltTeendo` NULL-ozható, új oszlop a katalógus H/F jelölése (`HibaVagyFigyelmeztetes`); a `WorkerAllapot.UtolsoKapcsolatteszt` NULL-ozható; a `FolyamatStatusz` új sorainak neve (8.1, 8.2) |
@@ -789,7 +790,7 @@ IparkerClientV2/
 
 ### 9.4 Worker belső felépítése
 
-1. **Ütemező:** cron szerint `NapiKuldes` és `StatuszLekerdezes` feladatokat szúr be (`Forras = Utemezett`). Ha a feladat már létezik az adott napra, nem szúr be újat (idempotens).
+1. **Ütemező:** cron szerint `NapiKuldes` és `StatuszLekerdezes` feladatokat szúr be (`Forras = Utemezett`). Ha a feladat már létezik az adott napra, nem szúr be újat (idempotens). **Pontosítás (0.19):** „az adott nap” az üzleti nap (`Utemezes:Idozona`), amelyre a feladat `KeresIdopontja` esik; csak az azonos típusú, `Forras = Utemezett` feladat számít, bármilyen állapotban (a visszavont is), a kézi nem. A beszúrás egy utasításban, párhuzamos hívásnál is egyszeri. Ha a worker az esedékes időpontban nem futott, induláskor pótolja az aznap már elmúlt időpontot (`Warning`); korábbi napot nem pótol, azt a következő küldés a BR-10 szerint lefedi, a kimaradt napot `Error` jelzi. Adatbázis-hibánál ugyanazon az üzleti napon újrapróbál. A cron kifejezés ötmezős (perc, óra, nap, hónap, a hét napja), a kiértékelés a Cronosszal a Core-ban (IO-mentes); a nyári időszámítás kezdetekor nem létező időpont az átállás pillanatára esik, az őszi átálláskor kétszer előforduló egyszer fut.
 2. **Feladatfeldolgozó:** konfigurálható időközönként (alapértelmezés: 20 mp) a legrégebbi `Varakozik` feladatot `Fut` állapotba teszi (atomikus `UPDATE ... OUTPUT`), megszerzi az applockot (BR-70), újravalidálja (FR-19), végrehajtja, majd lezárja.
 3. **Küldési folyamat (adatkörönként):**
    `időszak (BR-10)` → `KuldesLog` 1 → `leválogatás (BR-10a)` → `deperszonalizálás` → `állományok + napló` → `tar.gz` → `checksum` → `KuldesCsomag` → 2 → `UploadDocument` → 3. Az esti státuszlekérdezés (FR-03) külön feladat: → 0 / 50 / 6 / hiba → hibanapló → értesítés.

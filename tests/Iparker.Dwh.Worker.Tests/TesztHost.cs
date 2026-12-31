@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Iparker.Dwh.Worker.Indulas;
+using Iparker.Dwh.Worker.Utemezes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -45,12 +46,14 @@ internal static class TesztHost
     /// Az adatbázist igénylő indulási lépések (sémaverzió, megszakadt küldések) is fussanak; alapból kimaradnak, mert a
     /// tesztben nincs adatbázis.
     /// </param>
+    /// <param name="utemezovel">Az ütemező (hosted service) is induljon; alapból kimarad, mert adatbázist ír.</param>
     /// <param name="kornyezet">A host környezete (<c>Development</c>: NFR-05 loopback).</param>
     /// <param name="naplo">A naplóbejegyzések gyűjtője, ha a teszt nézi őket.</param>
     /// <param name="szolgaltatasok">A szolgáltatások további módosítása.</param>
     public static IHost Epit(
         IReadOnlyDictionary<string, string?>? felulir = null,
         bool adatbazisLepesekkel = false,
+        bool utemezovel = false,
         string kornyezet = "Teszt",
         ListaNaplo? naplo = null,
         Action<IServiceCollection>? szolgaltatasok = null)
@@ -73,6 +76,11 @@ internal static class TesztHost
         {
             Eltavolit<SemaVerzioLepes>(builder.Services);
             Eltavolit<MegszakadtKuldesLepes>(builder.Services);
+        }
+
+        if (!utemezovel)
+        {
+            builder.Services.Remove(builder.Services.Single(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(Utemezo)));
         }
 
         if (naplo is not null)

@@ -158,6 +158,8 @@ public sealed class MegszakadtFelismeresTests
             ZarAlatt = zar.Fogva;
             return Task.FromResult<IReadOnlyList<int>>([.. Lezarando]);
         }
+
+        public Task<int?> UtemezettetBeszurAsync(FeladatTipus tipus, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class KamuKuldesek : IKuldesLogRepository

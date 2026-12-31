@@ -11,6 +11,7 @@ A végleges `docs/felhasznaloi-kezikonyv.md` alapja (szakrendszergazdának és �
 ## 3. A küldés menete és az állapotok
 - Forrás: SPEC 6.4–6.9 (időszak, üres csomag, állapotok, automatikus egyeztetés). Az állapotok érthető, felhasználói nyelvű leírása ide kerül.
 - (T-0.13) A feltöltés után a küldés napközben „folyamatban” marad: a DWH-státuszt a rendszer csak este egyszer kérdezi le (SPEC D-17). Ha sürgős, a „Státusz lekérdezése” művelettel kézzel is lekérdezhető (FR-10).
+- **Ütemezett feladatok** (T-3.4): a napi küldést (01:30) és az esti státuszlekérdezést (20:00) a rendszer magától veszi fel a feladatok közé („Ütemezett” forrással), naponta egyszer. Ha a rendszer az időpontban nem futott, ugyanazon a napon az indulásakor pótolja. Ha egy ütemezett feladatot visszavonnak, aznap nem jön újra; a küldés kézzel (Pótló küldés) indítható.
 - **Megszakadt küldés (901)** (T-3.3, BR-55): ha a worker leállt egy küldés közben, újraindításkor a küldés „Megszakadt” állapotot kap. Ha a feltöltés még nem kezdődött el, a következő küldés magától pótolja. Ha a feltöltés közben szakadt meg, nem tudható, megkapta-e a DWH a csomagot: a lánc a döntésig áll, a teendő a Lezárás vagy a Lánc igazítása (SPEC 14.4).
 
 ## 4. Az Adatküldés felület
