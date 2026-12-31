@@ -22,6 +22,7 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
   sc.exe start IparkerDwh; sc.exe query IparkerDwh
   sc.exe stop IparkerDwh; sc.exe delete IparkerDwh
   ```
+  A `publish -r win-x64` a fejlesztői munkakönyvtár `packages.lock.json` fájljait módosítja (RID-szakasz); utána `dotnet restore --force-evaluate`, különben a CI `--locked-mode` restore-ja elbukik (rendszerterv 10.).
   Hibás konfigurációnál a szolgáltatás nem indul el: az `sc.exe query` `STOPPED` állapotot és `WIN32_EXIT_CODE 1067`-et mutat (a worker 2-es kilépési kódja), az ok az Eseménynaplóban olvasható (Application, forrás: `Iparker.Dwh.Worker`, EventId 1001, szekciónként egy bejegyzés a hibás kulcsokkal). A `sc.exe create` rendszergazdai konzolt igényel (különben „OpenSCManager FAILED 5”).
 
 ## 5. CI/CD
