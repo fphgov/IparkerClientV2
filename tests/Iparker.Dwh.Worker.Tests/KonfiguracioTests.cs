@@ -13,8 +13,10 @@ namespace Iparker.Dwh.Worker.Tests;
 /// </summary>
 public sealed class KonfiguracioTests
 {
-    private const string TitkosToken = "TITKOS-TOKEN-9f3a";
-    private const string TitkosKapcsolat = "Server=sql.pelda.test;Password=TITKOS-JELSZO-7c1e";
+    // Szintetikus, nem titok: azt ellenőrzik, hogy a token és a jelszó értéke nem kerül a hibaüzenetbe (NFR-10).
+    private const string SzintetikusTitok = "szintetikus-token-ertek";
+    private const string SzintetikusJelszo = "nemvalodijelszo";
+    private const string SzintetikusKapcsolat = "Server=sql.pelda.test;Password=" + SzintetikusJelszo;
 
     public static TheoryData<string, string?, string> HibasBeallitasok => new()
     {
@@ -52,16 +54,16 @@ public sealed class KonfiguracioTests
         using var host = TesztHost.Epit(new Dictionary<string, string?>
         {
             [kulcs] = ertek,
-            ["Dwh:Token"] = kulcs == "Dwh:Token" ? ertek : TitkosToken,
-            ["ConnectionStrings:Iparker"] = kulcs == "ConnectionStrings:Iparker" ? ertek : TitkosKapcsolat,
+            ["Dwh:Token"] = kulcs == "Dwh:Token" ? ertek : SzintetikusTitok,
+            ["ConnectionStrings:Iparker"] = kulcs == "ConnectionStrings:Iparker" ? ertek : SzintetikusKapcsolat,
         });
 
         var hiba = await Assert.ThrowsAnyAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
         var uzenet = string.Join('\n', hiba.Failures);
         Assert.Contains(elvartKulcs, uzenet, StringComparison.Ordinal);
-        Assert.DoesNotContain(TitkosToken, uzenet, StringComparison.Ordinal);
-        Assert.DoesNotContain("TITKOS-JELSZO", uzenet, StringComparison.Ordinal);
+        Assert.DoesNotContain(SzintetikusTitok, uzenet, StringComparison.Ordinal);
+        Assert.DoesNotContain(SzintetikusJelszo, uzenet, StringComparison.Ordinal);
     }
 
     [Fact]
