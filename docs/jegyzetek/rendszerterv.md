@@ -62,6 +62,12 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
   - Visszatérési kód: 0/1 → zárolás; -1 (a várakozási idő lejárt) → `null`, ez nem hiba; -2/-3/-999 → `KuldesiZarHibaException` (`Kod`; `Atmeneti` csak holtpontnál, -3). A várakozási időt a hívó adja (0 = nem vár); a feladatfeldolgozó értéke és a DI-bekötés a T-3.x-ben.
   - Eldobás: előbb `sp_releaseapplock` (a poolba visszatérő kapcsolat munkamenete nem ér véget azonnal), utána a kapcsolat lezárása. Ha az elengedés nem sikerül vagy a kapcsolat már megszakadt, `SqlConnection.ClearPool`: a fizikai kapcsolat nem kerül vissza a poolba, a munkamenettel a zár is megszűnik. Ha a folyamat elhal, az SQL Server a munkamenettel együtt elengedi a zárat.
   - Naplózás még nincs az Infrastructure-ben; a zár megszerzésének, foglaltságának és elengedésének naplója a bekötéssel (T-3.x) kerül be.
+- **SMTP-értesítő** (T-2.11, SPEC 7.4, NFR-23, R-20): Core `Ertesites/` (`ErtesitesCimzett` Uzemelteto/Szakrendszergazda, `ErtesitesUzenet` tárgy, szöveg, csoportok; `IErtesito.KuldAsync` → `ErtesitesEredmeny`: `Elkuldve`, `NincsCimzett`, `Sikertelen(ok)`), Infrastructure `ErtesitesBeallitasok`, `SmtpErtesito`, `ErtesitesEsemenyek`.
+  - `System.Net.Mail.SmtpClient` (döntés 2026-12-31: új csomag nélkül, a régi klienssel azonosan; MailKit csak, ha az NY-12 hitelesítést vagy TLS-t kér): hálózati kézbesítés, hitelesítés és TLS nélkül, UTF-8 tárgy, base64 UTF-8 sima szöveg. A csoportok címei kis- és nagybetűtől függetlenül egyszer szerepelnek.
+  - Időkorlát: 15 mp állandó (`AlapIdokorlat`, a régi klienssel azonos), `CancelAfter`-rel, mert a `SendMailAsync` a `SmtpClient.Timeout`-ot nem veszi figyelembe.
+  - **Hibatűrés:** a hívó megszakításán kívül minden kivételt elkap (`catch (Exception)`, NFR-23; döntés 2026-12-31), és `Sikertelen` eredményt ad egy rövid, cím és tartalom nélküli okkal (kapcsolódási hiba, címzett elutasítva, SMTP-státusz, időtúllépés). A hívó (T-3.x) ebből jelzi a Rendszer oldalon a hibát; a küldés folytatódik.
+  - Napló (`[LoggerMessage]`): 2101 `Error` sikertelen (riasztási pont; a csoportok, host, port, ok és a kivétel), 2102 `Warning` nincs cím, 2103 `Debug` elküldve. A tárgy és a szöveg nem kerül a naplóba.
+  - A konfigurációs kötés (`Ertesites:*`, `;`-s listák az `ErtesitesBeallitasok.Cimlista`-val), a `ValidateOnStart`, a DI és az FR-40 – FR-46 levéltartalmai a T-3.x-ben. A teljes küldés SMTP-hiba melletti lefutását (R-20 regresszió) a T-3.x feldolgozó-tesztje igazolja.
 
 ## 5. Adatmodell és migrációk
 - Forrás: SPEC 8.
@@ -118,6 +124,7 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **HTTP-fake** (T-2.3): WireMock.Net az `Infrastructure.Tests`-ben, Docker nélkül (nem `Integration` kategória); minden teszt saját `WireMockServer`-t indít.
 - **TLS-tesztek** (T-2.7): `TesztCa` szintetikus láncot gyárt (RSA és ECDSA gyökér → köztes → levél); a valódi kézfogás loopbacken `SslStream`-mel fut (a szerver-tanúsítvány PFX-en át, Windows miatt). A „rendszer trust store nem számít” teszt a gép `LocalMachine/Root` tárának egy gyökerét használja.
 - **Zár-tesztek** (T-2.10): valós MSSQL, tesztenként saját adatbázis (az applock adatbázisonkénti). Párhuzamos kérés, várakozás közbeni felszabadulás, elengedés, kétszeres eldobás, a zár látszik egy másik kapcsolatról (`APPLOCK_TEST`), és a tartó munkamenet `KILL`-je után a zár felszabadul.
+- **Értesítő-tesztek** (T-2.11): Docker nélkül, loopbacken futó kamu SMTP-szerverrel (`KamuSmtpSzerver`: elfogad, címzettet elutasít, hallgat) és lista-loggerrel. Elérhetetlen (zárt port), elutasító és néma relay → `Sikertelen`, kivétel nélkül; a levél tárgya és törzse visszafejtve; a hívó megszakítása kivétel; a napló nem tartalmazza a tárgyat és a szöveget.
 - **Teszt-riport** (T-0.5): xUnit v3 TRX (`--report-xunit-trx`), a CI artifactjában.
 
 ## 11. Döntések
