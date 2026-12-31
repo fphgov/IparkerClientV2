@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 (T-3.3 kód kész)
-- **Utolsó lezárt feladat:** T-3.2 (#38376, PR #28, merge 2026-12-31 17:52). Archiválva a `tasks-done.md`-ben (a T-3.3 első commitjában).
-- **Folyamatban lévő feladat:** **T-3.3** (indulási ellenőrzések; SPEC 9.4/5, NFR-05, BR-55). #38377, ág `task/38377-T-3.3-indulasi-ellenorzesek`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4117), format zöld; SPEC 0.18 (4, NFR-05) bevezetve; commit `d9cf9ae`, PR #29 nyitva, review/merge-re vár**. Elkészült: Core `Indulas/` (`KornyezetSzabaly`, `DwhToken`, `MegszakadtFelismeres`), `IKuldesFeladatRepository` + `SqlKuldesFeladatRepository`, `IKuldesLogRepository.HelyiFolyamatbanAsync`; Worker `Indulas/` (`IndulasiEllenorzes` + 4 lépés, `IndulasEsemenyek` 1001–1013, `IndulasiHibaException` → kilépési kód 3), `DwhKornyezetEllenorzes`, `Dwh:Token` JWT-ellenőrzés, `CaKonyvtar` singleton. Döntések (felhasználó, 2026-12-31): `Development` környezetben `TESZT` loopback végpontot is elfogad, `ELES` soha; lejárt token mellett a worker elindul, `Error` (1003); BR-55 értesítés most csak napló (1006/1009), az e-mail a T-3.15-ben. Eltérés a tervtől: a Worker.Tests hivatkozik a `Testcontainers.MsSql`-re (már meglévő CPM-csomag; a hiányzó sémascript tesztjéhez), lock fájl frissítve. Nyitott pont az átállásra: az első induláskor minden régi 1/2 rekord (pl. 4748) 901 lesz, a 2-esből lett blokkol (T-0.9 előtte); a régi klienssel párhuzamos indulásnál (BR-71) a futó régi küldést is 901-re tenné.
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2026-12-31 (T-3.4 kód kész)
+- **Utolsó lezárt feladat:** T-3.3 (#38377, PR #29, merge 2026-12-31 18:23). Archiválva a `tasks-done.md`-ben (a T-3.4 ágán, még nem commitolva).
+- **Folyamatban lévő feladat:** **T-3.4** (ütemező; FR-01, FR-03, D-12, SPEC 9.4/1). #38378, ág `task/38378-T-3.4-utemezo`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4171), format zöld; SPEC 0.19 (9.4/1) bevezetve; commitra vár** (a felhasználó kérésére). Döntések (felhasználó, 2026-12-31): Cronos 0.13.0 és `Microsoft.Extensions.TimeProvider.Testing` 11.1.0 felvehető; a Cronos a Core-ban (`Utemezes/Utemterv`); induláskor az aznapi elmúlt időpont pótlása (csak ugyanazon üzleti napon, `Warning`) → SPEC 0.19 a 9.4/1-ben; „az adott nap” = a `KeresIdopontja` budapesti napja, `Forras = Utemezett`. Elkészült: Core `Utemezes/Utemterv`, `IKuldesFeladatRepository.UtemezettetBeszurAsync` (eltérés a tervtől: a meglévő interfész bővült, nem külön `IUtemezettFeladatRepository`) + SQL-megvalósítás; Worker `Utemezes/Utemezo` (`BackgroundService`, max. 1 óra várakozás, DB-hibánál 1 perces újrapróba ugyanazon a napon, elmúlt nap → 1106 `Error`), `UtemezoEsemenyek` 1101–1107; `UtemezesOptions` cron-ellenőrzés; a `TesztHost` alapból kihagyja az ütemezőt (`utemezovel`).
+- **Nem commitolt változások az ágon:** a teljes T-3.4 (kód, tesztek, lock fájlok, SPEC 0.19, jegyzetek), a T-3.3 archiválása és a Munkanapló; egy commitban mennek.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR CI és merge; utána a T-3.3 archiválása a következő feladat ágán (javaslat: T-3.4 ütemező).
-- **A felhasználótól várt:** a PR #29 átnézése és merge-e; a következő feladat (javaslat: T-3.4) OpenProject-azonosítója; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után a T-3.4 archiválása a következő feladat ágán (javaslat: T-3.5 feladatfeldolgozó).
+- **A felhasználótól várt:** a T-3.4 átnézése, commit/PR kérése; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
@@ -66,7 +66,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-2.11 | #38374 | `task/38374-T-2.11-smtp` | 2026-12-31 14:05 | 2026-12-31 15:10 | 1ó 5p |
 | T-3.1 | #38375 | `task/38375-T-3.1-migraciok` | 2026-12-31 15:45 | 2026-12-31 16:19 | 34p |
 | T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | 2026-12-31 17:52 | 59p |
-| T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | | |
+| T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | 2026-12-31 18:23 | 26p |
+| T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -128,8 +129,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.3 | [~] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió (`SemaMigralo.HianyzoScriptekAsync`, T-3.1), token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
-| T-3.4 | [ ] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
+| T-3.4 | [~] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
 | T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; a hibás előellenőrzés állapotkódja nyitott, T-1.13 → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
 | T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |

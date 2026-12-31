@@ -16,6 +16,8 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <!-- Cron kifejezések, időzóna-tudatosan (D-12). -->
+    <PackageVersion Include="Cronos" Version="0.13.0" />
   </ItemGroup>
 
   <ItemGroup Label="Adatbázis (D-09: Dapper, nem EF)">
@@ -34,5 +36,7 @@
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
     <!-- HTTP-fake a külső szolgáltatásokra (Deperson, DWH; 15.4). -->
     <PackageVersion Include="WireMock.Net" Version="2.39.0" />
+    <!-- Vezérelhető idő a tesztekben (NFR-20). -->
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
   </ItemGroup>
 </Project>

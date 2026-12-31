@@ -206,6 +206,8 @@ public sealed class IndulasTests
     private sealed class KamuFeladatok(IReadOnlyList<int> futok) : IKuldesFeladatRepository
     {
         public Task<IReadOnlyList<int>> FutokatLezarAsync(string uzenet, CancellationToken cancellationToken) => Task.FromResult(futok);
+
+        public Task<int?> UtemezettetBeszurAsync(FeladatTipus tipus, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class KamuKuldesek(IReadOnlyList<KuldesLog> folyamatban) : IKuldesLogRepository

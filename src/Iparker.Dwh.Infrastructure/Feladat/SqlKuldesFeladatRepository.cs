@@ -16,6 +16,13 @@ public sealed class SqlKuldesFeladatRepository : IKuldesFeladatRepository
         "UPDATE KuldesFeladat SET Allapot = @Hibas, BefejezesIdopontja = @Most, EredmenyUzenet = @Uzenet "
         + "OUTPUT INSERTED.Id WHERE Allapot = @Fut";
 
+    // Idempotens beszúrás (9.4/1, 0.19): az UPDLOCK + HOLDLOCK a vizsgált tartományt az utasítás végéig zárolja, így két
+    // párhuzamos hívásból egy sor lesz. A nap határa félig nyitott intervallum (BETWEEN nélkül, vö. BR-10a).
+    private const string UtemezettetBeszurSql =
+        "INSERT INTO KuldesFeladat (Tipus, AdatkorId, Forras, Allapot, KeresIdopontja) OUTPUT INSERTED.Id "
+        + "SELECT @Tipus, NULL, @Utemezett, @Varakozik, @Most WHERE NOT EXISTS (SELECT 1 FROM KuldesFeladat WITH (UPDLOCK, HOLDLOCK) "
+        + "WHERE Tipus = @Tipus AND Forras = @Utemezett AND KeresIdopontja >= @Nap AND KeresIdopontja < @NapPlus1)";
+
     private readonly IDbKapcsolatGyar _kapcsolatGyar;
     private readonly TimeProvider _ido;
     private readonly TimeZoneInfo _zona;
@@ -51,6 +58,33 @@ public sealed class SqlKuldesFeladatRepository : IKuldesFeladatRepository
                 new CommandDefinition(FutokatLezarSql, parameterek, cancellationToken: cancellationToken))
                 .ConfigureAwait(false);
             return [.. idk.Order()];
+        }
+    }
+
+    public async Task<int?> UtemezettetBeszurAsync(FeladatTipus tipus, CancellationToken cancellationToken)
+    {
+        if (tipus is not (FeladatTipus.NapiKuldes or FeladatTipus.StatuszLekerdezes))
+        {
+            throw new ArgumentOutOfRangeException(nameof(tipus), tipus, "Ütemezett feladat csak NapiKuldes vagy StatuszLekerdezes lehet (9.4/1).");
+        }
+
+        var most = UzletiNap.HelyiIdopont(_ido.GetUtcNow(), _zona);
+        var nap = most.Date;
+
+        var parameterek = new DynamicParameters();
+        parameterek.Add("Tipus", tipus.ToString(), DbType.AnsiString, size: 40);
+        parameterek.Add("Utemezett", nameof(FeladatForras.Utemezett), DbType.AnsiString, size: 20);
+        parameterek.Add("Varakozik", FeladatAllapot.Varakozik, DbType.AnsiString, size: 20);
+        parameterek.Add("Most", most, DbType.DateTime2);
+        parameterek.Add("Nap", nap, DbType.DateTime2);
+        parameterek.Add("NapPlus1", nap.AddDays(1), DbType.DateTime2);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.QuerySingleOrDefaultAsync<int?>(
+                new CommandDefinition(UtemezettetBeszurSql, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
         }
     }
 }
