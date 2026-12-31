@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.13 (tervezet) |
+| **Verzió** | 0.14 (tervezet) |
 | **Dátum** | 2026-12-25 |
+| **Változás (0.14)** | Az adatbázis időbélyegei Europe/Budapest helyi időben, mint a régi kliensben; a `KuldesLog.Checksum` `'null'` szöveges alapértéke olvasáskor hiányzó érték (8) |
 | **Változás (0.13)** | BR-10b: az `INNER JOIN` + `DISTINCT` helyett az ezzel egyenértékű `EXISTS` félösszekapcsolás is megengedett |
 | **Változás (0.12)** | A hibaosztályozás (BR-60) és az újrakezdési pontok (BR-64a) pontosítása: a nem besorolható hiba nem átmeneti; a hibakód-katalógus v4.1 minden kódjának újrakezdési pontja, csak kód szerint; a technikai kódoknak nincs feladó oldali pontja (8.2) |
 | **Változás (0.11)** | A feladat-validáció (FR-19) típusonkénti szabályai; a szerepkört csak a felület ellenőrzi; a bizonytalan (903) és a feltöltés közben megszakadt (901) küldés blokkolja a láncot módosító feladatokat; a `TeljesTablaKuldes` az NY-08 lezárásáig nem indítható; az `Indoklas` az FR-21-nél is kötelező (8.2) |
@@ -576,6 +577,8 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 
 ## 8. Adatmodell
 
+**Időbélyegek (0.14):** a worker minden időbélyeget (a 8.1 és a 8.2 tábláiban is) **Europe/Budapest helyi időben** ír, időzóna-jelölés nélkül, mint a régi kliens (`DateTime.Now`); a webes felület így olvassa. Az idő a `TimeProvider`-ből jön (NFR-20).
+
 ### 8.1 Meglévő táblák (szerkezetük nem változik)
 
 **`KuldesLog`** – egy küldés.
@@ -597,7 +600,9 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 | `AdatkorId` | int, FK → `AdatkorTipus` | 3 / 6 |
 | `KuldesIdopontja` | datetime2 NULL | rekord létrehozása |
 
-**`ERRORS`** – hibanapló (`ID`, `ERRORDATE`, `MSGDATA` text, `EXCEPTIONLIST` text, `STACKTRACE` text, `KuldesLogId`). Az új kliens is ide ír, a meglévő formátumban.
+A `Checksum` oszlop alapértéke a `'null'` **szöveg** (`DEFAULT ('null')`). Olvasáskor ez hiányzó értéknek számít; a worker ilyen értéket nem ír (R-08, 0.14). A `KuldesSorszama` alapértéke 0, az `Ures`-é 0, a `FolyamatStatuszId`-é 1.
+
+**`ERRORS`** – hibanapló (`ID` int identity, `ERRORDATE` datetime2, `MSGDATA` text NULL, `EXCEPTIONLIST` text, `STACKTRACE` text NULL, `KuldesLogId` int NULL). Az új kliens is ide ír, a meglévő formátumban.
 
 **`FolyamatStatusz`** (`Id`, `Megnevezes`) – jelenleg 0–6, 50, 60, 200–206, 210 (6.9). Migrációval kiegészül a DWH hibakód-katalógus hiányzó kódjaival, valamint a 901, 902, 903 és 999 kódokkal (BR-50a2).
 

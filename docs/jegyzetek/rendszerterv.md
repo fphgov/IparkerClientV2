@@ -37,9 +37,18 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
 - **Leválogatás** (T-2.1, BR-10a – BR-10c): a szerződés a Core-ban van (`Core/Levalogatas/ILevalogato`), a megvalósítás az Infrastructure-ben (`Infrastructure/Levalogatas/SqlLevalogato`, Dapper). A sor kulcsai pontosan az `AllomanyLeiro.ForrasOszlopok`: a delta-oszlop, majd a `Db`/`Eleje` forrásoszlopok, ismétlés nélkül; a NULL `null`. A levágást (`Eleje`) és a rendezést a Core végzi, a SQL a nyers oszlopot adja `ORDER BY` nélkül.
 - **A SQL alakja** (T-2.1, `LevalogatoSql.Epit`): `SELECT t.[O] AS [O], … FROM [Tabla] AS t WHERE t.[UtolsoModDatuma] >= @tol AND t.[UtolsoModDatuma] < @igPlus1`, és a leíró feltételei: `PozitivFeltetel` → `AND t.[X] > 0`; `LetezikKapcsoltFeltetel` → `AND EXISTS (SELECT 1 FROM [Fotabla] AS k WHERE k.[KO] = t.[SO])`. A határokat a `DeltaHatarok.Idoszakbol` adja. A paraméterek `DbType.DateTime2` típusúak. A táblanév séma-előtag nélküli, mint a régi kliensben. Az azonosítók csak a leíróból jönnek; `[A-Za-z0-9_]`, számjeggyel nem kezdődhetnek, egyébként `ArgumentException`.
 - **Kapcsolat** (T-2.1): `Infrastructure/Adatbazis/IDbKapcsolatGyar`, `SqlDbKapcsolatGyar` (megnyitott `SqlConnection` a kapcsolati karakterláncból). A DI-bekötés és a `ConnectionStrings:Iparker` Options a T-3.x-ben.
+- **Küldés-repó** (T-2.2): a szerződés `Core/Kuldes/` (`IKuldesLogRepository`, `IHibaNaplo`, `KuldesLog`, `UjKuldesLog`, `KuldesLogAdatok`, `HibaBejegyzes`, `AllapotUtkozesException`), a megvalósítás `Infrastructure/Kuldes/` (`SqlKuldesLogRepository`, `SqlHibaNaplo`, az SQL a `KuldesLogSql`-ben, Dapperrel, rögzített szöveggel).
+  - `UtolsoSikeresAsync`: 50 vagy 6, a legnagyobb `Id` (mint a régi kliens). `KorabbiSorszamokAsync`: azonos `AdatkorId`, `IdoszakEleje`, `IdoszakVege`, állapotszűrés nélkül (BR-14) → `CsomagVerzio.Kovetkezo`.
+  - `LetrehozAsync`: `INSERT` (állapot 1, `SCOPE_IDENTITY`) és a `null → 1` esemény egy tranzakcióban; az eseményt az `AllapotGep` állítja elő a már ismert Id-vel.
+  - `AllapototValtAsync(AllapotValtas, KuldesLogAdatok?)`: `UPDATE … WHERE Id = @Id AND FolyamatStatuszId = @RegiStatusz` (a NULL mező `COALESCE`-szel változatlan) és az esemény egy tranzakcióban. 0 érintett sor → `AllapotUtkozesException`, visszagörgetés. A repó a `AllapotGep.Megengedett`-et újra ellenőrzi (BR-53). Ez az egyetlen hely, ahol a `FolyamatStatuszId` íródik (BR-52).
+  - `ERRORS`: a régi `Utility.ErrorLog` `INSERT`-je; a `HibaBejegyzes` 0 vagy negatív `KuldesLogId`-t nem enged (R-17); `Kivetelbol` = `ex.ToString()` + `ex.StackTrace`, mint a régi kliensben.
+  - Olvasás: a `Checksum` NULL és `'null'` szöveges alapértéke egyaránt `null` (R-08, SPEC 8.1); `'null'` checksumot a repó nem ír. A `date` oszlop `DateOnly`, a többi időpont a tárolt helyi `DateTime`.
 
 ## 5. Adatmodell és migrációk
-- Forrás: SPEC 8. (még nincs megvalósítási jegyzet)
+- Forrás: SPEC 8.
+- **Időbélyegek** (T-2.2, SPEC 8, 0.14): minden DB-időbélyeg (a `KuldesIdopontja`, a `FeladasIdopontja`, az `ERRORDATE` és a `KuldesLogEsemeny.Idopont` is) Europe/Budapest helyi idő, időzóna-jelölés nélkül, mint a régi kliensben. Átalakítás: `UzletiNap.HelyiIdopont(DateTimeOffset, zona)`; a repók a `TimeProvider`-t és a zónát kapják.
+- **Éles séma** (lekérdezve 2026-12-25): `KuldesLog` és `ERRORS` a SPEC 8.1 szerint; a `Checksum` alapértéke `'null'` szöveg (élesben 0 ilyen sor), 416 régi `ERRORS` sorban `KuldesLogId = 0` (nem javítjuk, R-17 csak az új sorokra).
+- **Tesztséma** (T-2.2): `Infrastructure.Tests/Adatbazis/KuldesTesztSema` az éles `KuldesLog`/`ERRORS` DDL-lel; a `KuldesLogEsemeny` tesztbeli DDL a 8.2 szerint, a `KuldesFeladat` FK nélkül. A T-3.1-ben a fixture a valódi migrációs scriptekre áll át.
 
 ## 6. Integrációs szerződés a webes admin modullal
 - Forrás: SPEC 8.2, 8.3, 11.

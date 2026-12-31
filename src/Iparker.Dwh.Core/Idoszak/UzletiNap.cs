@@ -25,4 +25,17 @@ public static class UzletiNap
     /// <param name="ido">Az idő forrása (tesztben rögzített).</param>
     /// <param name="zona">Az üzleti időzóna (a <c>Utemezes:Idozona</c>, alapértelmezés Europe/Budapest).</param>
     public static DateOnly Tegnap(TimeProvider ido, TimeZoneInfo zona) => Ma(ido, zona).AddDays(-1);
+
+    /// <summary>
+    /// Egy időpont az üzleti időzóna helyi idejében, időzóna-jelölés nélkül (<see cref="DateTimeKind.Unspecified"/>): így
+    /// kerül az adatbázisba, mint a régi kliensben (SPEC 8, 0.14).
+    /// </summary>
+    /// <param name="idopont">Az időpont.</param>
+    /// <param name="zona">Az üzleti időzóna (alapértelmezés Europe/Budapest).</param>
+    public static DateTime HelyiIdopont(DateTimeOffset idopont, TimeZoneInfo zona)
+    {
+        ArgumentNullException.ThrowIfNull(zona);
+
+        return DateTime.SpecifyKind(TimeZoneInfo.ConvertTime(idopont, zona).DateTime, DateTimeKind.Unspecified);
+    }
 }

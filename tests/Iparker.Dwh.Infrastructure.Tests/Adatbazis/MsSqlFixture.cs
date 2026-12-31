@@ -36,7 +36,7 @@ public sealed class MsSqlFixture : IAsyncLifetime
         var db = new SqlConnection(kapcsolatiKarakterlanc);
         await using (db.ConfigureAwait(false))
         {
-            foreach (var utasitas in TesztSema.CreateTableUtasitasok())
+            foreach (var utasitas in TesztSema.CreateTableUtasitasok().Concat(KuldesTesztSema.Utasitasok()))
             {
                 await db.ExecuteAsync(new CommandDefinition(utasitas, cancellationToken: cancellationToken)).ConfigureAwait(false);
             }
