@@ -1,7 +1,9 @@
 using Iparker.Dwh.Worker;
+using Iparker.Dwh.Worker.Indulas;
 
 // A worker belépési pontja (SPEC 9.4). Ugyanaz a build fut konzolként, konténerben és Windows Service-ként (NFR-42).
-// Hibás konfigurációnál az indulás érthető üzenettel, nem nulla kilépési kóddal áll le (SPEC 10, ValidateOnStart).
+// Hibás konfigurációnál (SPEC 10, ValidateOnStart) és sikertelen indulási ellenőrzésnél (9.4/5) az indulás érthető
+// üzenettel, nem nulla kilépési kóddal áll le.
 // A tartalomgyökér a program könyvtára, így az appsettings.json bárhonnan indítva megvan (konzol, konténer, szolgáltatás).
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 builder.Services.AddWindowsService(o => o.ServiceName = WorkerHost.SzolgaltatasNev);
@@ -28,4 +30,10 @@ catch (Exception ex) when (WorkerHost.KonfiguracioHibak(ex) is { Count: > 0 } hi
     }
 
     return WorkerHost.KonfiguracioHibaKilepesiKod;
+}
+catch (IndulasiHibaException ex)
+{
+    // Sikertelen indulási ellenőrzés (SPEC 9.4/5): környezet, CA-könyvtár, sémaverzió, adatbázis.
+    WorkerHost.IndulasiHiba(host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(WorkerHost.SzolgaltatasNev), ex);
+    return WorkerHost.IndulasiHibaKilepesiKod;
 }

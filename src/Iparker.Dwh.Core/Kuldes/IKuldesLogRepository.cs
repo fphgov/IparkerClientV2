@@ -19,6 +19,12 @@ public interface IKuldesLogRepository
     Task<KuldesLog?> UtolsoSikeresAsync(int adatkorId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// A helyi folyamatban lévő (1 csomagelőkészítés, 2 küldés indítása) küldések, mindkét adatkörből, azonosító szerint
+    /// növekvő sorrendben; a megszakadt küldések felismerésének bemenete (BR-55).
+    /// </summary>
+    Task<IReadOnlyList<KuldesLog>> HelyiFolyamatbanAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Az azonos adatkörű és azonos <c>tol</c>–<c>ig</c> időszakú korábbi küldések <c>KuldesSorszama</c> értékei,
     /// <b>állapottól függetlenül</b> (BR-14, SPEC 0.7); a <see cref="Formazas.CsomagVerzio.Kovetkezo"/> bemenete.
     /// </summary>

@@ -2,6 +2,8 @@ using Iparker.Dwh.Core.Allapot;
 using Iparker.Dwh.Core.Csomag;
 using Iparker.Dwh.Core.Deperszonalizalas;
 using Iparker.Dwh.Core.Ertesites;
+using Iparker.Dwh.Core.Feladat;
+using Iparker.Dwh.Core.Indulas;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
 using Iparker.Dwh.Core.Zarolas;
@@ -36,6 +38,10 @@ public sealed class HostTests
     [InlineData(typeof(IDbKapcsolatGyar))]
     [InlineData(typeof(ILevalogato))]
     [InlineData(typeof(IKuldesLogRepository))]
+    [InlineData(typeof(IKuldesFeladatRepository))]
+    [InlineData(typeof(MegszakadtFelismeres))]
+    [InlineData(typeof(CaKonyvtar))]
+    [InlineData(typeof(GatewayTanusitvanyEllenorzo))]
     [InlineData(typeof(IHibaNaplo))]
     [InlineData(typeof(IKuldesiZar))]
     [InlineData(typeof(SemaMigralo))]
@@ -78,7 +84,7 @@ public sealed class HostTests
     [Fact]
     public void BR65b_a_TLS_ellenorzo_a_CA_konyvtarat_az_elso_feloldaskor_tolti_be()
     {
-        // Nem létező könyvtár: a host felépül (a betöltés lusta, induláskor a T-3.3 ellenőrzi), a feloldás okot nevez meg.
+        // Nem létező könyvtár: a host felépül (a betöltés lusta, induláskor az indulási ellenőrzés oldja fel), a feloldás okot nevez meg.
         using var host = TesztHost.Epit(new Dictionary<string, string?> { ["Dwh:Tls:CaKonyvtar"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")) });
 
         var hiba = Assert.Throws<InvalidOperationException>(() => host.Services.GetRequiredService<GatewayTanusitvanyEllenorzo>());

@@ -2,6 +2,8 @@ using Iparker.Dwh.Core.Allapot;
 using Iparker.Dwh.Core.Csomag;
 using Iparker.Dwh.Core.Deperszonalizalas;
 using Iparker.Dwh.Core.Ertesites;
+using Iparker.Dwh.Core.Feladat;
+using Iparker.Dwh.Core.Indulas;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
 using Iparker.Dwh.Core.Zarolas;
@@ -9,12 +11,14 @@ using Iparker.Dwh.Infrastructure.Adatbazis;
 using Iparker.Dwh.Infrastructure.Csomag;
 using Iparker.Dwh.Infrastructure.Deperszonalizalas;
 using Iparker.Dwh.Infrastructure.Ertesites;
+using Iparker.Dwh.Infrastructure.Feladat;
 using Iparker.Dwh.Infrastructure.Kuldes;
 using Iparker.Dwh.Infrastructure.Levalogatas;
 using Iparker.Dwh.Infrastructure.Migracio;
 using Iparker.Dwh.Infrastructure.Tls;
 using Iparker.Dwh.Infrastructure.Zarolas;
 using Iparker.Dwh.Worker.Beallitasok;
+using Iparker.Dwh.Worker.Indulas;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker;
@@ -33,6 +37,7 @@ public static class IparkerDwhServiceCollectionExtensions
 
         Beallitas<AdatbazisOptions, AdatbazisOptionsValidator>(services, configuration, AdatbazisOptions.Szekcio);
         Beallitas<DwhOptions, DwhOptionsValidator>(services, configuration, DwhOptions.Szekcio, DwhOptions.Kiegeszito);
+        services.AddSingleton<IValidateOptions<DwhOptions>, DwhKornyezetEllenorzes>();
         Beallitas<DepersonOptions, DepersonOptionsValidator>(services, configuration, DepersonOptions.Szekcio, DepersonOptions.Kiegeszito);
         Beallitas<UtemezesOptions, UtemezesOptionsValidator>(services, configuration, UtemezesOptions.Szekcio, UtemezesOptions.Kiegeszito);
         Beallitas<FeladatOptions, FeladatOptionsValidator>(services, configuration, FeladatOptions.Szekcio);
@@ -48,6 +53,7 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<IDbKapcsolatGyar>(sp => new SqlDbKapcsolatGyar(Ertek<AdatbazisOptions>(sp).Iparker));
         services.AddSingleton<ILevalogato, SqlLevalogato>();
         services.AddSingleton<IKuldesLogRepository, SqlKuldesLogRepository>();
+        services.AddSingleton<IKuldesFeladatRepository, SqlKuldesFeladatRepository>();
         services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
         services.AddSingleton<IKuldesiZar, SqlKuldesiZar>();
         services.AddSingleton(sp => new SemaMigralo(Ertek<AdatbazisOptions>(sp).Iparker, sp.GetRequiredService<ILogger<SemaMigralo>>()));
@@ -63,10 +69,17 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton(sp => Ertek<ErtesitesOptions>(sp).Beallitasok());
         services.AddSingleton<IErtesito, SmtpErtesito>();
 
-        // A gateway TLS-ellenőrzése (BR-65): a CA-könyvtár az első feloldáskor töltődik be (induláskor: T-3.3).
-        services.AddSingleton(sp => new GatewayTanusitvanyEllenorzo(
-            CaKonyvtar.Betolt(Ertek<DwhOptions>(sp).Tls.CaKonyvtar),
-            sp.GetRequiredService<TimeProvider>()));
+        // A gateway TLS-ellenőrzése (BR-65): a CA-könyvtár az első feloldáskor töltődik be, ez az indulási ellenőrzés.
+        services.AddSingleton(sp => CaKonyvtar.Betolt(Ertek<DwhOptions>(sp).Tls.CaKonyvtar));
+        services.AddSingleton<GatewayTanusitvanyEllenorzo>();
+
+        // Indulási ellenőrzések (SPEC 9.4/5): az első hosted service; a lépések a regisztráció sorrendjében futnak.
+        services.AddSingleton<MegszakadtFelismeres>();
+        services.AddSingleton<IIndulasiLepes, CaKonyvtarLepes>();
+        services.AddSingleton<IIndulasiLepes, TokenLepes>();
+        services.AddSingleton<IIndulasiLepes, SemaVerzioLepes>();
+        services.AddSingleton<IIndulasiLepes, MegszakadtKuldesLepes>();
+        services.AddHostedService<IndulasiEllenorzes>();
 
         return services;
     }
