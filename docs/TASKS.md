@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 10:15
+- **Frissítve:** 2026-12-31 10:40
 - **Utolsó lezárt feladat:** T-2.2 (#38369, PR #21, merge 2026-12-31 09:38). Archiválva a `tasks-done.md`-ben; nyitott pont: a `KuldesLogEsemeny` migrációja a T-3.1-ben.
-- **Folyamatban lévő feladat:** **T-2.3** (Deperson kliens; SPEC 7.2, BR-50 – BR-53d). #38370, ág `task/38370-T-2.3-deperson-kliens`. Fázis: **kód és tesztek kész, build/test (3891)/format zöld, jegyzetek frissítve; commitra vár**. Jóváhagyott döntések (felhasználó, 2026-12-31): WireMock.Net 2.39.0 a tesztprojektbe; a válasz eleji/záró `\r`/`\n` levágódik (régi `Trim`), belső `\r` → hiba; hibánál csak a kinyert `ErrorCode` kerül a kivételbe, a törzs nem. SPEC 0.15 (felhasználó, 2026-12-31): a Deperson fejlesztői gépről nem érhető el (7.2, CLAUDE.md tiltás), NY-26 a válaszmintákra. Eltérés a tervtől: a kliens nem naplóz (nincs `Microsoft.Extensions.Logging.Abstractions` az Infrastructure-ben); a kivétel hordozza az adatokat, a naplózás a hívónál (T-3.x).
-- **Nem commitolt változások az ágon:** a T-2.2 archiválása és a T-2.3 teljes munkája (Core `Deperszonalizalas/`, Infrastructure `Deperszonalizalas/`, tesztek, `Directory.Packages.props`, `packages.lock.json`, jegyzetek); a T-2.3 commitjába kerülnek.
+- **Folyamatban lévő feladat:** **T-2.3** (Deperson kliens; SPEC 7.2, BR-50 – BR-53d). #38370, ág `task/38370-T-2.3-deperson-kliens`. Fázis: **commit `51ab703`, PR #22 nyitva (2026-12-31); review/merge-re vár**. Jóváhagyott döntések (felhasználó, 2026-12-31): WireMock.Net 2.39.0 a tesztprojektbe; a válasz eleji/záró `\r`/`\n` levágódik (régi `Trim`), belső `\r` → hiba; hibánál csak a kinyert `ErrorCode` kerül a kivételbe, a törzs nem. SPEC 0.15 (felhasználó, 2026-12-31): a Deperson fejlesztői gépről nem érhető el (7.2, CLAUDE.md tiltás), NY-26 a válaszmintákra. Eltérés a tervtől: a kliens nem naplóz (nincs `Microsoft.Extensions.Logging.Abstractions` az Infrastructure-ben); a kivétel hordozza az adatokat, a naplózás a hívónál (T-3.x).
+- **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a T-2.3 commitja, push és PR (a felhasználó kérésére), majd merge után archiválás.
-- **A felhasználótól várt:** a T-2.3 átnézése, commit/PR kérése; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** PR #22 CI és merge, utána a T-2.3 archiválása (`tasks-done.md`, Munkanapló befejezés = merge ideje) a következő feladat ágán.
+- **A felhasználótól várt:** a PR #22 átnézése és merge-e; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
