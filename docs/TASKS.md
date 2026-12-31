@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-25 09:44
-- **Utolsó lezárt feladat:** T-1.15 (#38367, PR #19, merge 2026-12-24 18:18). Archiválva a `tasks-done.md`-ben. Az M1-ből csak a T-1.11 maradt (⛔ NY-02, NY-03, NY-22), ezért az M1 még nem zárt.
-- **Folyamatban lévő feladat:** **T-2.1** (SQL leválogatás a leírókból, BR-10a – BR-10c; az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre), #38368, ág `task/38368-T-2.1-levalogatas`. Fázis: **kész a megvalósítás, a build, a teszt (3811, a 12 integrációs is) és a format zöld; PR #20 nyitva, review-ra és merge-re vár**. A `Microsoft.Bcl.Cryptography` 10.0.16-ra rögzítve (GHSA-jhxf-6qff-p2jg; ugyanez a .NET runtime ≤ 10.0.15-öt is érinti, a telepítésnél ≥ 10.0.16 kell). A BR-10b `EXISTS`-félmondata bevezetve (SPEC 0.13, felhasználói jóváhagyás 2026-12-25). A terv lényege: Core `ILevalogato` + `DeltaHatarok`; Infrastructure `LevalogatoSql` (leíróból, `[..]` azonosítók, előtag nélkül, `EXISTS` a kapcsolt feltételre, `ORDER BY` nélkül), `SqlLevalogato` (Dapper, `datetime2` paraméter), `IDbKapcsolatGyar`; új `Iparker.Dwh.Infrastructure.Tests` (unit az SQL-re, Testcontainers a határesetekre, a séma a leírókból generálva). Jóváhagyott csomagok: `Microsoft.Data.SqlClient`, `Dapper`, `Testcontainers.MsSql`. Döntés (felhasználó): az `EXISTS` marad (BR-10b-vel egyenértékű).
-- **Nem commitolt változások az ágon:** nincs (a T-1.15 archiválása és a T-2.1 egy commitban).
+- **Frissítve:** 2026-12-31 09:33
+- **Utolsó lezárt feladat:** T-2.1 (#38368, PR #20, merge 2026-12-25 10:45). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-3.2-ben (DI-bekötés) és a T-7.2-ben (runtime ≥ 10.0.16). Az M1-ből csak a T-1.11 maradt (⛔ NY-02, NY-03, NY-22).
+- **Folyamatban lévő feladat:** **T-2.2** (`KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; BR-14, R-08, R-17). #38369, ág `task/38369-T-2.2-kuldeslog-repo` (létrehozva). Fázis: **commit `4f8c128`, PR #21 nyitva (2026-12-31); review/merge-re vár**. A terv: Core `Kuldes/` (`KuldesLog` nullable record, `IKuldesLogRepository`: `LekerAsync`, `UtolsoSikeresAsync` (50/6, max Id), `KorabbiSorszamokAsync` (BR-14, állapotszűrés nélkül), `LetrehozAsync` (állapot 1 + esemény egy tranzakcióban), `AllapototValtAsync` (UPDATE `WHERE FolyamatStatuszId=@regi` + esemény, BR-53 újraellenőrzés); `IHibaNaplo` (R-17: 0 → kivétel)); Infrastructure Dapper-megvalósítás; integrációs tesztek, a `KuldesLogEsemeny` tesztbeli DDL-lel (a T-3.1 vált migrációra). Döntések (felhasználó): SPEC 0.14 bevezetve (DB-időbélyeg Budapest helyi idő; `Checksum` `'null'` szöveg → `null` olvasáskor). Az éles séma (`KuldesLog`, `ERRORS`) a SPEC 8.1-ben; élesben 416 `ERRORS` sor `KuldesLogId = 0` (régi adat, nem javítjuk).
+- **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a T-2.1 commitja és PR-ja; a merge után archiválás, majd a T-2.2.
-- **A felhasználótól várt:** a T-2.1 PR-jának review-ja és merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** PR #21 CI és merge, utána a T-2.2 archiválása (`tasks-done.md`, Munkanapló befejezés = merge ideje).
+- **A felhasználótól várt:** a PR #21 átnézése és merge-e; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -57,7 +57,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-1.13 | #37426 | `task/37426-T-1.13-elozetes-ellenorzes` | 2026-12-24 14:20 | 2026-12-24 14:49 | 29p |
 | T-1.14 | #38366 | `task/38366-T-1.14-feladat-validacio` | 2026-12-24 16:53 | 2026-12-24 17:41 | 48p |
 | T-1.15 | #38367 | `task/38367-T-1.15-hibaosztalyozas` | 2026-12-24 17:48 | 2026-12-24 18:18 | 30p |
-| T-2.1 | #38368 | `task/38368-T-2.1-levalogatas` | 2026-12-25 09:36 | | |
+| T-2.1 | #38368 | `task/38368-T-2.1-levalogatas` | 2026-12-25 09:36 | 2026-12-25 10:45 | 1ó 9p |
+| T-2.2 | #38369 | `task/38369-T-2.2-kuldeslog-repo` | 2026-12-25 16:06 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -108,8 +109,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.1 | [~] SQL leválogatás a leírókból (félig nyitott intervallum, `uzem` JOIN + DISTINCT); az `Iparker.Dwh.Infrastructure.Tests` projekt itt jön létre. A sor a DB-oszlopnév → érték szótár, a `RendezesiOszlopok`-kal együtt; `ORDER BY` nem kell, a Core rendez (T-1.5) | BR-10a – BR-10c | Testcontainers: határesetek `23:59:59.997` és `00:00:00` |
-| T-2.2 | [ ] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell; az azonos időszakú korábbi `KuldesSorszama`-k leválogatása állapotszűrés nélkül (BR-14, → `CsomagVerzio`) | 8.1, 8.2, R-08, R-17, BR-14 | integrációs tesztek; `KuldesLogId` soha 0 |
+| T-2.2 | [~] `KuldesLog`, `KuldesLogEsemeny`, `ERRORS` repó; nullable modell; az azonos időszakú korábbi `KuldesSorszama`-k leválogatása állapotszűrés nélkül (BR-14, → `CsomagVerzio`) | 8.1, 8.2, R-08, R-17, BR-14 | integrációs tesztek; `KuldesLogId` soha 0 |
 | T-2.3 | [ ] Deperson kliens (HTTP-státusz, `ErrorCode`, fejléc- és sorszám-ellenőrzés, időkorlát) | 7.2, BR-50 – BR-53d | WireMock: siker, 500, `ErrorCode`, lassú válasz |
 | T-2.4 | [ ] tar.gz író (`System.Formats.Tar`) | BR-09a | könyvtár nélküli, `0440`; GNU `tar` kibontja |
 | T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
@@ -126,8 +126,8 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.1 | [ ] DbUp migrációk: 8.2 táblák; `FolyamatStatusz` kiegészítése (katalógus kódjai, 901/902/903/999); `DwhHibakod` feltöltése a v4.1 katalógusból | 8, BR-50a2, BR-50c | üres és éles másolat DB-n is lefut; idempotens |
-| T-3.2 | [ ] Host, konfiguráció (`Options` + `ValidateOnStart`), Windows Service és konténer mód | 9.3, 10, NFR-42 | mindkét módban elindul |
+| T-3.1 | [ ] DbUp migrációk: 8.2 táblák; `FolyamatStatusz` kiegészítése (katalógus kódjai, 901/902/903/999); `DwhHibakod` feltöltése a v4.1 katalógusból; az `Infrastructure.Tests` fixture a `KuldesTesztSema` `KuldesLogEsemeny` DDL-je helyett a migrációs scripteket futtassa (T-2.2) | 8, BR-50a2, BR-50c | üres és éles másolat DB-n is lefut; idempotens |
+| T-3.2 | [ ] Host, konfiguráció (`Options` + `ValidateOnStart`), Windows Service és konténer mód; a `ConnectionStrings:Iparker` → `SqlDbKapcsolatGyar`, `SqlLevalogato` DI-bekötése (T-2.1) | 9.3, 10, NFR-42 | mindkét módban elindul |
 | T-3.3 | [ ] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió, token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
 | T-3.4 | [ ] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
@@ -191,7 +191,7 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-7.1 | [ ] Worker Dockerfile (nem-root, `runtime:10.0`, `TZ`), compose (frontend/backend hálózat, CA-kötet, `env_file`) ⛔ NY-10 (host: LINVDOCK1T/LINVDOCK1 vagy új szerver, döntés folyamatban) | 13.1 | éles hoston elindul |
-| T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`) ⛔ NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
+| T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`); a .NET runtime ≥ 10.0.16 (GHSA-jhxf-6qff-p2jg, T-2.1) ⛔ NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
 | T-7.3 | [ ] Image build és push (pinelt címkék) | 13.1 ⛔ NY-10 | – |
 | T-7.3a | [ ] **CD a teszt környezetbe:** PR-re a CI (T-0.5) fut; a `master`-be merge után automatikus telepítés a teszt hostra (Windows Service vagy Docker, NY-09), utána füstteszt (`/health`, kapcsolatteszt); élesre telepítés kézi jóváhagyással (GitHub Environment). Self-hosted runner a teszt, illetve az éles hoston (a gateway IP-szűrése és a belső hálózat miatt). Titkok GitHub Environment secretből vagy a hoston lévő `env_file`-ból, soha nem a repóból | 13 → T-0.5, T-7.1/T-7.2 ⛔ NY-09, NY-10 | egy PR merge-e után a teszt hoston az új verzió fut, és a füstteszt zöld |
 | T-7.4 | [ ] A `docs/jegyzetek/` alapján: `docs/rendszerterv.md` (benne: Integrációs szerződés) | 0, 5–12, 20 | áttekintve |

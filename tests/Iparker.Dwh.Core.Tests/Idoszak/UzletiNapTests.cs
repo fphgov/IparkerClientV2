@@ -77,9 +77,25 @@ public sealed class UzletiNapTests
             UzletiNap.Tegnap(Ido("2026-03-29T01:00:00+02:00"), Budapest));
     }
 
+    [Theory]
+    [InlineData("2026-01-14T23:30:00Z", "2026-01-15 00:30:00")]
+    [InlineData("2026-07-14T22:30:00Z", "2026-07-15 00:30:00")]
+    [InlineData("2026-03-29T01:00:00Z", "2026-03-29 03:00:00")]
+    [InlineData("2026-10-25T00:30:00Z", "2026-10-25 02:30:00")]
+    [InlineData("2026-10-25T01:30:00Z", "2026-10-25 02:30:00")]
+    [InlineData("2026-12-25T17:00:00+02:00", "2026-12-25 16:00:00")]
+    public void SPEC8_a_DB_idobelyeg_budapesti_helyi_ido_idozona_jeloles_nelkul(string idopont, string vartHelyi)
+    {
+        var helyi = UzletiNap.HelyiIdopont(DateTimeOffset.Parse(idopont, CultureInfo.InvariantCulture, DateTimeStyles.None), Budapest);
+
+        Assert.Equal(DateTime.ParseExact(vartHelyi, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), helyi);
+        Assert.Equal(DateTimeKind.Unspecified, helyi.Kind);
+    }
+
     [Fact]
     public void Hianyzo_parameter_kivetelt_dob()
     {
+        Assert.Throws<ArgumentNullException>(() => UzletiNap.HelyiIdopont(DateTimeOffset.UnixEpoch, null!));
         Assert.Throws<ArgumentNullException>(() => UzletiNap.Tegnap(null!, Budapest));
         Assert.Throws<ArgumentNullException>(() => UzletiNap.Tegnap(Ido("2026-12-24T09:00:00Z"), null!));
     }
