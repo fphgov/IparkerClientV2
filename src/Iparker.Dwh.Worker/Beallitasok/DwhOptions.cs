@@ -1,11 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using Iparker.Dwh.Core.Indulas;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker.Beallitasok;
 
 /// <summary>
 /// A DWH-gateway beállításai (SPEC 10: <c>Dwh:*</c>). Az endpoint és a token csak környezetenkénti konfigurációból vagy
-/// titokból jöhet (R-04, NFR-10); az endpoint és a környezet egyezését induláskor a T-3.3 ellenőrzi (NFR-05).
+/// titokból jöhet (R-04, NFR-10); az endpoint és a környezet egyezését a <see cref="DwhKornyezetEllenorzes"/> ellenőrzi (NFR-05).
 /// </summary>
 public sealed class DwhOptions
 {
@@ -66,6 +67,19 @@ public sealed class DwhOptions
         if (!Uri.TryCreate(o.Endpoint, UriKind.Absolute, out var cim) || cim.Scheme != Uri.UriSchemeHttps)
         {
             hibak.Add("Dwh:Endpoint: abszolút https cím kell.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(o.Token))
+        {
+            try
+            {
+                DwhToken.Lejarat(o.Token);
+            }
+            catch (FormatException)
+            {
+                // A token titok: az üzenet csak a kulcsot nevezi meg (NFR-10).
+                hibak.Add("Dwh:Token: JWT kell, a payloadban exp mezővel (SPEC 7.1).");
+            }
         }
 
         if (!Guid.TryParse(o.TenantId, out _))

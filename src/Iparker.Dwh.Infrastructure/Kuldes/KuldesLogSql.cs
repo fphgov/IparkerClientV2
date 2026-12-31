@@ -18,6 +18,11 @@ internal static class KuldesLogSql
         "SELECT TOP (1) " + Oszlopok + " FROM KuldesLog "
         + "WHERE AdatkorId = @AdatkorId AND FolyamatStatuszId IN (@Sikeres, @Figyelmeztetes) ORDER BY Id DESC";
 
+    // BR-55: a helyi folyamatban lévő állapotok (1, 2), mindkét adatkörből.
+    public const string HelyiFolyamatban =
+        "SELECT " + Oszlopok + " FROM KuldesLog "
+        + "WHERE FolyamatStatuszId IN (@Csomagelokeszites, @KuldesInditasa) ORDER BY Id";
+
     // BR-14: állapotszűrés nélkül.
     public const string KorabbiSorszamok =
         "SELECT KuldesSorszama FROM KuldesLog WHERE AdatkorId = @AdatkorId AND IdoszakEleje = @Tol AND IdoszakVege = @Ig";

@@ -62,6 +62,22 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
         return await EgySorAsync(KuldesLogSql.UtolsoSikeres, parameterek, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<KuldesLog>> HelyiFolyamatbanAsync(CancellationToken cancellationToken)
+    {
+        var parameterek = new DynamicParameters();
+        parameterek.Add("Csomagelokeszites", FolyamatStatusz.Csomagelokeszites, DbType.Int32);
+        parameterek.Add("KuldesInditasa", FolyamatStatusz.KuldesInditasa, DbType.Int32);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var sorok = await kapcsolat.QueryAsync<Sor>(
+                new CommandDefinition(KuldesLogSql.HelyiFolyamatban, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
+            return [.. sorok.Select(Modell)];
+        }
+    }
+
     public async Task<IReadOnlyList<int>> KorabbiSorszamokAsync(
         int adatkorId,
         KuldesiIdoszak idoszak,

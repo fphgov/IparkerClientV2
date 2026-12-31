@@ -14,9 +14,10 @@ namespace Iparker.Dwh.Worker.Tests;
 public sealed class KonfiguracioTests
 {
     // Szintetikus, nem titok: azt ellenőrzik, hogy a token és a jelszó értéke nem kerül a hibaüzenetbe (NFR-10).
-    private const string SzintetikusTitok = "szintetikus-token-ertek";
     private const string SzintetikusJelszo = "nemvalodijelszo";
     private const string SzintetikusKapcsolat = "Server=sql.pelda.test;Password=" + SzintetikusJelszo;
+
+    private static readonly string _szintetikusTitok = TesztJwt.Lejarattal(TesztHost.TokenLejarat);
 
     public static TheoryData<string, string?, string> HibasBeallitasok => new()
     {
@@ -26,6 +27,9 @@ public sealed class KonfiguracioTests
         { "Dwh:Endpoint", "http://gw.pelda.test/DWHFileService", "Dwh:Endpoint" },
         { "Dwh:Endpoint", "nem-cim", "Dwh:Endpoint" },
         { "Dwh:Token", null, nameof(DwhOptions.Token) },
+        { "Dwh:Token", "nem-jwt", "Dwh:Token" },
+        { "Dwh:Endpoint", "https://gw.kkszb.gov.hu/interop/DWH/v1", "NFR-05" },
+        { "Dwh:Endpoint", "https://localhost:9443/DWHFileService", "NFR-05" },
         { "Dwh:TenantId", "nem-guid", "Dwh:TenantId" },
         { "Dwh:Pir", "73a638", nameof(DwhOptions.Pir) },
         { "Dwh:Feltoltes:MaxProbalkozas", "0", nameof(DwhFeltoltesOptions.MaxProbalkozas) },
@@ -54,7 +58,7 @@ public sealed class KonfiguracioTests
         using var host = TesztHost.Epit(new Dictionary<string, string?>
         {
             [kulcs] = ertek,
-            ["Dwh:Token"] = kulcs == "Dwh:Token" ? ertek : SzintetikusTitok,
+            ["Dwh:Token"] = kulcs == "Dwh:Token" ? ertek : _szintetikusTitok,
             ["ConnectionStrings:Iparker"] = kulcs == "ConnectionStrings:Iparker" ? ertek : SzintetikusKapcsolat,
         });
 
@@ -62,8 +66,61 @@ public sealed class KonfiguracioTests
 
         var uzenet = string.Join('\n', hiba.Failures);
         Assert.Contains(elvartKulcs, uzenet, StringComparison.Ordinal);
-        Assert.DoesNotContain(SzintetikusTitok, uzenet, StringComparison.Ordinal);
+        Assert.DoesNotContain(_szintetikusTitok, uzenet, StringComparison.Ordinal);
         Assert.DoesNotContain(SzintetikusJelszo, uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NFR05_ELES_kornyezet_az_integracios_sik_endpointjaval_nem_indul()
+    {
+        using var host = TesztHost.Epit(new Dictionary<string, string?> { ["Dwh:Kornyezet"] = "ELES" });
+
+        var hiba = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+
+        Assert.Contains("gw.kkszb.gov.hu", Assert.Single(hiba.Failures), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NFR05_ELES_kornyezet_az_eles_endpointtal_elindul()
+    {
+        using var host = TesztHost.Epit(new Dictionary<string, string?> { ["Dwh:Kornyezet"] = "ELES", ["Dwh:Endpoint"] = "https://gw.kkszb.gov.hu/interop/DWH/v1" });
+
+        await host.StartAsync(Ct);
+        await host.StopAsync(Ct);
+    }
+
+    [Fact]
+    public async Task NFR05_fejlesztoi_kornyezetben_a_TESZT_loopback_endpointtal_elindul()
+    {
+        using var host = TesztHost.Epit(new Dictionary<string, string?> { ["Dwh:Endpoint"] = "https://localhost:9443/DWHFileService" }, kornyezet: "Development");
+
+        await host.StartAsync(Ct);
+        await host.StopAsync(Ct);
+    }
+
+    [Fact]
+    public async Task NFR05_fejlesztoi_kornyezetben_sem_indul_az_ELES_loopback_endpointtal()
+    {
+        using var host = TesztHost.Epit(
+            new Dictionary<string, string?> { ["Dwh:Kornyezet"] = "ELES", ["Dwh:Endpoint"] = "https://localhost:9443/DWHFileService" },
+            kornyezet: "Development");
+
+        var hiba = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+
+        Assert.Contains("NFR-05", Assert.Single(hiba.Failures), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FR43_NFR10_rossz_formatumu_tokennel_nem_indul_es_a_token_nincs_az_uzenetben()
+    {
+        const string RosszToken = "szintetikus.nem-base64-!!.alairas";
+        using var host = TesztHost.Epit(new Dictionary<string, string?> { ["Dwh:Token"] = RosszToken });
+
+        var hiba = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+
+        var uzenet = Assert.Single(hiba.Failures);
+        Assert.Contains("Dwh:Token", uzenet, StringComparison.Ordinal);
+        Assert.DoesNotContain("nem-base64", uzenet, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Iparker.Dwh.Worker.Indulas;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker;
@@ -10,6 +11,9 @@ internal static partial class WorkerHost
 
     /// <summary>A kilépési kód hibás konfigurációnál (a szolgáltatáskezelő és a Docker sikertelen indulásnak látja).</summary>
     public const int KonfiguracioHibaKilepesiKod = 2;
+
+    /// <summary>A kilépési kód sikertelen indulási ellenőrzésnél (SPEC 9.4/5).</summary>
+    public const int IndulasiHibaKilepesiKod = 3;
 
     /// <summary>
     /// A kivételben lévő konfigurációs hibák: egy szekció hibájánál <see cref="OptionsValidationException"/>, többnél a
@@ -30,8 +34,18 @@ internal static partial class WorkerHost
     public static void KonfiguracioHiba(ILogger logger, OptionsValidationException ex) =>
         KonfiguracioHibaNaplo(logger, ex.OptionsType.Name, ex.Failures);
 
+    /// <summary>A sikertelen indulási ellenőrzés naplója; a kiváltó kivétel (pl. adatbázis-hiba) is bekerül.</summary>
+    public static void IndulasiHiba(ILogger logger, IndulasiHibaException ex) =>
+        IndulasiHibaNaplo(logger, ex.InnerException, ex.Ellenorzes, ex.Message);
+
     [LoggerMessage(
-        EventId = 1001,
+        EventId = IndulasEsemenyek.EllenorzesHiba,
+        Level = LogLevel.Critical,
+        Message = "A worker nem indul: sikertelen indulási ellenőrzés ({Ellenorzes}): {Ok}")]
+    private static partial void IndulasiHibaNaplo(ILogger logger, Exception? ex, string ellenorzes, string ok);
+
+    [LoggerMessage(
+        EventId = IndulasEsemenyek.KonfiguracioHiba,
         Level = LogLevel.Critical,
         Message = "A worker nem indul: hibás konfiguráció ({Beallitas}): {Hibak}. Javítsd a beállítást (SPEC 10), és indítsd újra.")]
     private static partial void KonfiguracioHibaNaplo(ILogger logger, string beallitas, IEnumerable<string> hibak);

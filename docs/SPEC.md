@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.17 (tervezet) |
+| **Verzió** | 0.18 (tervezet) |
 | **Dátum** | 2026-12-31 |
+| **Változás (0.18)** | NFR-05: pontos hostegyezés, fejlesztői loopback-kivétel a TESZT-nek (4) |
 | **Változás (0.17)** | Új tesztprojekt: `Iparker.Dwh.Worker.Tests` a host, a konfiguráció és a DI-bekötés tesztjeihez (9.2) |
 | **Változás (0.16)** | A migrációk (T-3.1): a migráló az Infrastructure-ben, a napló a `DwhMigracioNaplo` tábla, a kézi futtatás a worker CLI-jéből (8.3); a `KuldesFeladat` `Tipus`, `Forras` és `Allapot` oszlopa CHECK kényszert kap; a `DwhHibakod.JavasoltTeendo` NULL-ozható, új oszlop a katalógus H/F jelölése (`HibaVagyFigyelmeztetes`); a `WorkerAllapot.UtolsoKapcsolatteszt` NULL-ozható; a `FolyamatStatusz` új sorainak neve (8.1, 8.2) |
 | **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 |
@@ -149,7 +150,7 @@ A jogosultságok részletesen: [11.3](#113-jogosultsági-mátrix).
 
 **Szabály (D-05):** környezetenként teljesen külön telepítés (worker, web, Deperson, konfiguráció, titkok). Környezetet **futás közben átkapcsolni nem lehet**, sem kódból, sem felületről.
 
-**Védőkorlát (NFR-05):** a worker induláskor ellenőrzi, hogy a `Dwh:Kornyezet` értéke és az endpoint hosztja összeillik-e (`TESZT` ↔ `int-kkszb`, `ELES` ↔ `gw.kkszb`). Eltérés esetén nem indul el.
+**Védőkorlát (NFR-05):** a worker induláskor ellenőrzi, hogy a `Dwh:Kornyezet` értéke és az endpoint hosztja összeillik-e. A host pontos egyezését nézi: `TESZT` ↔ `gw.int-kkszb.gov.hu`, `ELES` ↔ `gw.kkszb.gov.hu`. Eltérés esetén nem indul el. Kivétel: fejlesztői környezetben (`Development`) a `TESZT` loopback címet is elfogad (a WireMock-os fake, 15.4); az `ELES` soha. Szerveren a `Development` környezet nem használható.
 
 A tesztküldések a teszt környezet integrációs síkjára mennek, a csomagnév **nem** kap `test_` előtagot: a DWH a `test_` előtagú csomagokat már 200-as hibával elutasítja. A régi `App.config` `test` kulcsát nem kell átvenni.
 

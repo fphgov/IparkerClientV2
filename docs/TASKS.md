@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 18:10
-- **Utolsó lezárt feladat:** T-3.1 (#38375, PR #27, merge 2026-12-31 16:19). Archiválva a `tasks-done.md`-ben (a T-3.2 commitjában).
-- **Folyamatban lévő feladat:** **T-3.2** (host, konfiguráció, Windows Service és konténer mód, DI; SPEC 9.3, 10, NFR-42). #38376, ág `task/38376-T-3.2-host` (a merge utáni masterből). Fázis: **commit `c25ba4d`, PR #28 nyitva; review/merge-re vár**. SPEC 0.17 (9.2) bevezetve. Eltérés a tervtől: a tartalomgyökér a program könyvtára (a próba mutatta, hogy máshonnan indítva az `appsettings.json` hiányzott); `StartAsync`+`WaitForShutdownAsync` a `RunAsync` helyett; az `AggregateException`-be csomagolt több konfigurációs hiba is kezelt. Konzol-, konténer- és Windows-szolgáltatás-próba kész (a szolgáltatást a felhasználó futtatta: RUNNING → STOPPED, exit 0; hibás konfigurációval 1067 + Eseménynapló 1001). Döntések (felhasználó, 2026-12-31): `Microsoft.Extensions.Hosting.WindowsServices` és `Microsoft.Extensions.Http` 10.0.16; új `tests/Iparker.Dwh.Worker.Tests` (SPEC 9.2-javaslat jóváhagyva). Terv: `AddWindowsService` (`IparkerDwh`), Options szekciónként `[OptionsValidator]` + `ValidateOnStart` (a Deperson/Ertesites az Infrastructure-recordok konstruktorával), `AddIparkerDwh` DI, `ValidateOnBuild`, `OptionsValidationException` → érthető üzenet, nem nulla kilépési kód; konténer-próba publish + `runtime:10.0` felcsatolva, Windows Service-próba 👤 `sc.exe` (a felhasználó futtatja). CA-betöltés és NFR-05 a T-3.3-ban, cron a T-3.4-ben.
+- **Frissítve:** 2026-12-31 (T-3.3 kód kész)
+- **Utolsó lezárt feladat:** T-3.2 (#38376, PR #28, merge 2026-12-31 17:52). Archiválva a `tasks-done.md`-ben (a T-3.3 első commitjában).
+- **Folyamatban lévő feladat:** **T-3.3** (indulási ellenőrzések; SPEC 9.4/5, NFR-05, BR-55). #38377, ág `task/38377-T-3.3-indulasi-ellenorzesek`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4117), format zöld; SPEC 0.18 (4, NFR-05) bevezetve; commit `d9cf9ae`, PR #29 nyitva, review/merge-re vár**. Elkészült: Core `Indulas/` (`KornyezetSzabaly`, `DwhToken`, `MegszakadtFelismeres`), `IKuldesFeladatRepository` + `SqlKuldesFeladatRepository`, `IKuldesLogRepository.HelyiFolyamatbanAsync`; Worker `Indulas/` (`IndulasiEllenorzes` + 4 lépés, `IndulasEsemenyek` 1001–1013, `IndulasiHibaException` → kilépési kód 3), `DwhKornyezetEllenorzes`, `Dwh:Token` JWT-ellenőrzés, `CaKonyvtar` singleton. Döntések (felhasználó, 2026-12-31): `Development` környezetben `TESZT` loopback végpontot is elfogad, `ELES` soha; lejárt token mellett a worker elindul, `Error` (1003); BR-55 értesítés most csak napló (1006/1009), az e-mail a T-3.15-ben. Eltérés a tervtől: a Worker.Tests hivatkozik a `Testcontainers.MsSql`-re (már meglévő CPM-csomag; a hiányzó sémascript tesztjéhez), lock fájl frissítve. Nyitott pont az átállásra: az első induláskor minden régi 1/2 rekord (pl. 4748) 901 lesz, a 2-esből lett blokkol (T-0.9 előtte); a régi klienssel párhuzamos indulásnál (BR-71) a futó régi küldést is 901-re tenné.
 - **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #28 CI és merge; utána a T-3.2 archiválása a következő feladat ágán (javaslat: T-3.3 indulási ellenőrzések).
-- **A felhasználótól várt:** a PR #28 átnézése és merge-e; a következő feladat (javaslat: T-3.3) OpenProject-azonosítója; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** PR CI és merge; utána a T-3.3 archiválása a következő feladat ágán (javaslat: T-3.4 ütemező).
+- **A felhasználótól várt:** a PR #29 átnézése és merge-e; a következő feladat (javaslat: T-3.4) OpenProject-azonosítója; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -65,7 +65,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-2.10 | #38373 | `task/38373-T-2.10-applock` | 2026-12-31 12:56 | 2026-12-31 13:32 | 36p |
 | T-2.11 | #38374 | `task/38374-T-2.11-smtp` | 2026-12-31 14:05 | 2026-12-31 15:10 | 1ó 5p |
 | T-3.1 | #38375 | `task/38375-T-3.1-migraciok` | 2026-12-31 15:45 | 2026-12-31 16:19 | 34p |
-| T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | | |
+| T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | 2026-12-31 17:52 | 59p |
+| T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -127,8 +128,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.2 | [~] Host, konfiguráció (`Options` + `ValidateOnStart`), Windows Service és konténer mód; a `ConnectionStrings:Iparker` → `SqlDbKapcsolatGyar`, `SqlLevalogato` DI-bekötése (T-2.1) | 9.3, 10, NFR-42 | mindkét módban elindul |
-| T-3.3 | [ ] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió (`SemaMigralo.HianyzoScriptekAsync`, T-3.1), token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
+| T-3.3 | [~] Indulási ellenőrzések: környezet-végpont egyezés, sémaverzió (`SemaMigralo.HianyzoScriptekAsync`, T-3.1), token lejárat, megszakadt küldések | 9.4/5, NFR-05, BR-55 | eltérő környezetnél nem indul |
 | T-3.4 | [ ] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
 | T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
 | T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; a hibás előellenőrzés állapotkódja nyitott, T-1.13 → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
