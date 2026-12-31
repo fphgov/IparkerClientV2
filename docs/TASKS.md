@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 13:15
-- **Utolsó lezárt feladat:** T-2.7 (#38372, PR #24, merge 2026-12-31 12:26). Archiválva a `tasks-done.md`-ben (a T-2.10 commitjában).
-- **Folyamatban lévő feladat:** **T-2.10** (applock, BR-70, FR-20). #38373, ág `task/38373-T-2.10-applock` (a merge utáni masterből). Fázis: **commit `fb5e306`, PR #25 nyitva; review/merge-re vár**. Elkészült: Core `Zarolas/` (`IKuldesiZar.MegszerezAsync(varakozas)` → `IKuldesiZarolas?`, `KuldesiZar.Eroforras`), Infrastructure `SqlKuldesiZar` (saját kapcsolat, Session-owner, Exclusive; -1 → null, -2/-3/-999 → átmeneti kivétel; eldobáskor `sp_releaseapplock`), integrációs tesztek (párhuzamos, elengedés, várakozás, KILL, másik kapcsolatról látszik); DI, feldolgozó és naplózás a T-3.x-ben. Kis eltérés a tervtől: a kivétel nem `HibaJelleg`-et kap, hanem `Atmeneti` (csak a -3 holtpont), mert a `HibaJelleg` a külső hívásoké.
+- **Frissítve:** 2026-12-31 14:45
+- **Utolsó lezárt feladat:** T-2.10 (#38373, PR #25, merge 2026-12-31 13:32). Archiválva a `tasks-done.md`-ben (a T-2.11 commitjában).
+- **Folyamatban lévő feladat:** **T-2.11** (hibatűrő SMTP értesítő; SPEC 7.4, NFR-23, R-20). #38374, ág `task/38374-T-2.11-smtp` (a merge utáni masterből). Fázis: **commit `58d8d54`, PR #26 nyitva; review/merge-re vár**. Döntések (felhasználó, 2026-12-31): `System.Net.Mail` (MailKit csak, ha az NY-12 hitelesítést/TLS-t kér); `Microsoft.Extensions.Logging.Abstractions` felvéve; 15 mp állandó időkorlát (`CancelAfter`, mert a `SendMailAsync` a `Timeout`-ot nem veszi figyelembe); `catch (Exception)` az `SmtpErtesito`-ban (NFR-23), a hívó megszakítása kivétel. Terv: Core `Ertesites/` (`IErtesito` → `ErtesitesEredmeny`), Infrastructure `ErtesitesBeallitasok`, `SmtpErtesito`; tesztek kamu SMTP-szerverrel.
 - **Nem commitolt változások az ágon:** nincs.
 - **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #25 CI és merge, utána a T-2.10 archiválása a következő feladat ágán (indítható: T-2.11 SMTP; a T-2.5 a T-0.6-ra vár).
-- **A felhasználótól várt:** a PR #25 átnézése és merge-e; a következő feladat (T-2.11) OpenProject-azonosítója; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
+- **Következő lépés:** PR #26 CI és merge; utána a T-2.11 archiválása a következő feladat ágán. Az M2-ben a T-2.5, T-2.8 (⛔ T-0.6/NY-19) és T-2.9 (⛔ NY-14) blokkolt; a következő feladat választása kell (pl. M3-indítás).
+- **A felhasználótól várt:** a PR #26 átnézése és merge-e; a következő feladat kiválasztása és OpenProject-azonosítója; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405); a `FakeTimeProvider` felvétele a T-3.x-nél kérdés.
 
 ## Munkanapló
 
@@ -62,7 +62,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-2.3 | #38370 | `task/38370-T-2.3-deperson-kliens` | 2026-12-31 09:46 | 2026-12-31 10:06 | 20p |
 | T-2.4 | #38371 | `task/38371-T-2.4-targz-iro` | 2026-12-31 10:38 | 2026-12-31 11:11 | 33p |
 | T-2.7 | #38372 | `task/38372-T-2.7-tls` | 2026-12-31 11:59 | 2026-12-31 12:26 | 27p |
-| T-2.10 | #38373 | `task/38373-T-2.10-applock` | 2026-12-31 12:56 | | |
+| T-2.10 | #38373 | `task/38373-T-2.10-applock` | 2026-12-31 12:56 | 2026-12-31 13:32 | 36p |
+| T-2.11 | #38374 | `task/38374-T-2.11-smtp` | 2026-12-31 14:05 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -117,8 +118,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
 | T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |
-| T-2.10 | [~] Applock (`sp_getapplock`) | BR-70 | két párhuzamos futásból egy kapja meg |
-| T-2.11 | [ ] SMTP értesítő, hibatűrő (hiba csak naplózódik) | 7.4, NFR-23 | elérhetetlen SMTP mellett a küldés lefut |
+| T-2.11 | [~] SMTP értesítő, hibatűrő (hiba csak naplózódik) | 7.4, NFR-23 | elérhetetlen SMTP mellett a küldés lefut |
 
 ---
 
