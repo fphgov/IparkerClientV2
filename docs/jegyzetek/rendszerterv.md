@@ -47,6 +47,11 @@ A végleges `docs/rendszerterv.md` alapja. Szabályok: [`README.md`](README.md).
   - Hibánál `DepersonHibaException` (ok, állomány, HTTP-státusz, `ErrorCode`), **tartalom nélkül** (BR-52d): a hibaválasz törzséből csak a rövid `ErrorCode` azonosító (`[A-Za-z0-9_.-]{1,50}`) kerül át. A `Jelleg` a BR-60 osztályozáshoz: időtúllépés, hálózati hiba és 5xx/408/429 átmeneti, a többi nem.
   - Időkorlát: saját `CancelAfter` (`Deperson:IdokorlatMp`, alap 120 mp); a hívó megszakítása `OperationCanceledException` marad. A `HttpClient.Timeout` nem lehet kisebb az időkorlátnál (az alap 100 mp kevesebb), különben a konstruktor `ArgumentException`-t dob: a DI-ben (T-3.x) `Timeout.InfiniteTimeSpan`.
   - Egy hívás, újrapróbálás nélkül; a BR-60 szerinti újrapróbálás, a BR-50 (csak deperszonalizálandó és nem üres állomány) és a naplózás a hívó dolga (T-3.x). Nem deperszonalizálandó állományra `ArgumentException`, hívás nélkül.
+- **tar.gz író** (T-2.4, BR-09a): a szerződés `Core/Csomag/` (`ITarGzIro`, `CsomagAllomany`, `CsomagAllomanyEllenorzes`), a megvalósítás `Infrastructure/Csomag/TarGzIro` (`System.Formats.Tar` + `GZipStream`, memóriában, külső függőség nélkül).
+  - Bemenet-ellenőrzés: legalább egy `.dat` és pontosan egy `.log`; egyedi nevek; a kiterjesztés előtti rész csak kisbetű, számjegy és `_` (BR-06a), így könyvtár vagy útvonal nem lehet benne.
+  - Archívum: **GNU** tar-fejléc (döntés 2026-12-31: a régi kliens SharpZipLib-je is GNU magicet ír; a PAX alapformátum `PaxHeaders` bejegyzéseit egy egyszerű kibontó külön fájlnak láthatná); csak `RegularFile` bejegyzés, könyvtár nincs; `Mode = 0440`; `uid/gid = 0`, üres `uname/gname`; a módosítási (és GNU atime/ctime) idő a hívó `TimeProvider`-éből jön. A sorrend ordinális névrend (a régi kliens NTFS-sorrendje).
+  - Azonos bemenet és időpont azonos bájtokat ad; a valós futások checksumja az időpont miatt eltér (BR-34), ezért a golden teszt a kibontott tartalmat veti össze.
+  - Teszt: `TarReader`-rel visszaolvasva (formátum, mód, név, tartalom), és a PATH-on lévő `tar`-ral kibontva (CI: GNU tar, Windows: bsdtar).
 
 ## 5. Adatmodell és migrációk
 - Forrás: SPEC 8.
