@@ -1,11 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
-  <!-- Generic Host: ütemező, feladatfeldolgozó, szívverés, /health, CLI (SPEC 9.2, 9.4). -->
+  <!-- Generic Host: ütemező, feladatfeldolgozó, szívverés, /health, CLI (SPEC 9.2, 9.4). Ugyanaz a build fut Windows
+       Service-ként és Linux konténerben (NFR-42). -->
+  <PropertyGroup>
+    <!-- Fejlesztéskor a titkok helye (dotnet user-secrets, NFR-10); a repóba titok nem kerül. -->
+    <UserSecretsId>iparker-dwh-worker</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
     <ProjectReference Include="..\Iparker.Dwh.Infrastructure\Iparker.Dwh.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Iparker.Dwh.Worker.Tests" />
   </ItemGroup>
 </Project>

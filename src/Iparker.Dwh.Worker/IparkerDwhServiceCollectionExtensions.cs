@@ -1,0 +1,98 @@
+using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Csomag;
+using Iparker.Dwh.Core.Deperszonalizalas;
+using Iparker.Dwh.Core.Ertesites;
+using Iparker.Dwh.Core.Kuldes;
+using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Zarolas;
+using Iparker.Dwh.Infrastructure.Adatbazis;
+using Iparker.Dwh.Infrastructure.Csomag;
+using Iparker.Dwh.Infrastructure.Deperszonalizalas;
+using Iparker.Dwh.Infrastructure.Ertesites;
+using Iparker.Dwh.Infrastructure.Kuldes;
+using Iparker.Dwh.Infrastructure.Levalogatas;
+using Iparker.Dwh.Infrastructure.Migracio;
+using Iparker.Dwh.Infrastructure.Tls;
+using Iparker.Dwh.Infrastructure.Zarolas;
+using Iparker.Dwh.Worker.Beallitasok;
+using Microsoft.Extensions.Options;
+
+namespace Iparker.Dwh.Worker;
+
+/// <summary>
+/// A worker konfigurációja és szolgáltatásai (SPEC 9.3, 10). Minden szekció típusos Options, induláskor ellenőrizve
+/// (<c>ValidateOnStart</c>); a komponensek az Infrastructure megvalósításai a Core interfészein.
+/// </summary>
+public static class IparkerDwhServiceCollectionExtensions
+{
+    /// <summary>Regisztrálja a beállításokat és a komponenseket.</summary>
+    public static IServiceCollection AddIparkerDwh(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        Beallitas<AdatbazisOptions, AdatbazisOptionsValidator>(services, configuration, AdatbazisOptions.Szekcio);
+        Beallitas<DwhOptions, DwhOptionsValidator>(services, configuration, DwhOptions.Szekcio, DwhOptions.Kiegeszito);
+        Beallitas<DepersonOptions, DepersonOptionsValidator>(services, configuration, DepersonOptions.Szekcio, DepersonOptions.Kiegeszito);
+        Beallitas<UtemezesOptions, UtemezesOptionsValidator>(services, configuration, UtemezesOptions.Szekcio, UtemezesOptions.Kiegeszito);
+        Beallitas<FeladatOptions, FeladatOptionsValidator>(services, configuration, FeladatOptions.Szekcio);
+        Beallitas<CsomagtarOptions, CsomagtarOptionsValidator>(services, configuration, CsomagtarOptions.Szekcio);
+        Beallitas<ErtesitesOptions, ErtesitesOptionsValidator>(services, configuration, ErtesitesOptions.Szekcio, ErtesitesOptions.Kiegeszito);
+
+        // Idő és üzleti nap (NFR-20).
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(sp => Ertek<UtemezesOptions>(sp).Zona());
+        services.AddSingleton<AllapotGep>();
+
+        // Adatbázis (D-09).
+        services.AddSingleton<IDbKapcsolatGyar>(sp => new SqlDbKapcsolatGyar(Ertek<AdatbazisOptions>(sp).Iparker));
+        services.AddSingleton<ILevalogato, SqlLevalogato>();
+        services.AddSingleton<IKuldesLogRepository, SqlKuldesLogRepository>();
+        services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
+        services.AddSingleton<IKuldesiZar, SqlKuldesiZar>();
+        services.AddSingleton(sp => new SemaMigralo(Ertek<AdatbazisOptions>(sp).Iparker, sp.GetRequiredService<ILogger<SemaMigralo>>()));
+
+        // Csomag.
+        services.AddSingleton<ITarGzIro, TarGzIro>();
+
+        // Deperson (7.2): a hívás időkorlátját a kliens maga kezeli, a HttpClient-é nem lehet kisebb (T-2.3).
+        services.AddSingleton(sp => Ertek<DepersonOptions>(sp).Beallitasok());
+        services.AddHttpClient<IDeperson, HttpDeperson>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+
+        // Értesítés (7.4, NFR-23).
+        services.AddSingleton(sp => Ertek<ErtesitesOptions>(sp).Beallitasok());
+        services.AddSingleton<IErtesito, SmtpErtesito>();
+
+        // A gateway TLS-ellenőrzése (BR-65): a CA-könyvtár az első feloldáskor töltődik be (induláskor: T-3.3).
+        services.AddSingleton(sp => new GatewayTanusitvanyEllenorzo(
+            CaKonyvtar.Betolt(Ertek<DwhOptions>(sp).Tls.CaKonyvtar),
+            sp.GetRequiredService<TimeProvider>()));
+
+        return services;
+    }
+
+    private static T Ertek<T>(IServiceProvider sp)
+        where T : class => sp.GetRequiredService<IOptions<T>>().Value;
+
+    private static void Beallitas<TOptions, TValidator>(
+        IServiceCollection services,
+        IConfiguration configuration,
+        string szekcio,
+        Func<TOptions, ValidateOptionsResult>? kiegeszito = null)
+        where TOptions : class
+        where TValidator : class, IValidateOptions<TOptions>
+    {
+        services.AddOptions<TOptions>().Bind(configuration.GetSection(szekcio)).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<TOptions>, TValidator>();
+        if (kiegeszito is not null)
+        {
+            services.AddSingleton<IValidateOptions<TOptions>>(new KiegeszitoEllenorzes<TOptions>(kiegeszito));
+        }
+    }
+
+    private sealed class KiegeszitoEllenorzes<TOptions>(Func<TOptions, ValidateOptionsResult> ellenoriz) : IValidateOptions<TOptions>
+        where TOptions : class
+    {
+        public ValidateOptionsResult Validate(string? name, TOptions options) => ellenoriz(options);
+    }
+}
