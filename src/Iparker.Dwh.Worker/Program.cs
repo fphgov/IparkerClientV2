@@ -1,18 +1,33 @@
 using Iparker.Dwh.Worker;
 using Iparker.Dwh.Worker.Indulas;
+using Iparker.Dwh.Worker.Szivveres;
+using Microsoft.AspNetCore.Builder;
 
 // A worker belépési pontja (SPEC 9.4). Ugyanaz a build fut konzolként, konténerben és Windows Service-ként (NFR-42).
 // Hibás konfigurációnál (SPEC 10, ValidateOnStart) és sikertelen indulási ellenőrzésnél (9.4/5) az indulás érthető
 // üzenettel, nem nulla kilépési kóddal áll le.
 // A tartalomgyökér a program könyvtára, így az appsettings.json bárhonnan indítva megvan (konzol, konténer, szolgáltatás).
-var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
+// A webes host csak a /health végpont miatt kell (9.4/7, 0.23); a Kestrel csak a loopback címen figyel (NFR-13).
+var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory });
+
+// A Docker HEALTHCHECK (0.23): a futó worker /health végpontjának lekérdezése, host indítása nélkül.
+if (HealthProba.Kert(args))
+{
+    return await HealthProba.FuttatAsync(builder.Configuration, Console.Out, CancellationToken.None);
+}
+
 builder.Services.AddWindowsService(o => o.ServiceName = WorkerHost.SzolgaltatasNev);
 builder.Services.AddIparkerDwh(builder.Configuration);
 
 // A DI-gráf hibája (hiányzó regisztráció) már a Build()-nél derüljön ki, minden környezetben.
-builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
+builder.Host.UseDefaultServiceProvider(o =>
+{
+    o.ValidateOnBuild = true;
+    o.ValidateScopes = true;
+});
 
-using var host = builder.Build();
+await using var host = builder.Build();
+WorkerHost.Vegpontok(host);
 try
 {
     // A RunAsync hibánál is eldobná a hostot; így a naplózás a catch ágban még működik, az eldobás a using dolga.

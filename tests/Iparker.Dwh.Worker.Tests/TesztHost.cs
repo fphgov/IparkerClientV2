@@ -1,8 +1,12 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Iparker.Dwh.Worker.Feldolgozas;
 using Iparker.Dwh.Worker.Indulas;
+using Iparker.Dwh.Worker.Szivveres;
 using Iparker.Dwh.Worker.Utemezes;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -49,6 +53,7 @@ internal static class TesztHost
     /// </param>
     /// <param name="utemezovel">Az ütemező (hosted service) is induljon; alapból kimarad, mert adatbázist ír.</param>
     /// <param name="feldolgozoval">A feladatfeldolgozó (hosted service) is induljon; alapból kimarad, mert adatbázist ír.</param>
+    /// <param name="szivveressel">A szívverés (hosted service) is induljon; alapból kimarad, mert adatbázist ír.</param>
     /// <param name="kornyezet">A host környezete (<c>Development</c>: NFR-05 loopback).</param>
     /// <param name="naplo">A naplóbejegyzések gyűjtője, ha a teszt nézi őket.</param>
     /// <param name="szolgaltatasok">A szolgáltatások további módosítása.</param>
@@ -57,9 +62,55 @@ internal static class TesztHost
         bool adatbazisLepesekkel = false,
         bool utemezovel = false,
         bool feldolgozoval = false,
+        bool szivveressel = false,
         string kornyezet = "Teszt",
         ListaNaplo? naplo = null,
         Action<IServiceCollection>? szolgaltatasok = null)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            EnvironmentName = kornyezet,
+            DisableDefaults = true,
+        });
+        Beallit(builder, felulir, adatbazisLepesekkel, utemezovel, feldolgozoval, szivveressel, naplo, szolgaltatasok);
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// A webes host, mint a Programban (Kestrel a <c>Health:Port</c>-on, <c>/health</c>, 0.23); a hosted service-ek és a
+    /// beállítások a <see cref="Epit"/> szerint.
+    /// </summary>
+    public static WebApplication EpitWeb(
+        IReadOnlyDictionary<string, string?>? felulir = null,
+        bool szivveressel = false,
+        ListaNaplo? naplo = null,
+        Action<IServiceCollection>? szolgaltatasok = null)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Teszt" });
+        builder.Configuration.Sources.Clear();
+        Beallit(builder, felulir, false, false, false, szivveressel, naplo, szolgaltatasok);
+        var app = builder.Build();
+        WorkerHost.Vegpontok(app);
+        return app;
+    }
+
+    /// <summary>Egy szabad TCP-port a loopback címen.</summary>
+    public static int SzabadPort()
+    {
+        using var figyelo = new TcpListener(IPAddress.Loopback, 0);
+        figyelo.Start();
+        return ((IPEndPoint)figyelo.LocalEndpoint).Port;
+    }
+
+    private static void Beallit(
+        IHostApplicationBuilder builder,
+        IReadOnlyDictionary<string, string?>? felulir,
+        bool adatbazisLepesekkel,
+        bool utemezovel,
+        bool feldolgozoval,
+        bool szivveressel,
+        ListaNaplo? naplo,
+        Action<IServiceCollection>? szolgaltatasok)
     {
         var ertekek = new Dictionary<string, string?>(Kotelezo, StringComparer.OrdinalIgnoreCase);
         foreach (var (kulcs, ertek) in felulir ?? new Dictionary<string, string?>())
@@ -67,11 +118,6 @@ internal static class TesztHost
             ertekek[kulcs] = ertek;
         }
 
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
-        {
-            EnvironmentName = kornyezet,
-            DisableDefaults = true,
-        });
         builder.Configuration.AddJsonFile(AppSettings, optional: false);
         builder.Configuration.AddInMemoryCollection(ertekek);
         builder.Services.AddIparkerDwh(builder.Configuration);
@@ -91,6 +137,11 @@ internal static class TesztHost
             builder.Services.Remove(builder.Services.Single(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(FeladatFeldolgozo)));
         }
 
+        if (!szivveressel)
+        {
+            builder.Services.Remove(builder.Services.Single(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(SzivveresSzolgaltatas)));
+        }
+
         if (naplo is not null)
         {
             builder.Logging.AddProvider(naplo);
@@ -98,7 +149,6 @@ internal static class TesztHost
 
         szolgaltatasok?.Invoke(builder.Services);
         builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
-        return builder.Build();
     }
 
     private static void Eltavolit<TLepes>(IServiceCollection services)

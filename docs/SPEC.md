@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.22 (tervezet) |
+| **Verzió** | 0.23 (tervezet) |
 | **Dátum** | 2027-01-01 |
+| **Változás (0.23)** | Szívverés és health (T-3.14): a `/health` Kestrellel (ASP.NET Core keretrendszer), csak a loopback címen, új kulcs `Health:Port`; a Docker `HEALTHCHECK` a worker `health` argumentumát hívja; a worker image `aspnet:10.0` (9.4, 10, 13.1) |
 | **Változás (0.22)** | A hibás feladó oldali előellenőrzés a küldést 60-as (Sikertelen feltöltés) állapotba teszi, a DWH-kód csak az `ERRORS` üzenetébe kerül (FR-07) |
 | **Változás (0.21)** | A Deperson válaszformája igazolva, NY-26 lezárva (7.2, BR-50); a feladatfeldolgozó előbb a küldési zárat szerzi meg, csak utána veszi ki a feladatot (9.4/2) |
 | **Változás (0.20)** | Teszt host: átmenetileg a meglévő Windows Server 2012 R2 (IP-je engedélyezett), kézi telepítéssel Windows Service-ként, self-hosted runner nélkül; véglegesen Linux Docker, az éleshez azonos felépítéssel (G2, 4, 7.1, 13.2, 16 F4, NY-09) |
@@ -802,10 +803,10 @@ IparkerClientV2/
 2. **Feladatfeldolgozó:** konfigurálható időközönként (alapértelmezés: 20 mp) megpróbálja megszerezni az applockot (BR-70), várakozás nélkül; ha foglalt, a következő körben próbálja újra (0.21). A zár birtokában a legrégebbi `Varakozik` feladatot `Fut` állapotba teszi (atomikus `UPDATE ... OUTPUT`), újravalidálja (FR-19), végrehajtja, majd lezárja. Így feladat nem marad `Fut` állapotban a zárra várva.
 3. **Küldési folyamat (adatkörönként):**
    `időszak (BR-10)` → `KuldesLog` 1 → `leválogatás (BR-10a)` → `deperszonalizálás` → `állományok + napló` → `tar.gz` → `checksum` → `KuldesCsomag` → 2 → `UploadDocument` → 3. Az esti státuszlekérdezés (FR-03) külön feladat: → 0 / 50 / 6 / hiba → hibanapló → értesítés.
-4. **Szívverés:** percenként `WorkerAllapot` frissítés.
+4. **Szívverés:** percenként `WorkerAllapot` frissítés. *Pontosítás (0.23):* a példány a gép neve (Dockerben a compose `hostname:`); a worker csak a saját oszlopait írja (a gateway-tanúsítvány és a kapcsolatteszt oszlopait nem); adatbázis-hiba a workert nem állítja le, csak `Warning`.
 5. **Indulási ellenőrzések:** konfiguráció, környezet-végpont egyezés (NFR-05), séma-verzió, token lejárat, megszakadt küldések (BR-55).
 6. **CLI (vészhelyzeti út UI nélkül):** `worker run-once <feladattípus> [--adatkor] [--dry-run]`. Ugyanazt a feladatfeldolgozót használja, és ugyanúgy naplóz a `KuldesFeladat`-ba (`KeroFelhasznalo = cli:<OS user>`).
-7. **Health endpoint:** `GET /health` (csak belső port), Docker `HEALTHCHECK`-hez.
+7. **Health endpoint:** `GET /health` (csak belső port), Docker `HEALTHCHECK`-hez. *Pontosítás (0.23):* Kestrel (ASP.NET Core keretrendszer-hivatkozás), csak `127.0.0.1`-en, a `Health:Port` porton; `200`, ha az utolsó sikeres szívverés legfeljebb 3 perces, egyébként `503`. A konténerben nincs HTTP-kliens, ezért a `HEALTHCHECK` a `dotnet Iparker.Dwh.Worker.dll health` parancsot futtatja (0 egészséges, 1 nem).
 
 ---
 
@@ -833,6 +834,7 @@ Forrás: `appsettings.json` → `appsettings.{Environment}.json` → környezeti
 | `Utemezes:Idozona` | `Europe/Budapest` | |
 | `Feladat:LekerdezesiIdokozMp` | `20` | |
 | `Csomagtar:MegorzesNap` | `365` | |
+| `Health:Port` | `8080` (csak loopback, 0.23) | |
 | `Ertesites:Smtp:Host` / `Port` / `Felado` | belső relay / `25` / `IPARKER@...` | |
 | `Ertesites:Cimzettek:Uzemelteto` / `Szakrendszergazda` | `;`-vel elválasztott lista | |
 | `Ertesites:TokenFigyelmeztetesNap` | `30,14,7` | |
@@ -919,7 +921,7 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 
 - **Compose szolgáltatások:**
   - `iparker-web`: meglévő image, új verzió az admin modullal
-  - `iparker-dwh-worker`: új image, `mcr.microsoft.com/dotnet/runtime:10.0` alap, nem-root felhasználó
+  - `iparker-dwh-worker`: új image, `mcr.microsoft.com/dotnet/aspnet:10.0` alap (a `/health` miatt, 0.23), nem-root felhasználó, `hostname: iparker-dwh-worker`
   - `deperson`: 13.3
 - **Hálózatok:** `frontend` (web, publikált 80/443 proxy mögött) és `backend` (worker, deperson; nincs publikált port).
 - **Kimenő kapcsolatok:**

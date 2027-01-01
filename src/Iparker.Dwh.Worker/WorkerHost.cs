@@ -1,4 +1,6 @@
 using Iparker.Dwh.Worker.Indulas;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker;
@@ -14,6 +16,12 @@ internal static partial class WorkerHost
 
     /// <summary>A kilépési kód sikertelen indulási ellenőrzésnél (SPEC 9.4/5).</summary>
     public const int IndulasiHibaKilepesiKod = 3;
+
+    /// <summary>A health végpont útvonala (SPEC 9.4/7).</summary>
+    public const string HealthUtvonal = "/health";
+
+    /// <summary>A worker HTTP-végpontjai: csak a <c>/health</c> (9.4/7, 0.23).</summary>
+    public static void Vegpontok(IEndpointRouteBuilder app) => app.MapHealthChecks(HealthUtvonal);
 
     /// <summary>
     /// A kivételben lévő konfigurációs hibák: egy szekció hibájánál <see cref="OptionsValidationException"/>, többnél a

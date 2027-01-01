@@ -1,3 +1,4 @@
+using System.Net;
 using Iparker.Dwh.Core.Allapot;
 using Iparker.Dwh.Core.Csomag;
 using Iparker.Dwh.Core.Deperszonalizalas;
@@ -6,6 +7,7 @@ using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Indulas;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Szivveres;
 using Iparker.Dwh.Core.Zarolas;
 using Iparker.Dwh.Infrastructure.Adatbazis;
 using Iparker.Dwh.Infrastructure.Csomag;
@@ -15,12 +17,15 @@ using Iparker.Dwh.Infrastructure.Feladat;
 using Iparker.Dwh.Infrastructure.Kuldes;
 using Iparker.Dwh.Infrastructure.Levalogatas;
 using Iparker.Dwh.Infrastructure.Migracio;
+using Iparker.Dwh.Infrastructure.Szivveres;
 using Iparker.Dwh.Infrastructure.Tls;
 using Iparker.Dwh.Infrastructure.Zarolas;
 using Iparker.Dwh.Worker.Beallitasok;
 using Iparker.Dwh.Worker.Feldolgozas;
 using Iparker.Dwh.Worker.Indulas;
+using Iparker.Dwh.Worker.Szivveres;
 using Iparker.Dwh.Worker.Utemezes;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker;
@@ -45,6 +50,7 @@ public static class IparkerDwhServiceCollectionExtensions
         Beallitas<FeladatOptions, FeladatOptionsValidator>(services, configuration, FeladatOptions.Szekcio);
         Beallitas<CsomagtarOptions, CsomagtarOptionsValidator>(services, configuration, CsomagtarOptions.Szekcio);
         Beallitas<ErtesitesOptions, ErtesitesOptionsValidator>(services, configuration, ErtesitesOptions.Szekcio, ErtesitesOptions.Kiegeszito);
+        Beallitas<HealthOptions, HealthOptionsValidator>(services, configuration, HealthOptions.Szekcio);
 
         // Idő és üzleti nap (NFR-20).
         services.AddSingleton(TimeProvider.System);
@@ -59,6 +65,7 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
         services.AddSingleton<ICsomagtar, SqlCsomagtar>();
         services.AddSingleton<IKuldesiZar, SqlKuldesiZar>();
+        services.AddSingleton<IWorkerAllapotRepository, SqlWorkerAllapotRepository>();
         services.AddSingleton(sp => new SemaMigralo(Ertek<AdatbazisOptions>(sp).Iparker, sp.GetRequiredService<ILogger<SemaMigralo>>()));
 
         // Csomag.
@@ -106,6 +113,14 @@ public static class IparkerDwhServiceCollectionExtensions
         // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-2.5, T-3.11).
         services.AddSingleton<FeladatFeldolgozas>();
         services.AddHostedService<FeladatFeldolgozo>();
+
+        // Szívverés és /health (9.4/4, 9.4/7, NFR-31, 0.23): a végpont csak a loopback címen figyel (NFR-13); a Kestrel
+        // beállítása csak a webes hoston (Program) hat, a tesztek generic hostján nem.
+        services.AddSingleton<SzivveresFigyelo>();
+        services.AddHostedService<SzivveresSzolgaltatas>();
+        services.AddHealthChecks().AddCheck<SzivveresHealthCheck>(SzivveresHealthCheck.Nev);
+        services.AddOptions<KestrelServerOptions>()
+            .Configure<IOptions<HealthOptions>>((kestrel, health) => kestrel.Listen(IPAddress.Loopback, health.Value.Port));
 
         return services;
     }
