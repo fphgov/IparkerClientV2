@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.7: kód, tesztek, jegyzetek kész; review/commitra vár)
+- **Frissítve:** 2027-01-01 (T-3.7: PR #33 nyitva)
 - **Utolsó lezárt feladat:** T-3.6 (#38381, PR #32, merge 2027-01-01 14:09). Archiválva a `tasks-done.md`-ben (a T-3.7 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.7** (feltöltés újrapróbálás, időkorlát, 903; BR-57, BR-61, BR-61a). #38382, ág `task/38382-T-3.7-feltoltes-ujraproba`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4310), format zöld, Core-lefedettség 95,4%; nincs commitolva, a felhasználó átnézésére vár**. Elkészült (a terv szerint): Core `IDwhFeltoltesKiserlet` (Atvett / Valaszolt / NemJutottEl / ValaszNelkul), `UjraprobaloFeltolto : IDwhFeltolto` (min(2^n, 300) mp, átmeneti hibára a `HibaOsztalyozas` szerint, kísérletenként `CancelAfter(idokorlat)` → ValaszNelkul; bármely ValaszNelkul → 903, egyébként 60), `FeltoltesUjraprobalas` a meglévő kulcsokból; a regisztráció a T-2.5-ben. Döntések (felhasználó, 2027-01-01): válasz nélküli kísérlet utáni elutasítás → 903 (a BR-60b felismerése a T-3.10-ben); `TimeProvider.Testing` a Core.Tests-be.
-- **Nem commitolt változások az ágon:** a T-3.7 teljes munkája (Core `IDwhFeltoltesKiserlet`, `FeltoltesKiserletEredmeny`, `FeltoltesUjraprobalas`, `UjraprobaloFeltolto`; DI: `FeltoltesUjraprobalas`; tesztek, `TimeProvider.Testing` a Core.Tests-ben + lock fájl; jegyzetek) és a T-3.6 archiválása; mind a T-3.7 commitjába megy.
+- **Folyamatban lévő feladat:** **T-3.7** (feltöltés újrapróbálás, időkorlát, 903; BR-57, BR-61, BR-61a). #38382, ág `task/38382-T-3.7-feltoltes-ujraproba`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4310), format zöld, Core-lefedettség 95,4%; commit `341c0ec`, PR #33 nyitva, review/merge-re vár**. Elkészült (a terv szerint): Core `IDwhFeltoltesKiserlet` (Atvett / Valaszolt / NemJutottEl / ValaszNelkul), `UjraprobaloFeltolto : IDwhFeltolto` (min(2^n, 300) mp, átmeneti hibára a `HibaOsztalyozas` szerint, kísérletenként `CancelAfter(idokorlat)` → ValaszNelkul; bármely ValaszNelkul → 903, egyébként 60), `FeltoltesUjraprobalas` a meglévő kulcsokból; a regisztráció a T-2.5-ben. Döntések (felhasználó, 2027-01-01): válasz nélküli kísérlet utáni elutasítás → 903 (a BR-60b felismerése a T-3.10-ben); `TimeProvider.Testing` a Core.Tests-be.
+- **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a felhasználó átnézi; kérésre commit, push, PR.
-- **A felhasználótól várt:** semmi sürgős; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
+- **Következő lépés:** PR #33 CI és merge; utána a T-3.7 archiválása a következő feladat ágán.
+- **A felhasználótól várt:** a PR #33 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
