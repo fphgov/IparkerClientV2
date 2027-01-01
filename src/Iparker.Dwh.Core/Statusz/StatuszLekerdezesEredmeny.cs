@@ -1,4 +1,5 @@
 using Iparker.Dwh.Core.Adatkorok;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Feladat;
 
 namespace Iparker.Dwh.Core.Statusz;
@@ -47,6 +48,7 @@ public enum HibanaploKimenet
 /// <param name="UjStatusz">Az állapot a lekérdezés után.</param>
 /// <param name="Uzenet">Rövid, személyes adatot nem tartalmazó leírás.</param>
 /// <param name="Hibanaplo">A hibanapló letöltésének kimenete.</param>
+/// <param name="Egyeztetes">Az automatikus egyeztetés eredménye, ha a hibanapló alapján lefutott (FR-08, BR-58/3).</param>
 public sealed record StatuszLekerdezesEredmeny(
     int KuldesLogId,
     string AdatkorKod,
@@ -55,7 +57,8 @@ public sealed record StatuszLekerdezesEredmeny(
     int RegiStatusz,
     int UjStatusz,
     string Uzenet,
-    HibanaploKimenet Hibanaplo = HibanaploKimenet.NemKellett)
+    HibanaploKimenet Hibanaplo = HibanaploKimenet.NemKellett,
+    EgyeztetesEredmeny? Egyeztetes = null)
 {
     /// <summary>Az esti lekérdezés feladatának üzenete, ha nincs függő küldés.</summary>
     public const string NincsFuggoUzenet = "Nincs függő (3, 0) küldés, nincs teendő (FR-03).";

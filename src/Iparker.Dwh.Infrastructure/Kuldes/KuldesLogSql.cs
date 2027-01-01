@@ -33,6 +33,17 @@ internal static class KuldesLogSql
         + "WHERE KuldesLogId = k.Id AND UjStatusz = @Megszakadt ORDER BY Id DESC) e "
         + "WHERE (@AdatkorId IS NULL OR k.AdatkorId = @AdatkorId) ORDER BY k.Id";
 
+    // 6.9a: az adatkör összes küldése az egyeztetéshez.
+    public const string EgyeztetesKuldesek =
+        "SELECT Id AS KuldesLogId, IdoszakEleje, IdoszakVege, FolyamatStatuszId, Checksum, UzenetAzonosito FROM KuldesLog "
+        + "WHERE AdatkorId = @AdatkorId ORDER BY Id";
+
+    // BR-59b: az egyeztetés forrású, 50-re váltó események a helyi üzleti napon (félig nyitott intervallum, BR-10a).
+    public const string MaiEgyeztetesekSzama =
+        "SELECT COUNT(*) FROM KuldesLogEsemeny e JOIN KuldesLog k ON k.Id = e.KuldesLogId "
+        + "WHERE k.AdatkorId = @AdatkorId AND e.UjStatusz = @Sikeres AND e.Uzenet LIKE @ForrasMinta "
+        + "AND e.Idopont >= @NapEleje AND e.Idopont < @KovetkezoNap";
+
     // BR-14: állapotszűrés nélkül.
     public const string KorabbiSorszamok =
         "SELECT KuldesSorszama FROM KuldesLog WHERE AdatkorId = @AdatkorId AND IdoszakEleje = @Tol AND IdoszakVege = @Ig";

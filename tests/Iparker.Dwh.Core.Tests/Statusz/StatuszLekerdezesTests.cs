@@ -1,6 +1,7 @@
 using System.Text;
 using Iparker.Dwh.Core.Adatkorok;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Hibakezeles;
 using Iparker.Dwh.Core.Idoszak;
@@ -28,6 +29,7 @@ public sealed class StatuszLekerdezesTests
     private readonly KamuDwh _dwh = new();
     private readonly KamuHibanaplok _hibanaplok = new();
     private readonly KamuHibaNaplo _hibaNaplo = new();
+    private readonly KamuEgyeztetes _egyeztetes = new();
     private readonly FakeTimeProvider _ido = new(_most);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -306,6 +308,85 @@ public sealed class StatuszLekerdezesTests
         Assert.True(StatuszLekerdezesEredmeny.Lezaras([fuggo]).Sikeres);
     }
 
+    [Fact]
+    public async Task FR08_BR58_203_as_statusznal_a_hibanaplo_alapjan_egyeztet_es_az_eredmeny_a_lekerdezesbe_kerul()
+    {
+        const string Naplo = "szallas|203|Hibas ido intervallum az utolso sikeres intervallum (20261210 - 20261211)\n";
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott("203: Hibas ido intervallum"));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.Megjott("h.csv", Encoding.UTF8.GetBytes(Naplo)));
+        _egyeztetes.Eredmeny = new EgyeztetesEredmeny(10, "szallas", EgyeztetesKimenet.Javitva, null, null, "Automatikus egyeztetés: javítva.");
+
+        var eredmeny = await Lekerdezes().LekerdezAsync(Fuggo(10, Feltoltve), FeladatId, Ct);
+
+        var (kuldes, ujStatusz, szoveg, feladatId) = Assert.Single(_egyeztetes.Hivasok);
+        Assert.Equal((10, HibasIdoIntervallum, FeladatId), (kuldes.KuldesLogId, ujStatusz, feladatId));
+        Assert.Contains(Naplo, szoveg, StringComparison.Ordinal);
+        Assert.Same(_egyeztetes.Eredmeny, eredmeny.Egyeztetes);
+        Assert.EndsWith("Automatikus egyeztetés: javítva.", eredmeny.Uzenet, StringComparison.Ordinal);
+        Assert.DoesNotContain("20261210", eredmeny.Uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FR08_pontositas_0_25_a_210_es_statusz_is_egyeztetest_indit()
+    {
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott("210"));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.Megjott("h.csv", Encoding.UTF8.GetBytes("x|210|hiba\n")));
+
+        await Lekerdezes().LekerdezAsync(Fuggo(10, Feldolgozas), FeladatId, Ct);
+
+        Assert.Equal(CsomagHibas, Assert.Single(_egyeztetes.Hivasok).UjStatusz);
+    }
+
+    [Theory]
+    [InlineData("22")]
+    [InlineData("999")]
+    [InlineData("29")]
+    public async Task FR08_mas_hibakodnal_nincs_egyeztetes(string statusz)
+    {
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott(statusz));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.NincsNaplo("Nem tartozik hiba log."));
+
+        var eredmeny = await Lekerdezes().LekerdezAsync(Fuggo(10, Feltoltve), FeladatId, Ct);
+
+        Assert.Empty(_egyeztetes.Hivasok);
+        Assert.Null(eredmeny.Egyeztetes);
+    }
+
+    [Fact]
+    public async Task BR58_hibanaplo_nelkul_a_statuszszoveg_alapjan_egyeztet()
+    {
+        const string Statusz = "203: Hibas ido intervallum az utolso sikeres intervallum (20261210 - 20261211)";
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott(Statusz));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.Sikertelen(new DwhHivasHiba(HibaJelleg.Egyeb, null, "hiba")));
+
+        await Lekerdezes(maxProbalkozas: 1).LekerdezAsync(Fuggo(10, Feltoltve), FeladatId, Ct);
+
+        Assert.Equal(Statusz, Assert.Single(_egyeztetes.Hivasok).Szoveg);
+    }
+
+    [Fact]
+    public async Task BR58_ha_a_hibanaplo_nem_jott_le_es_a_statuszszovegben_sincs_intervallum_nincs_egyeztetes()
+    {
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott("203"));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.Sikertelen(new DwhHivasHiba(HibaJelleg.Egyeb, null, "hiba")));
+
+        var eredmeny = await Lekerdezes(maxProbalkozas: 1).LekerdezAsync(Fuggo(10, Feltoltve), FeladatId, Ct);
+
+        Assert.Empty(_egyeztetes.Hivasok);
+        Assert.Equal(HibanaploKimenet.NemSikerult, eredmeny.Hibanaplo);
+    }
+
+    [Fact]
+    public async Task BR58_nincs_hibanaplo_eseten_a_statuszszoveggel_egyeztet()
+    {
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott("203"));
+        _dwh.Hibanaplok.Enqueue(new HibanaploValasz.NincsNaplo("Nem tartozik hiba log."));
+
+        await Lekerdezes().LekerdezAsync(Fuggo(10, Feltoltve), FeladatId, Ct);
+
+        Assert.Equal("203", Assert.Single(_egyeztetes.Hivasok).Szoveg);
+    }
+
     private static StatuszValasz.Sikertelen Hiba(HibaJelleg jelleg, int? http = null) =>
         new StatuszValasz.Sikertelen(new DwhHivasHiba(jelleg, http, jelleg.ToString()));
 
@@ -330,7 +411,21 @@ public sealed class StatuszLekerdezesTests
         _hibanaplok,
         _hibaNaplo,
         new FeltoltesUjraprobalas(maxProbalkozas, TimeSpan.FromSeconds(30)),
+        _egyeztetes,
         _ido);
+
+    private sealed class KamuEgyeztetes : IAutomatikusEgyeztetes
+    {
+        public List<(FeladatKuldes Kuldes, int UjStatusz, string Szoveg, int KuldesFeladatId)> Hivasok { get; } = [];
+
+        public EgyeztetesEredmeny? Eredmeny { get; set; }
+
+        public Task<EgyeztetesEredmeny?> HibanaplobolAsync(FeladatKuldes kuldes, int ujStatusz, string hibanaplo, int kuldesFeladatId, CancellationToken cancellationToken)
+        {
+            Hivasok.Add((kuldes, ujStatusz, hibanaplo, kuldesFeladatId));
+            return Task.FromResult(Eredmeny);
+        }
+    }
 
     private sealed class KamuKuldesek : IKuldesLogRepository
     {

@@ -2,6 +2,7 @@ using System.Net;
 using Iparker.Dwh.Core.Allapot;
 using Iparker.Dwh.Core.Csomag;
 using Iparker.Dwh.Core.Deperszonalizalas;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Ertesites;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Indulas;
@@ -62,7 +63,9 @@ public static class IparkerDwhServiceCollectionExtensions
         // Adatbázis (D-09).
         services.AddSingleton<IDbKapcsolatGyar>(sp => new SqlDbKapcsolatGyar(Ertek<AdatbazisOptions>(sp).Iparker));
         services.AddSingleton<ILevalogato, SqlLevalogato>();
-        services.AddSingleton<IKuldesLogRepository, SqlKuldesLogRepository>();
+        services.AddSingleton<SqlKuldesLogRepository>();
+        services.AddSingleton<IKuldesLogRepository>(sp => sp.GetRequiredService<SqlKuldesLogRepository>());
+        services.AddSingleton<IEgyeztetesRepository>(sp => sp.GetRequiredService<SqlKuldesLogRepository>());
         services.AddSingleton<IKuldesFeladatRepository, SqlKuldesFeladatRepository>();
         services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
         services.AddSingleton<ICsomagtar, SqlCsomagtar>();
@@ -96,6 +99,10 @@ public static class IparkerDwhServiceCollectionExtensions
 
         // Ütemező (9.4/1, D-12): az indulási ellenőrzések után indul.
         services.AddHostedService<Utemezo>();
+
+        // Automatikus egyeztetés (FR-08, 6.9a): a StatuszLekerdezes hívja, az a T-2.5-ben kerül be.
+        services.AddSingleton<EgyeztetesSzabaly>();
+        services.AddSingleton<IAutomatikusEgyeztetes, AutomatikusEgyeztetes>();
 
         // Küldési folyamat (9.4/3): a metaadatok konfigurációs értékei (7.1). A KuldesFolyamat, a StatuszLekerdezes és a
         // NapiKuldes/PotloKuldes/StatuszLekerdezes végrehajtó a DWH SOAP klienssel (IDwhFeltolto, IDwhStatusz) együtt kerül be

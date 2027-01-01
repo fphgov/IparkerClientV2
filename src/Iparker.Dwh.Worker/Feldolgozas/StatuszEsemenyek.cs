@@ -64,6 +64,12 @@ public static partial class StatuszEsemenyek
         {
             HibanaploSikertelenNaplo(logger, e.AdatkorKod, kuldesFeladatId, e.KuldesLogId, e.DocumentId);
         }
+
+        // FR-08: az automatikus egyeztetés saját eseménnyel (16xx).
+        if (e.Egyeztetes is { } egyeztetes)
+        {
+            EgyeztetesEsemenyek.Naploz(logger, kuldesFeladatId, egyeztetes);
+        }
     }
 
     /// <summary>Az esti lekérdezés után is függő küldések (FR-46): küldésenként egy <c>Warning</c>.</summary>

@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.24 (tervezet) |
+| **Verzió** | 0.25 (tervezet) |
 | **Dátum** | 2027-01-01 |
+| **Változás (0.25)** | Automatikus egyeztetés (T-3.9): a 203-as intervallum kiolvasása a szövegből, oszlopszerkezettől függetlenül; a 210 is indít egyeztetést; checksum nélküli igazolt küldésnél blokkolás; a blokkolt egyeztetés a napi küldést nem állítja meg (BR-58, BR-59, BR-59a, BR-59b) |
 | **Változás (0.24)** | Státuszlekérdezés (T-3.8): az ütemezett esti `StatuszLekerdezes` függő küldés nélkül is érvényes, nincs teendő (5.2); a státusz- és a hibanapló-lekérdezés újrapróbálása a feltöltés beállításaival (BR-62) |
 | **Változás (0.22)** | A hibás feladó oldali előellenőrzés a küldést 60-as (Sikertelen feltöltés) állapotba teszi, a DWH-kód csak az `ERRORS` üzenetébe kerül (FR-07) |
 | **Változás (0.21)** | A Deperson válaszformája igazolva, NY-26 lezárva (7.2, BR-50); a feladatfeldolgozó előbb a küldési zárat szerzi meg, csak utána veszi ki a feladatot (9.4/2) |
@@ -453,6 +454,7 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   1. `GetDocumentStatusByFilename` a csomagnévvel, ha a gateway támogatja (NY-19);
   2. „A csomag már létezik.” fault ugyanarra a csomagnévre;
   3. a DWH 203-as hibaüzenete, amely megadja a DWH szerinti utolsó sikeres intervallumot (pl. `Hibas ido intervallum az utolso sikeres intervallum (20261210 - 20261211)`). A worker ezt a hibanaplóból kiolvassa.
+  - *Pontosítás (0.25):* a worker a mintát a hibanapló és a státuszszöveg teljes szövegében keresi, a hibanapló oszlopszerkezetétől függetlenül (NY-03 nem érinti). Ha a dátum érvénytelen, vagy több, egymástól eltérő intervallum szerepel, nincs intervallum. Egyeztetést a 203-as és a 210-es állapot indít; 210-nél csak akkor, ha a hibanaplóban 203-as intervallum van. Ha a 203-as küldésnél az intervallum nem olvasható ki, automatikus javítás nincs, `ERRORS` sor készül.
 - **BR-59 Egyeztetési szabályok:** a DWH szerinti utolsó sikeres intervallumot (`[A, B]`) összeveti a `KuldesLog`-gal:
   - ha van 903, 60 vagy 901 állapotú küldés pontosan `[A, B]` időszakkal: az **sikeres (50) lesz „DWH által igazolt” megjegyzéssel**; a rá épülő, 203-mal elutasított küldés elvetett (902) lesz; a lánc `B + 1`-től folytatódik; a pótlást a következő ütemezett napi küldés végzi (BR-10), külön küldés nem indul (D-17);
   - ha a `KuldesLog` utolsó sikeres küldése is `[A, B]`: a 203 más okból jött, automatikus javítás nincs, értesítés megy;
@@ -463,8 +465,8 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
     - Elvetett (902) a DWH által igazolt küldésnél később indított, 203 vagy 210 állapotú küldés; a többi küldés állapota nem változik.
     - Futó vagy függő (1, 2, 3, 0) küldés mellett automatikus egyeztetés sem fut (BR-51, BR-59d).
     - Az igazolás jelölése: az igazolt küldés `UzenetAzonosito`-ja, ha üres, `DWH203-<Id>` (kézi lánc-igazításnál `KEZI-<Id>-DWH203`, a 2026-12-18-i kézi javítás mintájára); a meglévő DWH `documentId` megmarad. A „DWH által igazolt” megjegyzés, az intervallum, a forrás és a DWH üzenete a `KuldesLogEsemeny.Uzenet`-be kerül.
-- **BR-59a Checksum az egyeztetés után:** a folytatás előző checksumja a DWH által igazolt küldés checksumja (üres csomagnál a `KuldesLog`-ban tárolt, láncot nem léptető érték, BR-22).
-- **BR-59b Korlát:** adatkörönként naponta (Europe/Budapest) legfeljebb 2 automatikus egyeztetés futhat; a korlátba a ténylegesen javító (állapotot váltó) egyeztetések számítanak, a csomagnév szerinti egyeztetés (BR-58/1) nem; e fölött a lánc blokkolt, és admin döntés kell. Minden egyeztetési lépés `KuldesLogEsemeny` rekordot ír (régi és új állapot, forrás, a DWH üzenete), és értesítést küld.
+- **BR-59a Checksum az egyeztetés után:** a folytatás előző checksumja a DWH által igazolt küldés checksumja (üres csomagnál a `KuldesLog`-ban tárolt, láncot nem léptető érték, BR-22). *Pontosítás (0.25):* ha az igazolt küldésnek nincs tárolt checksumja (`NULL` vagy `'null'`), automatikus javítás nincs, a lánc blokkolt (admin döntés, FR-21).
+- **BR-59b Korlát:** adatkörönként naponta (Europe/Budapest) legfeljebb 2 automatikus egyeztetés futhat; a korlátba a ténylegesen javító (állapotot váltó) egyeztetések számítanak, a csomagnév szerinti egyeztetés (BR-58/1) nem; e fölött a lánc blokkolt, és admin döntés kell. Minden egyeztetési lépés `KuldesLogEsemeny` rekordot ír (régi és új állapot, forrás, a DWH üzenete), és értesítést küld. *Pontosítás (0.25):* a napi számláló az adott napon egyeztetés forrással 50-re váltott események száma (javításonként egy). A „blokkolt” itt azt jelenti, hogy automatikus javítás nincs: a nem javított egyeztetés (blokkolt, nincs teendő) `ERRORS` sort ír és riaszt, de a napi küldést nem állítja meg. Az a BR-12 szerint fut tovább, a korlát másnap újraindul.
 - **BR-59d Kézi lánc-igazítás (FR-21):**
   - **Előnézet:** a worker a BR-59 szabályai szerint kiszámolja, melyik küldés milyen állapotot kapna (50 „DWH által igazolt (kézi)” megjegyzéssel, illetve 902 elvetett), melyik checksumra épül tovább a lánc (BR-59a), és mi lesz a következő küldés időszaka (BR-10). Az előnézet nem módosít semmit; dry-run feladatként fut, az eredménye a feladatnál látható.
   - **Végrehajtás:** csak az előnézet jóváhagyása után, megerősítéssel és indoklással. Ha az előnézet óta a `KuldesLog` megváltozott, a végrehajtás leáll, és új előnézet kell.
