@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.14: kód és tesztek kész, commitra vár)
+- **Frissítve:** 2027-01-01 (T-3.14: PR #34 nyitva)
 - **Utolsó lezárt feladat:** T-3.7 (#38382, PR #33, merge 2027-01-01 14:34). Archiválva a `tasks-done.md`-ben (a T-3.14 ágán).
-- **Folyamatban lévő feladat:** **T-3.14** (szívverés, `/health`; SPEC 9.4/4, 9.4/7, NFR-31). #38383, ág `task/38383-T-3.14-szivveres`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4348), format zöld; Docker `HEALTHCHECK` próba helyben zöld (healthy, DB leállítása után kb. 3 perccel unhealthy); commitra és PR-re vár.** Jóváhagyott terv (2027-01-01): Core `Szivveres/` (jelentés, repó-interfész, 1 perces ütem, 3 perces küszöb), `SqlWorkerAllapotRepository` (MERGE, csak a saját oszlopok), Worker `SzivveresSzolgaltatas`, `/health` Kestrellel a loopbacken, `health` argumentum a Docker `HEALTHCHECK`-hez. Döntések (felhasználó, 2027-01-01, SPEC 0.23): `FrameworkReference Microsoft.AspNetCore.App`, image `aspnet:10.0`; új kulcs `Health:Port` (8080); ütem és küszöb rögzített konstans; a token napi figyelmeztetése a T-3.15-ben (FR-43).
-- **Nem commitolt változások az ágon:** a T-3.14 teljes munkája, a T-3.7 archiválása és a SPEC 0.23.
+- **Folyamatban lévő feladat:** **T-3.14** (szívverés, `/health`; SPEC 9.4/4, 9.4/7, NFR-31). #38383, ág `task/38383-T-3.14-szivveres`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4348), format zöld; Docker `HEALTHCHECK` próba helyben zöld (healthy, DB leállítása után kb. 3 perccel unhealthy); commit `d22f9bf`, PR #34 nyitva, review/merge-re vár.** Jóváhagyott terv (2027-01-01): Core `Szivveres/` (jelentés, repó-interfész, 1 perces ütem, 3 perces küszöb), `SqlWorkerAllapotRepository` (MERGE, csak a saját oszlopok), Worker `SzivveresSzolgaltatas`, `/health` Kestrellel a loopbacken, `health` argumentum a Docker `HEALTHCHECK`-hez. Döntések (felhasználó, 2027-01-01, SPEC 0.23): `FrameworkReference Microsoft.AspNetCore.App`, image `aspnet:10.0`; új kulcs `Health:Port` (8080); ütem és küszöb rögzített konstans; a token napi figyelmeztetése a T-3.15-ben (FR-43).
+- **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után a T-3.14 archiválása a következő feladat ágán.
-- **A felhasználótól várt:** commit/PR engedélye; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
+- **Következő lépés:** PR #34 CI és merge; után a T-3.14 archiválása a következő feladat ágán.
+- **A felhasználótól várt:** a PR #34 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
