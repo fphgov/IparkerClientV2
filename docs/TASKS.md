@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (a T-3.10 ága létrehozva, a terv előtt)
+- **Frissítve:** 2027-01-01 (a T-3.10 elkészült, commitra vár)
 - **Utolsó lezárt feladat:** T-3.9 (#38385, PR #36, merge 2027-01-01 18:31). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5, T-3.11a és T-3.15 sorában.
-- **Folyamatban lévő feladat:** **T-3.10** (fault-kezelés: „A csomag már létezik.”, metaadat-hibák; BR-60a, BR-60b). #38386, ág `task/38386-T-3.10-fault-kezeles`. Fázis: **terv még nincs**; az új sessionben a terv, jóváhagyásra.
-- **Nem commitolt változások:** nincs (a T-3.9 archiválása az ág első commitjában).
+- **Folyamatban lévő feladat:** **T-3.10** (fault-kezelés: „A csomag már létezik.”, metaadat-hibák; BR-60a, BR-60b). #38386, ág `task/38386-T-3.10-fault-kezeles`. Fázis: **kész, commitra vár** (build, teszt 4480/4480 Dockerrel, format zöld; jegyzetek frissítve; a T-2.8 sorába a bekötési pont). Megvalósítva: Core `DwhFault.CsomagMarLetezik` (tartalmazás), `FeltoltesEredmeny.MarLetezik(Ok, ElozoKiserletValaszNelkul)` az `UjraprobaloFeltolto`-ban; a `KuldesFolyamat`-ban válasz nélküli kísérlet után 901 (esemény 1308), első kísérletre 60 + riasztás (1309); egyéb fault timeout után 903 marad. SPEC 0.26 bevezetve (BR-60b, nem commitolva).
+- **Nem commitolt változások:** a T-3.10 teljes munkája (Core, Worker, tesztek, SPEC 0.26, jegyzetek, TASKS); commit/PR a felhasználó kérésére.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a T-3.10 terve (BR-60a, BR-60b, a T-3.7 `UjraprobaloFeltolto` / `HibaOsztalyozas` és a T-1.15 döntései a `tasks-done.md`-ben).
-- **A felhasználótól várt:** `/clear`, utána a terv jóváhagyása.
+- **Következő lépés:** commit, push, PR; a merge után archiválás.
+- **A felhasználótól várt:** a commit/PR kérése.
 
 ## Munkanapló
 
@@ -74,7 +74,7 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.14 | #38383 | `task/38383-T-3.14-szivveres` | 2027-01-01 15:08 | 2027-01-01 15:44 | 36p |
 | T-3.8 | #38384 | `task/38384-T-3.8-statuszlekerdezes` | 2027-01-01 15:50 | 2027-01-01 16:30 | 40p |
 | T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | 2027-01-01 18:31 | 44p |
-| T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | | | |
+| T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | 2027-01-01 18:47 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -127,7 +127,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 |---|---|---|---|
 | T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM; az `IDwhFeltolto` és az `IDwhStatusz` megvalósítása; a `NapiKuldes`/`PotloKuldes` végrehajtók (T-3.6), a `StatuszLekerdezes` és a `StatuszLekerdezesVegrehajto` DI-regisztrációja (T-3.8; a `KuldesFolyamat` is kéri) | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
-| T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
+| T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van); bekötés a `KuldesFolyamat` `FeltoltesEredmeny.MarLetezik { ElozoKiserletValaszNelkul: true }` ágába a 901 helyett (BR-60b, T-3.10) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |
 
 ---

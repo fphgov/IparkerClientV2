@@ -26,6 +26,15 @@ public enum AdatkorKuldesKimenet
 
     /// <summary>A feltöltés váratlan hibával megszakadt (901, BR-55).</summary>
     Megszakadt,
+
+    /// <summary>
+    /// „A csomag már létezik.” válasz nélküli kísérlet után: a csomag valószínűleg megérkezett, állapota nem kérdezhető
+    /// (901, BR-60b); admin döntés kell.
+    /// </summary>
+    MarLetezik,
+
+    /// <summary>„A csomag már létezik.” az első válaszra: a BR-14 sérült, programhiba (60, BR-60b).</summary>
+    CsomagnevUtkozes,
 }
 
 /// <summary>Egy adatkör küldésének eredménye, a naplózáshoz és a feladat lezárásához.</summary>

@@ -11,9 +11,10 @@ namespace Iparker.Dwh.Core.Kuldes;
 /// </summary>
 /// <remarks>
 /// A végső kimenet: ha bármelyik kísérletnél a kérés válasz nélkül maradt, <see cref="FeltoltesEredmeny.Bizonytalan"/>
-/// (903), akkor is, ha egy későbbi kísérletet a DWH elutasított (valószínűleg „A csomag már létezik.”, BR-60b; a
-/// felismerése a T-3.10-ben). Egyébként <see cref="FeltoltesEredmeny.NemJutottEl"/> vagy
-/// <see cref="FeltoltesEredmeny.Elutasitva"/> (60). IO-mentes: a várakozás a <see cref="TimeProvider"/>-en át.
+/// (903), akkor is, ha egy későbbi kísérletet a DWH más faulttal elutasított. „A csomag már létezik.” faultra
+/// <see cref="FeltoltesEredmeny.MarLetezik"/> (BR-60b), azzal, hogy előtte volt-e válasz nélküli kísérlet. Egyébként
+/// <see cref="FeltoltesEredmeny.NemJutottEl"/> vagy <see cref="FeltoltesEredmeny.Elutasitva"/> (60). IO-mentes: a
+/// várakozás a <see cref="TimeProvider"/>-en át.
 /// </remarks>
 public sealed class UjraprobaloFeltolto : IDwhFeltolto
 {
@@ -70,6 +71,14 @@ public sealed class UjraprobaloFeltolto : IDwhFeltolto
         var osszegzes = string.Create(
             CultureInfo.InvariantCulture,
             $"{kiserletek} kísérlet, ebből {valaszNelkul} válasz nélkül; az utolsó: {Ok(utolso)}");
+
+        // BR-60b: a „már létezik” válasz nélküli kísérlet után is felismerendő (a 903 helyett 901, SPEC 0.26).
+        if (utolso is FeltoltesKiserletEredmeny.Valaszolt { Jelleg: HibaJelleg.SoapUzletiFault } fault && DwhFault.CsomagMarLetezik(fault.Ok))
+        {
+            return new FeltoltesEredmeny.MarLetezik(osszegzes, ElozoKiserletValaszNelkul: valaszNelkul > 0);
+        }
+
+        // BR-57: válasz nélküli kísérlet után minden más kimenet bizonytalan.
         if (valaszNelkul > 0)
         {
             return new FeltoltesEredmeny.Bizonytalan(osszegzes);

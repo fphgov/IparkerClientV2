@@ -67,6 +67,8 @@ public sealed class FeltoltesMetaadatTests
     [InlineData(AdatkorKuldesKimenet.Sikertelen)]
     [InlineData(AdatkorKuldesKimenet.Bizonytalan)]
     [InlineData(AdatkorKuldesKimenet.Megszakadt)]
+    [InlineData(AdatkorKuldesKimenet.MarLetezik)]
+    [InlineData(AdatkorKuldesKimenet.CsomagnevUtkozes)]
     public void Lezaras_barmelyik_adatkor_hibaja_eseten_hibas(AdatkorKuldesKimenet hibas)
     {
         var lezaras = AdatkorKuldesEredmeny.Lezaras(
