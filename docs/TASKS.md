@@ -27,16 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (a T-3.11 PR #38 nyitva)
-- **Utolsó lezárt feladat:** T-3.10 (#38386, PR #37, merge 2027-01-01 19:33). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 és a T-2.8 sorában.
-- **Folyamatban lévő feladat:** **T-3.11** (nem küldő kézi feladattípusok: StatuszLekerdezes, KuldesLezarasa, Kapcsolatteszt; FR-10, FR-15, FR-16, FR-17). #38387, ág `task/38387-T-3.11-kezi-tipusok`. Fázis: **PR #38 nyitva, review/merge-re vár.** Jóváhagyott terv (2027-01-01 21:08): FR-10 `EgyetAsync`, FR-15 `MegszakadtKuldesLezaras` (DI most), FR-16 kapcsolatteszt (DB `SELECT 1`, Deperson HTTP-elérhetőség (1A), DWH a legutóbbi `documentId`-ra (2A), JSON-séma (3) jóváhagyva; DI a T-2.5-ben), FR-17 szerződésteszt. SPEC 0.27 bevezetve (a döntések alapján; a felhasználó még átnézheti). A T-3.11 kettébontva (felhasználó, 2027-01-01): a küldést módosító típusok a T-3.11b-ben (OpenProject-azonosító még nincs).
-- **Nem commitolt változások:** nincs.
+- **Frissítve:** 2027-01-01 (a T-3.11 archiválva, a T-3.11b ága létrehozva, a terv előtt)
+- **Utolsó lezárt feladat:** T-3.11 (#38387, PR #38, merge 2027-01-01 21:37). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 sorában.
+- **Folyamatban lévő feladat:** **T-3.11b** (küldést módosító kézi típusok: DryRun, Ujrakuldes, LancUjrainditas; a PotloKuldes integrációs tesztje; FR-11 – FR-14, BR-33, BR-40). #38388, ág `task/38388-T-3.11b-kuldest-modosito`. Fázis: **terv még nincs**; az új sessionben a terv, jóváhagyásra.
+- **Nem commitolt változások:** nincs (az archiválás az ág első commitjában).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a PR #38 merge-e után archiválás (`tasks-done.md`), befejezési idő a Munkanaplóba; utána a T-3.11b (OpenProject-azonosító kell).
-- **A felhasználótól várt:** a PR #38 átnézése és merge-e (a SPEC 0.27 is benne).
-
+- **Következő lépés:** a T-3.11b terve (FR-11 – FR-14, BR-33, BR-40; a T-3.6 `KuldesFolyamat`, a T-3.11 végrehajtói és a T-1.14 `FeladatValidacio` döntései a `tasks-done.md`-ben).
+- **A felhasználótól várt:** `/clear`, utána a terv jóváhagyása.
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
@@ -75,7 +74,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.8 | #38384 | `task/38384-T-3.8-statuszlekerdezes` | 2027-01-01 15:50 | 2027-01-01 16:30 | 40p |
 | T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | 2027-01-01 18:31 | 44p |
 | T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | 2027-01-01 18:47 | 2027-01-01 19:33 | 46p |
-| T-3.11 | #38387 | `task/38387-T-3.11-kezi-tipusok` | 2027-01-01 21:08 | | |
+| T-3.11 | #38387 | `task/38387-T-3.11-kezi-tipusok` | 2027-01-01 21:08 | 2027-01-01 21:37 | 29p |
+| T-3.11b | #38388 | `task/38388-T-3.11b-kuldest-modosito` | | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -137,8 +137,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.11 | [~] Nem küldő kézi feladattípusok: StatuszLekerdezes (`KuldesLogId`-val egy küldésre vagy az összes függőre; a T-3.8 `StatuszLekerdezes` komponense), KuldesLezarasa (901 → 902, `AdminLezaras`), Kapcsolatteszt (DB, Deperson, DWH csak státuszlekérdezés) | FR-10, FR-15, FR-16, FR-17 | típusonként integrációs teszt |
-| T-3.11b | [ ] Küldést módosító kézi feladattípusok: DryRun (csomag, feltöltés és lánc-módosítás nélkül), Ujrakuldes (`KuldesSorszama + 1`), LancUjrainditas (`RESET_CHECKSUM`); a PotloKuldes (T-3.6) integrációs tesztje | FR-11 – FR-14, BR-33, BR-40 → T-3.11 | típusonként integrációs teszt; a dry-run nem módosítja a `KuldesLog`-ot |
+| T-3.11b | [~] Küldést módosító kézi feladattípusok: DryRun (csomag, feltöltés és lánc-módosítás nélkül), Ujrakuldes (`KuldesSorszama + 1`), LancUjrainditas (`RESET_CHECKSUM`); a PotloKuldes (T-3.6) integrációs tesztje | FR-11 – FR-14, BR-33, BR-40 → T-3.11 | típusonként integrációs teszt; a dry-run nem módosítja a `KuldesLog`-ot |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
 | T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás (a T-3.9 `IEgyeztetesRepository.EgyeztetestVegrehajtAsync`-ja használható), elavult előnézet elutasítása (a T-1.14 óta ide tartozik, nem a T-3.9-be), `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
 | T-3.13 | [ ] CLI: `run-once <feladattípus> [--adatkor] [--dry-run]`, `KuldesFeladat` naplózással; `migrate` (a T-3.1 `SemaMigralo.MigralAsync`, D-13) | 9.4/6 | UI nélkül pótló küldés indítható |
@@ -221,7 +220,7 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 |---|---|---|---|
 | NY-02 | 6-os státusz, státuszszöveg formátuma | DWH support | T-1.11 |
 | NY-03 | hibanapló kódoszlopa | DWH support | T-1.11 |
-| NY-04 | ismételt küldés checksumja | DWH support | T-3.11 (Ujrakuldes) |
+| NY-04 | ismételt küldés checksumja | DWH support | T-3.11b (Ujrakuldes) |
 | NY-05 | timeout utáni „A csomag már létezik.” | DWH support | T-3.10 |
 | NY-06 | Deperson DB, salt, verzió | üzemeltetés, ASP Keret | T-5.1 – T-5.4 |
 | NY-07 | `egyeb_uzem_azon` bevezetése | DWH support, adatvédelem | T-8.5 |
