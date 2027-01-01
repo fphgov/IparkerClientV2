@@ -165,6 +165,12 @@ public sealed class FeladatValidacioTests
     }
 
     [Fact]
+    public void FR03_utemezett_StatuszLekerdezes_fuggo_kuldes_nelkul_is_ervenyes()
+    {
+        AssertErvenyes(Ellenoriz(new(FeladatTipus.StatuszLekerdezes, FeladatForras.Utemezett, AdatkorId: Szallas)));
+    }
+
+    [Fact]
     public void FR11_PotloKuldes_ervenyes_a_BR10_szerinti_idoszakkal()
     {
         var eredmeny = Ellenoriz(Kezi(FeladatTipus.PotloKuldes));

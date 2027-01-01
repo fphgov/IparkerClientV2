@@ -9,6 +9,7 @@ using Iparker.Dwh.Core.Formazas;
 using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Lanc;
 using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Statusz;
 using static Iparker.Dwh.Core.Allapot.FolyamatStatusz;
 
 namespace Iparker.Dwh.Core.Kuldes;
@@ -40,6 +41,7 @@ public sealed class KuldesFolyamat
     private readonly ICsomagtar _csomagtar;
     private readonly IDwhFeltolto _feltolto;
     private readonly IHibaNaplo _hibaNaplo;
+    private readonly IStatuszLekerdezes _statusz;
     private readonly KuldesBeallitasok _beallitasok;
     private readonly TimeProvider _ido;
     private readonly TimeZoneInfo _zona;
@@ -52,6 +54,7 @@ public sealed class KuldesFolyamat
     /// <param name="csomagtar">A csomagtár.</param>
     /// <param name="feltolto">A DWH feltöltés.</param>
     /// <param name="hibaNaplo">Az <c>ERRORS</c> hibanapló.</param>
+    /// <param name="statusz">A függő küldés státuszlekérdezése (BR-51).</param>
     /// <param name="beallitasok">A metaadatok konfigurációs értékei.</param>
     /// <param name="ido">Az idő forrása (NFR-20).</param>
     /// <param name="zona">Az üzleti időzóna (Europe/Budapest).</param>
@@ -63,6 +66,7 @@ public sealed class KuldesFolyamat
         ICsomagtar csomagtar,
         IDwhFeltolto feltolto,
         IHibaNaplo hibaNaplo,
+        IStatuszLekerdezes statusz,
         KuldesBeallitasok beallitasok,
         TimeProvider ido,
         TimeZoneInfo zona)
@@ -74,6 +78,7 @@ public sealed class KuldesFolyamat
         ArgumentNullException.ThrowIfNull(csomagtar);
         ArgumentNullException.ThrowIfNull(feltolto);
         ArgumentNullException.ThrowIfNull(hibaNaplo);
+        ArgumentNullException.ThrowIfNull(statusz);
         ArgumentNullException.ThrowIfNull(beallitasok);
         ArgumentNullException.ThrowIfNull(ido);
         ArgumentNullException.ThrowIfNull(zona);
@@ -84,6 +89,7 @@ public sealed class KuldesFolyamat
         _csomagtar = csomagtar;
         _feltolto = feltolto;
         _hibaNaplo = hibaNaplo;
+        _statusz = statusz;
         _beallitasok = beallitasok;
         _ido = ido;
         _zona = zona;
@@ -91,7 +97,9 @@ public sealed class KuldesFolyamat
 
     /// <summary>
     /// A napi küldés egy adatkörre (FR-01, FR-02): a feltételt a láncot módosító feladatok szabályával dönti el
-    /// (<see cref="FeladatValidacio.KuldesElott"/>), és ha van küldendő időszak, küld.
+    /// (<see cref="FeladatValidacio.KuldesElott"/>), és ha van küldendő időszak, küld. Függő (3, 0) küldésnél előbb egyszer
+    /// lekérdezi a státuszt (BR-51). Függő (3, 0) küldésnél előbb egyszer\r
+    /// lekérdezi a státuszt (BR-51).
     /// </summary>
     /// <param name="adatkor">Az adatkör.</param>
     /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
@@ -100,31 +108,29 @@ public sealed class KuldesFolyamat
     {
         ArgumentNullException.ThrowIfNull(adatkor);
 
+        var tegnap = UzletiNap.Tegnap(_ido, _zona);
         var kuldesek = await _kuldesek.FeladatKuldesekAsync(adatkor.AdatkorId, cancellationToken).ConfigureAwait(false);
-        var dontes = FeladatValidacio.KuldesElott(kuldesek, UzletiNap.Tegnap(_ido, _zona));
-        if (dontes is FeladatValidacioEredmeny.Ervenyes { Idoszak: { } idoszak })
+        var dontes = FeladatValidacio.KuldesElott(kuldesek, tegnap);
+
+        // BR-51: ha a küldést csak feltöltött (3, 0) küldés akadályozza, a státuszt egyszer lekérdezi, és újra dönt; ha a
+        // küldés ezzel lezárult, a napi küldés a szokásos módon folytatódik. A helyi (1, 2) küldést a BR-55 rendezi.
+        IReadOnlyList<StatuszLekerdezesEredmeny>? statuszok = null;
+        if (Okok(dontes).Contains(FeladatHibaOka.FolyamatbanLevoKuldes)
+            && !kuldesek.Any(k => k.FolyamatStatuszId is Csomagelokeszites or KuldesInditasa))
         {
-            return await KuldAsync(adatkor, idoszak, kuldesFeladatId, cancellationToken).ConfigureAwait(false);
+            var lista = new List<StatuszLekerdezesEredmeny>();
+            foreach (var fuggo in kuldesek.Where(k => StatuszLekerdezes.FuggoE(k.FolyamatStatuszId)).OrderBy(k => k.KuldesLogId))
+            {
+                lista.Add(await _statusz.LekerdezAsync(fuggo, kuldesFeladatId, cancellationToken).ConfigureAwait(false));
+            }
+
+            statuszok = lista;
+            kuldesek = await _kuldesek.FeladatKuldesekAsync(adatkor.AdatkorId, cancellationToken).ConfigureAwait(false);
+            dontes = FeladatValidacio.KuldesElott(kuldesek, tegnap);
         }
 
-        var okok = dontes is FeladatValidacioEredmeny.Ervenytelen e ? e.Okok : [];
-        if (okok.All(o => o is FeladatHibaOka.LancNaprakesz))
-        {
-            return new(adatkor.Kod, AdatkorKuldesKimenet.Naprakesz, "A lánc naprakész, nincs teendő (BR-10).");
-        }
-
-        // BR-51, FR-05: függő küldés mellett nincs új küldés; a státuszt az esti lekérdezés kérdezi le (FR-03).
-        if (okok.Contains(FeladatHibaOka.FolyamatbanLevoKuldes)
-            && okok.All(o => o is FeladatHibaOka.FolyamatbanLevoKuldes or FeladatHibaOka.LancNaprakesz))
-        {
-            return new(adatkor.Kod, AdatkorKuldesKimenet.FuggoMiattKihagyva, "Függő küldés miatt kihagyva (BR-51).", Okok: okok);
-        }
-
-        return new(
-            adatkor.Kod,
-            AdatkorKuldesKimenet.Blokkolt,
-            "A küldés nem indítható: " + string.Join(", ", okok) + ".",
-            Okok: okok);
+        var eredmeny = await DontesSzerintAsync(adatkor, dontes, kuldesFeladatId, cancellationToken).ConfigureAwait(false);
+        return statuszok is null ? eredmeny : eredmeny with { Statuszok = statuszok };
     }
 
     /// <summary>Elküldi az adatkör csomagját a megadott, már ellenőrzött időszakra (FR-01, FR-11).</summary>
@@ -229,6 +235,9 @@ public sealed class KuldesFolyamat
         return await FeltoltesUtanAsync(kuldes, csomag.Ures, feltoltes, cancellationToken).ConfigureAwait(false);
     }
 
+    private static IReadOnlyList<FeladatHibaOka> Okok(FeladatValidacioEredmeny dontes) =>
+        dontes is FeladatValidacioEredmeny.Ervenytelen e ? e.Okok : [];
+
     // A régi kliens fileName paramétere: a csomagnév kiterjesztés nélkül, az _n utótaggal.
     private static string CsomagMappa(string csomagNev) => csomagNev[..^TarGzKiterjesztes.Length];
 
@@ -239,6 +248,37 @@ public sealed class KuldesFolyamat
         DepersonHibaException or MezoFormazasException => $"{ex.Message} ({ex.GetType().Name})",
         _ => $"váratlan hiba ({ex.GetType().Name}); a részletek az ERRORS táblában és a worker naplójában.",
     };
+
+    private async Task<AdatkorKuldesEredmeny> DontesSzerintAsync(
+        AdatkorLeiro adatkor,
+        FeladatValidacioEredmeny dontes,
+        int kuldesFeladatId,
+        CancellationToken cancellationToken)
+    {
+        if (dontes is FeladatValidacioEredmeny.Ervenyes { Idoszak: { } idoszak })
+        {
+            return await KuldAsync(adatkor, idoszak, kuldesFeladatId, cancellationToken).ConfigureAwait(false);
+        }
+
+        var okok = Okok(dontes);
+        if (okok.All(o => o is FeladatHibaOka.LancNaprakesz))
+        {
+            return new(adatkor.Kod, AdatkorKuldesKimenet.Naprakesz, "A lánc naprakész, nincs teendő (BR-10).");
+        }
+
+        // BR-51, FR-05: függő küldés mellett nincs új küldés; a státuszt az esti lekérdezés kérdezi le újra (FR-03).
+        if (okok.Contains(FeladatHibaOka.FolyamatbanLevoKuldes)
+            && okok.All(o => o is FeladatHibaOka.FolyamatbanLevoKuldes or FeladatHibaOka.LancNaprakesz))
+        {
+            return new(adatkor.Kod, AdatkorKuldesKimenet.FuggoMiattKihagyva, "Függő küldés miatt kihagyva (BR-51).", Okok: okok);
+        }
+
+        return new(
+            adatkor.Kod,
+            AdatkorKuldesKimenet.Blokkolt,
+            "A küldés nem indítható: " + string.Join(", ", okok) + ".",
+            Okok: okok);
+    }
 
     private async Task<AdatkorKuldesEredmeny> FeltoltesUtanAsync(
         Kuldes kuldes,

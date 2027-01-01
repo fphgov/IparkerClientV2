@@ -7,6 +7,7 @@ using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Indulas;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Core.Szivveres;
 using Iparker.Dwh.Core.Zarolas;
 using Iparker.Dwh.Infrastructure.Adatbazis;
@@ -17,6 +18,7 @@ using Iparker.Dwh.Infrastructure.Feladat;
 using Iparker.Dwh.Infrastructure.Kuldes;
 using Iparker.Dwh.Infrastructure.Levalogatas;
 using Iparker.Dwh.Infrastructure.Migracio;
+using Iparker.Dwh.Infrastructure.Statusz;
 using Iparker.Dwh.Infrastructure.Szivveres;
 using Iparker.Dwh.Infrastructure.Tls;
 using Iparker.Dwh.Infrastructure.Zarolas;
@@ -64,6 +66,7 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<IKuldesFeladatRepository, SqlKuldesFeladatRepository>();
         services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
         services.AddSingleton<ICsomagtar, SqlCsomagtar>();
+        services.AddSingleton<IDwhHibanaploRepository, SqlDwhHibanaploRepository>();
         services.AddSingleton<IKuldesiZar, SqlKuldesiZar>();
         services.AddSingleton<IWorkerAllapotRepository, SqlWorkerAllapotRepository>();
         services.AddSingleton(sp => new SemaMigralo(Ertek<AdatbazisOptions>(sp).Iparker, sp.GetRequiredService<ILogger<SemaMigralo>>()));
@@ -94,8 +97,9 @@ public static class IparkerDwhServiceCollectionExtensions
         // Ütemező (9.4/1, D-12): az indulási ellenőrzések után indul.
         services.AddHostedService<Utemezo>();
 
-        // Küldési folyamat (9.4/3): a metaadatok konfigurációs értékei (7.1). A KuldesFolyamat és a NapiKuldes/PotloKuldes
-        // végrehajtó a DWH SOAP klienssel (IDwhFeltolto) együtt kerül be (T-2.5); addig ezek a feladatok NincsVegrehajto-val zárulnak.
+        // Küldési folyamat (9.4/3): a metaadatok konfigurációs értékei (7.1). A KuldesFolyamat, a StatuszLekerdezes és a
+        // NapiKuldes/PotloKuldes/StatuszLekerdezes végrehajtó a DWH SOAP klienssel (IDwhFeltolto, IDwhStatusz) együtt kerül be
+        // (T-2.5); addig ezek a feladatok NincsVegrehajto-val zárulnak.
         services.AddSingleton(sp =>
         {
             var dwh = Ertek<DwhOptions>(sp);

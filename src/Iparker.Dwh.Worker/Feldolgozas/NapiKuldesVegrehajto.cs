@@ -27,6 +27,13 @@ public sealed class NapiKuldesVegrehajto(KuldesFolyamat folyamat, ILogger<NapiKu
         foreach (var adatkor in adatkorok)
         {
             var eredmeny = await folyamat.NapiAsync(adatkor, feladat.KuldesFeladatId, cancellationToken).ConfigureAwait(false);
+
+            // BR-51: a küldés előtti státuszlekérdezések.
+            foreach (var statusz in eredmeny.Statuszok ?? [])
+            {
+                StatuszEsemenyek.Naploz(logger, feladat.KuldesFeladatId, statusz);
+            }
+
             KuldesEsemenyek.Naploz(logger, feladat.KuldesFeladatId, eredmeny);
             eredmenyek.Add(eredmeny);
         }

@@ -4,8 +4,10 @@ using System.Text;
 using Dapper;
 using Iparker.Dwh.Core.Adatkorok;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Lanc;
+using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Infrastructure.Adatbazis;
 using Iparker.Dwh.Infrastructure.Csomag;
 using Iparker.Dwh.Infrastructure.Deperszonalizalas;
@@ -273,6 +275,7 @@ public sealed class KuldesFolyamatIntegraciosTests : IDisposable
             new SqlCsomagtar(kapcsolat, ido, _zona),
             _feltolto,
             new SqlHibaNaplo(kapcsolat, ido, _zona),
+            new TiltottStatusz(),
             new KuldesBeallitasok("735638", "735638", "1.0", "1.0.622.0"),
             ido,
             _zona);
@@ -281,6 +284,16 @@ public sealed class KuldesFolyamatIntegraciosTests : IDisposable
     private sealed record CsomagSor(int? KuldesLogId, int KuldesFeladatId, string Fajlnev, byte[] Tartalom, int Meret, DateTime Letrehozva);
 
     private sealed record KuldesSor(int Id, int FolyamatStatuszId, string? Checksum, bool Ures, string? UzenetAzonosito, int? VarakozasiIdo, string FeladasAzonosito);
+
+    // Ezekben az esetekben nincs függő küldés; a BR-51 státuszlekérdezés a StatuszLekerdezesIntegraciosTests-ben.
+    private sealed class TiltottStatusz : IStatuszLekerdezes
+    {
+        public Task<StatuszLekerdezesEredmeny> LekerdezAsync(FeladatKuldes kuldes, int kuldesFeladatId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StatuszLekerdezesEredmeny>> FuggoketAsync(int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
 
     private sealed class KamuFeltolto : IDwhFeltolto
     {

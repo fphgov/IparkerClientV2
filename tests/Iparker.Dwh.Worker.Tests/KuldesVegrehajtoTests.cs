@@ -6,6 +6,7 @@ using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Worker.Feldolgozas;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -99,6 +100,20 @@ public sealed class KuldesVegrehajtoTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => Potlo().VegrehajtAsync(Feladat(FeladatTipus.PotloKuldes, FeladatForras.Kezi) with { Idoszak = _naprakesz }, Ct));
     }
 
+    [Fact]
+    public async Task BR51_a_kuldes_elotti_statuszlekerdezes_is_naplozodik_a_kuldes_esemenye_elott()
+    {
+        _kuldesek.Kuldesek.Add(new FeladatKuldes(2, AdatkorLeirok.Uzlet.AdatkorId, _naprakesz, FolyamatStatusz.Feltoltve, "DOC-7"));
+
+        var lezaras = await Napi().VegrehajtAsync(Feladat(FeladatTipus.NapiKuldes, FeladatForras.Utemezett, AdatkorLeirok.Uzlet.AdatkorId), Ct);
+
+        Assert.True(lezaras.Sikeres);
+        Assert.Equal(
+            [(LogLevel.Information, StatuszEsemenyek.Lezarult), (LogLevel.Information, KuldesEsemenyek.Naprakesz)],
+            _naplo.Bejegyzesek.Select(b => (b.Szint, b.Esemeny)));
+        Assert.Contains("DocumentId DOC-7", _naplo.Bejegyzesek[0].Uzenet, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(AdatkorKuldesKimenet.FuggoMiattKihagyva, LogLevel.Information, KuldesEsemenyek.FuggoMiattKihagyva)]
     [InlineData(AdatkorKuldesKimenet.Sikertelen, LogLevel.Error, KuldesEsemenyek.Sikertelen)]
@@ -129,6 +144,7 @@ public sealed class KuldesVegrehajtoTests : IDisposable
         new TiltottCsomagtar(),
         new AtvevoFeltolto(),
         new TiltottHibaNaplo(),
+        new KamuStatusz(_kuldesek),
         new KuldesBeallitasok("735638", "735638", "1.0", "1.0.622.0"),
         new FakeTimeProvider(_most),
         TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
@@ -194,6 +210,21 @@ public sealed class KuldesVegrehajtoTests : IDisposable
     {
         public Task<FeltoltesEredmeny> FeltoltAsync(FeltoltesMetaadat metaadat, ReadOnlyMemory<byte>? tartalom, CancellationToken cancellationToken) =>
             Task.FromResult<FeltoltesEredmeny>(new FeltoltesEredmeny.Atvett("DOC-1", null));
+    }
+
+    // A függő küldést a DWH sikeresnek jelzi (BR-51).
+    private sealed class KamuStatusz(KamuKuldesek kuldesek) : IStatuszLekerdezes
+    {
+        public Task<StatuszLekerdezesEredmeny> LekerdezAsync(FeladatKuldes kuldes, int kuldesFeladatId, CancellationToken cancellationToken)
+        {
+            var i = kuldesek.Kuldesek.FindIndex(k => k.KuldesLogId == kuldes.KuldesLogId);
+            kuldesek.Kuldesek[i] = kuldes with { FolyamatStatuszId = FolyamatStatusz.Sikeres };
+            return Task.FromResult(new StatuszLekerdezesEredmeny(
+                kuldes.KuldesLogId, "UZLET", kuldes.UzenetAzonosito, StatuszLekerdezesKimenet.Lezarult, kuldes.FolyamatStatuszId, FolyamatStatusz.Sikeres, "DWH-státusz: 50"));
+        }
+
+        public Task<IReadOnlyList<StatuszLekerdezesEredmeny>> FuggoketAsync(int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class TiltottHibaNaplo : IHibaNaplo
