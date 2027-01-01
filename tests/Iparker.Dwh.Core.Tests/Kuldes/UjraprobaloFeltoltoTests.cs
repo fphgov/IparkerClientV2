@@ -27,6 +27,7 @@ public sealed class UjraprobaloFeltoltoTests
     private static readonly FeltoltesKiserletEredmeny _idotullepes = new FeltoltesKiserletEredmeny.ValaszNelkul("időtúllépés");
     private static readonly FeltoltesKiserletEredmeny _dns = new FeltoltesKiserletEredmeny.NemJutottEl(HibaJelleg.HalozatiHiba, "DNS");
     private static readonly FeltoltesKiserletEredmeny _atvett = new FeltoltesKiserletEredmeny.Atvett("DOC-7", 120);
+    private static readonly FeltoltesKiserletEredmeny _marLetezik = new FeltoltesKiserletEredmeny.Valaszolt(HibaJelleg.SoapUzletiFault, null, "A csomag már létezik.");
 
     private readonly FakeTimeProvider _ido = new(_kezdet);
 
@@ -88,15 +89,60 @@ public sealed class UjraprobaloFeltoltoTests
     }
 
     [Fact]
-    public async Task BR60b_valasz_nelkuli_kiserlet_utani_elutasitas_903_mert_a_csomag_valoszinuleg_megerkezett()
+    public async Task BR60b_valasz_nelkuli_kiserlet_utani_mar_letezik_a_csomag_valoszinuleg_megerkezett()
     {
-        var kiserlet = new KamuKiserlet(_ido, _idotullepes, new FeltoltesKiserletEredmeny.Valaszolt(HibaJelleg.SoapUzletiFault, null, "A csomag már létezik."));
+        var kiserlet = new KamuKiserlet(_ido, _idotullepes, _marLetezik);
 
         var eredmeny = await FuttatAsync(Feltolto(kiserlet, 5).FeltoltAsync(_metaadat, null, Ct));
 
-        var bizonytalan = Assert.IsType<FeltoltesEredmeny.Bizonytalan>(eredmeny);
+        var marLetezik = Assert.IsType<FeltoltesEredmeny.MarLetezik>(eredmeny);
+        Assert.True(marLetezik.ElozoKiserletValaszNelkul);
         Assert.Equal(2, kiserlet.Hivasok.Count);
-        Assert.Contains("A csomag már létezik.", bizonytalan.Ok, StringComparison.Ordinal);
+        Assert.Contains("A csomag már létezik.", marLetezik.Ok, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BR60b_elso_valaszra_mar_letezik_csomagnev_utkozes_ujraprobalas_nelkul()
+    {
+        var kiserlet = new KamuKiserlet(_ido, _marLetezik);
+
+        var eredmeny = await FuttatAsync(Feltolto(kiserlet, 5).FeltoltAsync(_metaadat, null, Ct));
+
+        var marLetezik = Assert.IsType<FeltoltesEredmeny.MarLetezik>(eredmeny);
+        Assert.False(marLetezik.ElozoKiserletValaszNelkul);
+        Assert.Single(kiserlet.Hivasok);
+    }
+
+    [Fact]
+    public async Task BR60b_a_szerverig_el_nem_jutott_kiserlet_utani_mar_letezik_is_csomagnev_utkozes()
+    {
+        var kiserlet = new KamuKiserlet(_ido, _dns, _marLetezik);
+
+        var eredmeny = await FuttatAsync(Feltolto(kiserlet, 5).FeltoltAsync(_metaadat, null, Ct));
+
+        Assert.False(Assert.IsType<FeltoltesEredmeny.MarLetezik>(eredmeny).ElozoKiserletValaszNelkul);
+        Assert.Equal(2, kiserlet.Hivasok.Count);
+    }
+
+    [Fact]
+    public async Task BR57_BR60b_valasz_nelkuli_kiserlet_utan_mas_fault_903_marad()
+    {
+        var kiserlet = new KamuKiserlet(_ido, _idotullepes, new FeltoltesKiserletEredmeny.Valaszolt(HibaJelleg.SoapUzletiFault, null, "Hibás fájl név"));
+
+        var eredmeny = await FuttatAsync(Feltolto(kiserlet, 5).FeltoltAsync(_metaadat, null, Ct));
+
+        Assert.IsType<FeltoltesEredmeny.Bizonytalan>(eredmeny);
+        Assert.Equal(2, kiserlet.Hivasok.Count);
+    }
+
+    [Fact]
+    public async Task BR60b_a_mar_letezik_szoveg_csak_uzleti_faultkent_szamit()
+    {
+        var kiserlet = new KamuKiserlet(_ido, new FeltoltesKiserletEredmeny.Valaszolt(HibaJelleg.HttpStatusz, 400, "A csomag már létezik."));
+
+        var eredmeny = await FuttatAsync(Feltolto(kiserlet, 5).FeltoltAsync(_metaadat, null, Ct));
+
+        Assert.IsType<FeltoltesEredmeny.Elutasitva>(eredmeny);
     }
 
     [Theory]

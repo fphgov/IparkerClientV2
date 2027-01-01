@@ -6,7 +6,10 @@ namespace Iparker.Dwh.Core.Kuldes;
 /// </summary>
 /// <remarks>
 /// A hálózati és a DWH-oldali hibát eredményként adja vissza, a kivételből a <see cref="Hibakezeles.HibaJelleg"/>-et a
-/// megvalósítás képezi (BR-60). Kivétel csak programhiba; a megszakítást (az időkorlát is ez) továbbengedi.
+/// megvalósítás képezi (BR-60). Üzleti SOAP faultnál (<see cref="Hibakezeles.HibaJelleg.SoapUzletiFault"/>) az
+/// <see cref="FeltoltesKiserletEredmeny.Valaszolt.Ok"/> a fault szövege változatlanul, mert a felismerés abból történik
+/// (<see cref="Hibakezeles.DwhFault"/>, BR-60a, BR-60b). Kivétel csak programhiba; a megszakítást (az időkorlát is ez)
+/// továbbengedi.
 /// </remarks>
 public interface IDwhFeltoltesKiserlet
 {

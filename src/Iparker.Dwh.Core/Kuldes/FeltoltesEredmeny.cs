@@ -16,6 +16,15 @@ public abstract record FeltoltesEredmeny
     /// <param name="Ok">A fault szövege; személyes adatot nem tartalmaz.</param>
     public sealed record Elutasitva(string Ok) : FeltoltesEredmeny;
 
+    /// <summary>
+    /// A DWH „A csomag már létezik.” faulttal utasította el (BR-60b, BR-14). Válasz nélküli kísérlet után a csomag
+    /// valószínűleg az előző kísérletben megérkezett → 901 (admin döntés); egyébként a BR-14 sérült (programhiba) → 60 és
+    /// riasztás.
+    /// </summary>
+    /// <param name="Ok">Az összegzés a fault szövegével.</param>
+    /// <param name="ElozoKiserletValaszNelkul">Volt-e korábbi, válasz nélkül maradt kísérlet (BR-57).</param>
+    public sealed record MarLetezik(string Ok, bool ElozoKiserletValaszNelkul) : FeltoltesEredmeny;
+
     /// <summary>Egyik kísérlet sem jutott el a szerverig (DNS, TCP-kapcsolódás, TLS, BR-61) → 60.</summary>
     /// <param name="Ok">A hiba oka.</param>
     public sealed record NemJutottEl(string Ok) : FeltoltesEredmeny;

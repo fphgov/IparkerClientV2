@@ -30,6 +30,14 @@ public static partial class KuldesEsemenyek
     /// <summary>A feltöltés váratlan hibával megszakadt, 901 (BR-55; <c>Error</c>, riasztási pont).</summary>
     public const int Megszakadt = 1307;
 
+    /// <summary>
+    /// „A csomag már létezik.” válasz nélküli kísérlet után, 901 (BR-60b; <c>Error</c>, riasztási pont: admin döntés).
+    /// </summary>
+    public const int MarLetezik = 1308;
+
+    /// <summary>„A csomag már létezik.” az első válaszra, 60: a BR-14 sérült (BR-60b; <c>Error</c>, riasztási pont).</summary>
+    public const int CsomagnevUtkozes = 1309;
+
     /// <summary>Naplózza az adatkör küldésének eredményét a kimenet szerinti eseménnyel.</summary>
     /// <param name="logger">A napló.</param>
     /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
@@ -61,6 +69,12 @@ public static partial class KuldesEsemenyek
             case AdatkorKuldesKimenet.Megszakadt:
                 MegszakadtNaplo(logger, e.Kivetel, e.AdatkorKod, kuldesFeladatId, e.KuldesLogId, e.FeladasAzonosito);
                 break;
+            case AdatkorKuldesKimenet.MarLetezik:
+                MarLetezikNaplo(logger, e.AdatkorKod, kuldesFeladatId, e.KuldesLogId, e.FeladasAzonosito, e.Csomagnev, e.Uzenet);
+                break;
+            case AdatkorKuldesKimenet.CsomagnevUtkozes:
+                CsomagnevUtkozesNaplo(logger, e.AdatkorKod, kuldesFeladatId, e.KuldesLogId, e.FeladasAzonosito, e.Csomagnev, e.Uzenet);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(e), e.Kimenet, "Ismeretlen kimenet.");
         }
@@ -86,4 +100,10 @@ public static partial class KuldesEsemenyek
 
     [LoggerMessage(EventId = Megszakadt, Level = LogLevel.Error, Message = "A feltöltés váratlan hibával megszakadt (901, BR-55): {Adatkor} (KuldesFeladatId {KuldesFeladatId}, KuldesLogId {KuldesLogId}, FeladasAzonosito {FeladasAzonosito}).")]
     private static partial void MegszakadtNaplo(ILogger logger, Exception? kivetel, string adatkor, int kuldesFeladatId, int? kuldesLogId, Guid? feladasAzonosito);
+
+    [LoggerMessage(EventId = MarLetezik, Level = LogLevel.Error, Message = "A csomag már létezik, az állapota nem kérdezhető; admin döntés kell (901, BR-60b): {Adatkor} (KuldesFeladatId {KuldesFeladatId}, KuldesLogId {KuldesLogId}, FeladasAzonosito {FeladasAzonosito}, {Csomagnev}): {Ok}")]
+    private static partial void MarLetezikNaplo(ILogger logger, string adatkor, int kuldesFeladatId, int? kuldesLogId, Guid? feladasAzonosito, string? csomagnev, string ok);
+
+    [LoggerMessage(EventId = CsomagnevUtkozes, Level = LogLevel.Error, Message = "Csomagnév-ütközés, a BR-14 sérült (60, BR-60b): {Adatkor} (KuldesFeladatId {KuldesFeladatId}, KuldesLogId {KuldesLogId}, FeladasAzonosito {FeladasAzonosito}, {Csomagnev}): {Ok}")]
+    private static partial void CsomagnevUtkozesNaplo(ILogger logger, string adatkor, int kuldesFeladatId, int? kuldesLogId, Guid? feladasAzonosito, string? csomagnev, string ok);
 }

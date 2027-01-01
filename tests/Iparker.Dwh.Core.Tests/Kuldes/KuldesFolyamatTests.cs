@@ -348,6 +348,47 @@ public sealed class KuldesFolyamatTests
     }
 
     [Fact]
+    public async Task BR60a_metaadat_fault_eseten_60_es_a_fault_szovege_az_esemenybe_es_az_ERRORS_ba_kerul()
+    {
+        const string Fault = "A fájlnév és a metadatok nem egyeznek (időszaktól)";
+        _feltolto.Eredmeny = new FeltoltesEredmeny.Elutasitva(Fault);
+
+        var eredmeny = await Folyamat().KuldAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Sikertelen, eredmeny.Kimenet);
+        Assert.Contains(Fault, _kuldesek.Valtasok[^1].Valtas.EsemenyUzenet, StringComparison.Ordinal);
+        Assert.Contains(Fault, Assert.Single(_hibaNaplo.Bejegyzesek).Uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BR60b_valasz_nelkuli_kiserlet_utani_mar_letezik_901_admin_dontessel()
+    {
+        _feltolto.Eredmeny = new FeltoltesEredmeny.MarLetezik("2 kísérlet, ebből 1 válasz nélkül; az utolsó: A csomag már létezik.", ElozoKiserletValaszNelkul: true);
+
+        var eredmeny = await Folyamat().KuldAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.MarLetezik, eredmeny.Kimenet);
+        Assert.False(eredmeny.Rendben);
+        Assert.Equal([Csomagelokeszites, KuldesInditasa, Megszakadt], _kuldesek.Allapotok);
+        Assert.Contains("admin döntés", eredmeny.Uzenet, StringComparison.Ordinal);
+        Assert.Contains("A csomag már létezik.", Assert.Single(_hibaNaplo.Bejegyzesek).Uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BR60b_BR14_elso_valaszra_mar_letezik_60_csomagnev_utkozes()
+    {
+        _feltolto.Eredmeny = new FeltoltesEredmeny.MarLetezik("1 kísérlet, ebből 0 válasz nélkül; az utolsó: A csomag már létezik.", ElozoKiserletValaszNelkul: false);
+
+        var eredmeny = await Folyamat().KuldAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.CsomagnevUtkozes, eredmeny.Kimenet);
+        Assert.False(eredmeny.Rendben);
+        Assert.Equal([Csomagelokeszites, KuldesInditasa, SikertelenFeltoltes], _kuldesek.Allapotok);
+        Assert.Contains("BR-14", eredmeny.Uzenet, StringComparison.Ordinal);
+        Assert.Single(_hibaNaplo.Bejegyzesek);
+    }
+
+    [Fact]
     public async Task BR61_a_szerverig_el_nem_jutott_feltoltes_60()
     {
         _feltolto.Eredmeny = new FeltoltesEredmeny.NemJutottEl("DNS");

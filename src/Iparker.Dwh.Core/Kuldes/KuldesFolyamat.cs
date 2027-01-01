@@ -314,6 +314,19 @@ public sealed class KuldesFolyamat
                 await LezarAsync(kuldes, KuldesInditasa, Bizonytalan, uzenet, null, cancellationToken).ConfigureAwait(false);
                 return kuldes.Eredmeny(AdatkorKuldesKimenet.Bizonytalan, uzenet, ures);
 
+            // BR-60b (0.26): a GetDocumentStatusByFilename (NY-19, T-2.8) nélkül az állapot nem kérdezhető → 901, admin döntés.
+            case FeltoltesEredmeny.MarLetezik { ElozoKiserletValaszNelkul: true } marLetezik:
+                var megszakadt = "A csomag már létezik: valószínűleg az előző, válasz nélküli kísérletben megérkezett, "
+                    + "az állapota nem kérdezhető; admin döntés kell (BR-60b, BR-55): " + marLetezik.Ok;
+                await LezarAsync(kuldes, KuldesInditasa, Megszakadt, megszakadt, null, cancellationToken).ConfigureAwait(false);
+                return kuldes.Eredmeny(AdatkorKuldesKimenet.MarLetezik, megszakadt, ures);
+
+            // BR-60b (0.26): első válaszra a BR-14 sérült; a DWH elutasította → 60, a következő küldés új sorszámmal megy.
+            case FeltoltesEredmeny.MarLetezik utkozes:
+                var sikertelen = "A csomagnév már szerepel a DWH-ban, a BR-14 sérült (programhiba, BR-60b): " + utkozes.Ok;
+                await LezarAsync(kuldes, KuldesInditasa, SikertelenFeltoltes, sikertelen, null, cancellationToken).ConfigureAwait(false);
+                return kuldes.Eredmeny(AdatkorKuldesKimenet.CsomagnevUtkozes, sikertelen, ures);
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(feltoltes), feltoltes, "Ismeretlen feltöltési eredmény.");
         }

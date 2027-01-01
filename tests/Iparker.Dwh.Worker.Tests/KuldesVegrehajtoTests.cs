@@ -119,6 +119,8 @@ public sealed class KuldesVegrehajtoTests : IDisposable
     [InlineData(AdatkorKuldesKimenet.Sikertelen, LogLevel.Error, KuldesEsemenyek.Sikertelen)]
     [InlineData(AdatkorKuldesKimenet.Bizonytalan, LogLevel.Warning, KuldesEsemenyek.Bizonytalan)]
     [InlineData(AdatkorKuldesKimenet.Megszakadt, LogLevel.Error, KuldesEsemenyek.Megszakadt)]
+    [InlineData(AdatkorKuldesKimenet.MarLetezik, LogLevel.Error, KuldesEsemenyek.MarLetezik)]
+    [InlineData(AdatkorKuldesKimenet.CsomagnevUtkozes, LogLevel.Error, KuldesEsemenyek.CsomagnevUtkozes)]
     public void NFR30_a_kimenet_eseme_es_szintje_stabil(AdatkorKuldesKimenet kimenet, LogLevel szint, int esemeny)
     {
         KuldesEsemenyek.Naploz(_naplo, 9, new AdatkorKuldesEredmeny("szallas", kimenet, "ok", KuldesLogId: 5, FeladasAzonosito: Guid.Empty));

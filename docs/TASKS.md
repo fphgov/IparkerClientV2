@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.9 kód, tesztek és dokumentáció kész, zöld)
-- **Utolsó lezárt feladat:** T-3.8 (#38384, PR #35, merge 2027-01-01 16:30). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5, T-3.11, T-3.15 és T-1.11 sorában.
-- **Folyamatban lévő feladat:** **T-3.9** (automatikus egyeztetés bekötése; FR-08, 6.9a, BR-59b, BR-59c). #38385, ág `task/38385-T-3.9-egyeztetes`. Fázis: **PR #36 nyitva, review/merge-re vár.** Terv: Core `Hibauzenet203` (regex a teljes hibanaplón) + `AutomatikusEgyeztetes` (intervallum → `EgyeztetesKuldesekAsync` → `MaiEgyeztetesekSzamaAsync` → `Dont` → `EgyeztetestVegrehajtAsync` egy tranzakcióban; blokkolt / nincs teendő → `ERRORS`), bekötés a `StatuszLekerdezes`-be 203 és 210 esetén; Worker `EgyeztetesEsemenyek` 1601–1604; regressziós teszt a `NapiAsync`-en. Döntések (felhasználó): a 203-intervallum kiolvasása a T-1.11-ből ide kerül; 210 is indít; hiányzó checksum → `Blokkolt(HianyzoChecksum)`; e-mail → T-3.15; a lánc-igazítás előnézete → T-3.11a; SPEC 0.25 pontosítás (1–3) jóváhagyva és bevezetve; közben (felhasználó): a blokkolt egyeztetés nem állítja meg a napi küldést (BR-12), ez is a 0.25-ben. Megvalósítási eltérés: az új repó-műveletek külön `IEgyeztetesRepository`-ban (a `SqlKuldesLogRepository` valósítja meg).
-- **Nem commitolt változások az ágon:** nincs.
+- **Frissítve:** 2027-01-01 (a T-3.10 PR #37 nyitva)
+- **Utolsó lezárt feladat:** T-3.9 (#38385, PR #36, merge 2027-01-01 18:31). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5, T-3.11a és T-3.15 sorában.
+- **Folyamatban lévő feladat:** **T-3.10** (fault-kezelés: „A csomag már létezik.”, metaadat-hibák; BR-60a, BR-60b). #38386, ág `task/38386-T-3.10-fault-kezeles`. Fázis: **PR #37 nyitva, merge-re vár** (build, teszt 4480/4480 Dockerrel, format zöld; jegyzetek frissítve; a T-2.8 sorába a bekötési pont). Megvalósítva: Core `DwhFault.CsomagMarLetezik` (tartalmazás), `FeltoltesEredmeny.MarLetezik(Ok, ElozoKiserletValaszNelkul)` az `UjraprobaloFeltolto`-ban; a `KuldesFolyamat`-ban válasz nélküli kísérlet után 901 (esemény 1308), első kísérletre 60 + riasztás (1309); egyéb fault timeout után 903 marad. SPEC 0.26 bevezetve (BR-60b, nem commitolva).
+- **Nem commitolt változások:** nincs.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
-- **Függőben:** nincs. (A Dependabot PR #7, `global.json` SDK-minimum 10.0.405, merge-elve 2027-01-01.)
+- **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a PR #36 merge-e; utána a T-3.9 archiválása (`tasks-done.md`), a befejezés ideje a Munkanaplóba (`gh pr view 36 --json mergedAt`).
-- **A felhasználótól várt:** a PR #36 review-ja és merge-e.
+- **Következő lépés:** a PR #37 merge-e után archiválás (`tasks-done.md`, Munkanapló befejezés), utána a következő feladat.
+- **A felhasználótól várt:** a PR #37 review-ja és merge-e.
 
 ## Munkanapló
 
@@ -73,7 +73,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.7 | #38382 | `task/38382-T-3.7-feltoltes-ujraproba` | 2027-01-01 14:20 | 2027-01-01 14:34 | 14p |
 | T-3.14 | #38383 | `task/38383-T-3.14-szivveres` | 2027-01-01 15:08 | 2027-01-01 15:44 | 36p |
 | T-3.8 | #38384 | `task/38384-T-3.8-statuszlekerdezes` | 2027-01-01 15:50 | 2027-01-01 16:30 | 40p |
-| T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | | |
+| T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | 2027-01-01 18:31 | 44p |
+| T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | 2027-01-01 18:47 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -126,7 +127,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 |---|---|---|---|
 | T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM; az `IDwhFeltolto` és az `IDwhStatusz` megvalósítása; a `NapiKuldes`/`PotloKuldes` végrehajtók (T-3.6), a `StatuszLekerdezes` és a `StatuszLekerdezesVegrehajto` DI-regisztrációja (T-3.8; a `KuldesFolyamat` is kéri) | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
-| T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
+| T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van); bekötés a `KuldesFolyamat` `FeltoltesEredmeny.MarLetezik { ElozoKiserletValaszNelkul: true }` ágába a 901 helyett (BR-60b, T-3.10) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |
 
 ---
@@ -135,8 +136,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.9 | [~] Automatikus egyeztetés bekötése (**PR #36**; a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrizve 2027-01-01: üzlet, 2026-12-10 – 12-13, `Ures = 1`, 50, checksum `6253e6f0…3572`; a regressziós seedben üres csomagként szerepel) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
-| T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
+| T-3.10 | [~] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
 | T-3.11 | [ ] Kézi feladattípusok: StatuszLekerdezes (`KuldesLogId`-val egy küldésre; a T-3.8 `StatuszLekerdezes` komponense), PotloKuldes, DryRun, Ujrakuldes, LancUjrainditas, KuldesLezarasa, Kapcsolatteszt | FR-10 – FR-17 | típusonként integrációs teszt |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
 | T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás (a T-3.9 `IEgyeztetesRepository.EgyeztetestVegrehajtAsync`-ja használható), elavult előnézet elutasítása (a T-1.14 óta ide tartozik, nem a T-3.9-be), `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
