@@ -47,34 +47,8 @@ internal sealed class TesztCsomag
 
     public static ReadOnlyMemory<byte> Utf8(string szoveg) => new UTF8Encoding(false).GetBytes(szoveg);
 
-    public string Dat(string allomany) => AllomanyNev.Dat(Fejresz, allomany);
-
-    public EloellenorzesEredmeny Ellenoriz() => CsomagEloellenorzes.Ellenoriz(Adatkor, Fejresz, Nev, Allomanyok);
-
-    public string Szoveg(string fajl) => Encoding.UTF8.GetString(Allomanyok[fajl].Span);
-
-    public void Szoveg(string fajl, string szoveg) => Allomanyok[fajl] = Utf8(szoveg);
-
-    public string[] Sorok(string fajl) => Szoveg(fajl).Split('\n');
-
-    public void Sorok(string fajl, string[] sorok) => Szoveg(fajl, string.Join('\n', sorok));
-
-    /// <summary>Egy adatsor (1-től; a fájl <paramref name="adatSor"/> + 1. sora) egy mezőjének cseréje.</summary>
-    public void Mezo(string allomany, int adatSor, string oszlop, string ertek)
-    {
-        var leiro = Adatkor.Allomany(allomany);
-        var index = leiro.Oszlopok.Select(o => o.Nev).ToList().IndexOf(oszlop);
-        Assert.True(index >= 0, oszlop);
-
-        var sorok = Sorok(Dat(allomany));
-        var mezok = sorok[adatSor].Split('|');
-        mezok[index] = ertek;
-        sorok[adatSor] = string.Join('|', mezok);
-        Sorok(Dat(allomany), sorok);
-    }
-
     /// <summary>A leíró minden DB-oszlopára típushelyes, soronként eltérő szintetikus érték (a kulcs egyedi).</summary>
-    private static Dictionary<string, object?> MintaSor(AllomanyLeiro leiro, int i)
+    public static Dictionary<string, object?> MintaSor(AllomanyLeiro leiro, int i)
     {
         var sor = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -105,5 +79,31 @@ internal sealed class TesztCsomag
         }
 
         return sor;
+    }
+
+    public string Dat(string allomany) => AllomanyNev.Dat(Fejresz, allomany);
+
+    public EloellenorzesEredmeny Ellenoriz() => CsomagEloellenorzes.Ellenoriz(Adatkor, Fejresz, Nev, Allomanyok);
+
+    public string Szoveg(string fajl) => Encoding.UTF8.GetString(Allomanyok[fajl].Span);
+
+    public void Szoveg(string fajl, string szoveg) => Allomanyok[fajl] = Utf8(szoveg);
+
+    public string[] Sorok(string fajl) => Szoveg(fajl).Split('\n');
+
+    public void Sorok(string fajl, string[] sorok) => Szoveg(fajl, string.Join('\n', sorok));
+
+    /// <summary>Egy adatsor (1-től; a fájl <paramref name="adatSor"/> + 1. sora) egy mezőjének cseréje.</summary>
+    public void Mezo(string allomany, int adatSor, string oszlop, string ertek)
+    {
+        var leiro = Adatkor.Allomany(allomany);
+        var index = leiro.Oszlopok.Select(o => o.Nev).ToList().IndexOf(oszlop);
+        Assert.True(index >= 0, oszlop);
+
+        var sorok = Sorok(Dat(allomany));
+        var mezok = sorok[adatSor].Split('|');
+        mezok[index] = ertek;
+        sorok[adatSor] = string.Join('|', mezok);
+        Sorok(Dat(allomany), sorok);
     }
 }
