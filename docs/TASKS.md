@@ -29,13 +29,13 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 
 - **Frissítve:** 2027-01-01 (T-3.9 kód, tesztek és dokumentáció kész, zöld)
 - **Utolsó lezárt feladat:** T-3.8 (#38384, PR #35, merge 2027-01-01 16:30). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5, T-3.11, T-3.15 és T-1.11 sorában.
-- **Folyamatban lévő feladat:** **T-3.9** (automatikus egyeztetés bekötése; FR-08, 6.9a, BR-59b, BR-59c). #38385, ág `task/38385-T-3.9-egyeztetes`. Fázis: **kész, nem commitolt; a felhasználó átnézésére és a commit/PR kérésére vár.** Terv: Core `Hibauzenet203` (regex a teljes hibanaplón) + `AutomatikusEgyeztetes` (intervallum → `EgyeztetesKuldesekAsync` → `MaiEgyeztetesekSzamaAsync` → `Dont` → `EgyeztetestVegrehajtAsync` egy tranzakcióban; blokkolt / nincs teendő → `ERRORS`), bekötés a `StatuszLekerdezes`-be 203 és 210 esetén; Worker `EgyeztetesEsemenyek` 1601–1604; regressziós teszt a `NapiAsync`-en. Döntések (felhasználó): a 203-intervallum kiolvasása a T-1.11-ből ide kerül; 210 is indít; hiányzó checksum → `Blokkolt(HianyzoChecksum)`; e-mail → T-3.15; a lánc-igazítás előnézete → T-3.11a; SPEC 0.25 pontosítás (1–3) jóváhagyva és bevezetve; közben (felhasználó): a blokkolt egyeztetés nem állítja meg a napi küldést (BR-12), ez is a 0.25-ben. Megvalósítási eltérés: az új repó-műveletek külön `IEgyeztetesRepository`-ban (a `SqlKuldesLogRepository` valósítja meg).
-- **Nem commitolt változások az ágon:** a T-3.9 teljes munkája (Core `Egyeztetes/` új fájlok, `StatuszLekerdezes`, `SqlKuldesLogRepository`, Worker `EgyeztetesEsemenyek`, DI, tesztek, SPEC 0.25, TASKS, jegyzetek). Sorsa: commit és PR a felhasználó kérésére.
+- **Folyamatban lévő feladat:** **T-3.9** (automatikus egyeztetés bekötése; FR-08, 6.9a, BR-59b, BR-59c). #38385, ág `task/38385-T-3.9-egyeztetes`. Fázis: **PR #36 nyitva, review/merge-re vár.** Terv: Core `Hibauzenet203` (regex a teljes hibanaplón) + `AutomatikusEgyeztetes` (intervallum → `EgyeztetesKuldesekAsync` → `MaiEgyeztetesekSzamaAsync` → `Dont` → `EgyeztetestVegrehajtAsync` egy tranzakcióban; blokkolt / nincs teendő → `ERRORS`), bekötés a `StatuszLekerdezes`-be 203 és 210 esetén; Worker `EgyeztetesEsemenyek` 1601–1604; regressziós teszt a `NapiAsync`-en. Döntések (felhasználó): a 203-intervallum kiolvasása a T-1.11-ből ide kerül; 210 is indít; hiányzó checksum → `Blokkolt(HianyzoChecksum)`; e-mail → T-3.15; a lánc-igazítás előnézete → T-3.11a; SPEC 0.25 pontosítás (1–3) jóváhagyva és bevezetve; közben (felhasználó): a blokkolt egyeztetés nem állítja meg a napi küldést (BR-12), ez is a 0.25-ben. Megvalósítási eltérés: az új repó-műveletek külön `IEgyeztetesRepository`-ban (a `SqlKuldesLogRepository` valósítja meg).
+- **Nem commitolt változások az ágon:** nincs.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs. (A Dependabot PR #7, `global.json` SDK-minimum 10.0.405, merge-elve 2027-01-01.)
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után archiválás.
-- **A felhasználótól várt:** az eredmény átnézése, a commit/PR kérése.
+- **Következő lépés:** a PR #36 merge-e; utána a T-3.9 archiválása (`tasks-done.md`), a befejezés ideje a Munkanaplóba (`gh pr view 36 --json mergedAt`).
+- **A felhasználótól várt:** a PR #36 review-ja és merge-e.
 
 ## Munkanapló
 
@@ -135,7 +135,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.9 | [~] Automatikus egyeztetés bekötése (**kód kész, zöld; commitra vár**; a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrizve 2027-01-01: üzlet, 2026-12-10 – 12-13, `Ures = 1`, 50, checksum `6253e6f0…3572`; a regressziós seedben üres csomagként szerepel) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
+| T-3.9 | [~] Automatikus egyeztetés bekötése (**PR #36**; a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrizve 2027-01-01: üzlet, 2026-12-10 – 12-13, `Ures = 1`, 50, checksum `6253e6f0…3572`; a regressziós seedben üres csomagként szerepel) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
 | T-3.11 | [ ] Kézi feladattípusok: StatuszLekerdezes (`KuldesLogId`-val egy küldésre; a T-3.8 `StatuszLekerdezes` komponense), PotloKuldes, DryRun, Ujrakuldes, LancUjrainditas, KuldesLezarasa, Kapcsolatteszt | FR-10 – FR-17 | típusonként integrációs teszt |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
