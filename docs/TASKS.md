@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (a T-3.10 elkészült, commitra vár)
+- **Frissítve:** 2027-01-01 (a T-3.10 PR #37 nyitva)
 - **Utolsó lezárt feladat:** T-3.9 (#38385, PR #36, merge 2027-01-01 18:31). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5, T-3.11a és T-3.15 sorában.
-- **Folyamatban lévő feladat:** **T-3.10** (fault-kezelés: „A csomag már létezik.”, metaadat-hibák; BR-60a, BR-60b). #38386, ág `task/38386-T-3.10-fault-kezeles`. Fázis: **kész, commitra vár** (build, teszt 4480/4480 Dockerrel, format zöld; jegyzetek frissítve; a T-2.8 sorába a bekötési pont). Megvalósítva: Core `DwhFault.CsomagMarLetezik` (tartalmazás), `FeltoltesEredmeny.MarLetezik(Ok, ElozoKiserletValaszNelkul)` az `UjraprobaloFeltolto`-ban; a `KuldesFolyamat`-ban válasz nélküli kísérlet után 901 (esemény 1308), első kísérletre 60 + riasztás (1309); egyéb fault timeout után 903 marad. SPEC 0.26 bevezetve (BR-60b, nem commitolva).
-- **Nem commitolt változások:** a T-3.10 teljes munkája (Core, Worker, tesztek, SPEC 0.26, jegyzetek, TASKS); commit/PR a felhasználó kérésére.
+- **Folyamatban lévő feladat:** **T-3.10** (fault-kezelés: „A csomag már létezik.”, metaadat-hibák; BR-60a, BR-60b). #38386, ág `task/38386-T-3.10-fault-kezeles`. Fázis: **PR #37 nyitva, merge-re vár** (build, teszt 4480/4480 Dockerrel, format zöld; jegyzetek frissítve; a T-2.8 sorába a bekötési pont). Megvalósítva: Core `DwhFault.CsomagMarLetezik` (tartalmazás), `FeltoltesEredmeny.MarLetezik(Ok, ElozoKiserletValaszNelkul)` az `UjraprobaloFeltolto`-ban; a `KuldesFolyamat`-ban válasz nélküli kísérlet után 901 (esemény 1308), első kísérletre 60 + riasztás (1309); egyéb fault timeout után 903 marad. SPEC 0.26 bevezetve (BR-60b, nem commitolva).
+- **Nem commitolt változások:** nincs.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit, push, PR; a merge után archiválás.
-- **A felhasználótól várt:** a commit/PR kérése.
+- **Következő lépés:** a PR #37 merge-e után archiválás (`tasks-done.md`, Munkanapló befejezés), utána a következő feladat.
+- **A felhasználótól várt:** a PR #37 review-ja és merge-e.
 
 ## Munkanapló
 
