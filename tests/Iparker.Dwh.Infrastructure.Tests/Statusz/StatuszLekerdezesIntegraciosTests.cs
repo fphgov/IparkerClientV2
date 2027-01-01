@@ -1,6 +1,7 @@
 using System.Text;
 using Dapper;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Hibakezeles;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Statusz;
@@ -134,12 +135,15 @@ public sealed class StatuszLekerdezesIntegraciosTests
     {
         var ido = new RogzitettIdo(_most);
         var kapcsolat = new SqlDbKapcsolatGyar(db);
+        var repo = new SqlKuldesLogRepository(kapcsolat, new AllapotGep(ido), ido, _zona);
+        var hibaNaplo = new SqlHibaNaplo(kapcsolat, ido, _zona);
         return new StatuszLekerdezes(
-            new SqlKuldesLogRepository(kapcsolat, new AllapotGep(ido), ido, _zona),
+            repo,
             _dwh,
             new SqlDwhHibanaploRepository(kapcsolat, ido, _zona),
-            new SqlHibaNaplo(kapcsolat, ido, _zona),
+            hibaNaplo,
             new FeltoltesUjraprobalas(1, TimeSpan.FromSeconds(30)),
+            new AutomatikusEgyeztetes(repo, new EgyeztetesSzabaly(new AllapotGep(ido)), hibaNaplo, ido, _zona),
             ido);
     }
 

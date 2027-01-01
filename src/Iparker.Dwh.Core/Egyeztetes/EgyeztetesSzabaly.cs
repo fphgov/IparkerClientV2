@@ -86,6 +86,12 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
             return new EgyeztetesDontes.Blokkolt(BlokkolasOka.NincsIlyenKuldes);
         }
 
+        // BR-59a: checksum nélkül a folytatás a lánckezdőre épülne; pontosítás 0.25.
+        if (string.IsNullOrWhiteSpace(igazolt.Checksum))
+        {
+            return new EgyeztetesDontes.Blokkolt(BlokkolasOka.HianyzoChecksum);
+        }
+
         return Javit(rendezett, igazolt, dwh, mod, kuldesFeladatId);
     }
 
@@ -185,7 +191,7 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
             valtasok,
             igazolt.KuldesLogId,
             ujUzenetAzonosito,
-            igazolt.Checksum,
+            igazolt.Checksum!,
             dwh.Idoszak.Ig.AddDays(1));
     }
 }

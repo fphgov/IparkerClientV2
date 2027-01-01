@@ -1,3 +1,4 @@
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Worker.Feldolgozas;
@@ -106,6 +107,32 @@ public sealed class StatuszVegrehajtoTests : IDisposable
         Assert.False(lezaras.Sikeres);
         Assert.Equal(
             [(LogLevel.Error, StatuszEsemenyek.DwhHiba), (LogLevel.Warning, StatuszEsemenyek.HibanaploSikertelen)],
+            _naplo.Bejegyzesek.Select(b => (b.Szint, b.Esemeny)));
+    }
+
+    [Theory]
+    [InlineData(EgyeztetesKimenet.Javitva, LogLevel.Warning, EgyeztetesEsemenyek.Javitva)]
+    [InlineData(EgyeztetesKimenet.NincsTeendo, LogLevel.Warning, EgyeztetesEsemenyek.NincsTeendo)]
+    [InlineData(EgyeztetesKimenet.Blokkolt, LogLevel.Error, EgyeztetesEsemenyek.Blokkolt)]
+    [InlineData(EgyeztetesKimenet.NincsIntervallum, LogLevel.Warning, EgyeztetesEsemenyek.NincsIntervallum)]
+    public async Task FR08_NFR30_az_egyeztetes_kimenete_a_DwhHiba_utan_sajat_stabil_esemennyel(EgyeztetesKimenet kimenet, LogLevel szint, int esemeny)
+    {
+        EgyeztetesDontes? dontes = kimenet switch
+        {
+            EgyeztetesKimenet.Javitva => new EgyeztetesDontes.Javitas([], 10144, "DWH203-10144", "c", new DateOnly(2026, 12, 12)),
+            EgyeztetesKimenet.Blokkolt => new EgyeztetesDontes.Blokkolt(BlokkolasOka.NapiKorlatElerve),
+            EgyeztetesKimenet.NincsTeendo => new EgyeztetesDontes.NincsTeendo(10144),
+            _ => null,
+        };
+        _statusz.Eredmenyek.Add(Eredmeny(10145, StatuszLekerdezesKimenet.DwhHiba, HibasIdoIntervallum, HibanaploKimenet.Mentve) with
+        {
+            Egyeztetes = new EgyeztetesEredmeny(10145, "szallas", kimenet, null, dontes, "egyeztetés"),
+        });
+
+        await Vegrehajto().VegrehajtAsync(Feladat(FeladatForras.Utemezett), Ct);
+
+        Assert.Equal(
+            [(LogLevel.Error, StatuszEsemenyek.DwhHiba), (szint, esemeny)],
             _naplo.Bejegyzesek.Select(b => (b.Szint, b.Esemeny)));
     }
 

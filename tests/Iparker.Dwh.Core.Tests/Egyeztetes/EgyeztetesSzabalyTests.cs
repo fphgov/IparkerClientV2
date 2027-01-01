@@ -313,6 +313,23 @@ public sealed class EgyeztetesSzabalyTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void BR59a_pontositas_0_25_checksum_nelkuli_igazolt_kuldesre_a_lanc_blokkolt(string? checksum)
+    {
+        KuldesAllapot[] kuldesek =
+        [
+            K(10143, 2026, 12, 8, 2026, 12, 9, FolyamatStatusz.Sikeres, "c10143"),
+            K(10144, 2026, 12, 10, 2026, 12, 11, FolyamatStatusz.SikertelenFeltoltes, checksum),
+            K(10145, 2026, 12, 10, 2026, 12, 12, FolyamatStatusz.CsomagHibas, "c10145"),
+        ];
+
+        Assert.Equal(
+            new EgyeztetesDontes.Blokkolt(BlokkolasOka.HianyzoChecksum),
+            _szabaly.Dont(kuldesek, _dwh203, ValtasForrasa.Egyeztetes, 0));
+    }
+
+    [Theory]
     [InlineData(ValtasForrasa.Kuldes)]
     [InlineData(ValtasForrasa.StatuszLekerdezes)]
     [InlineData(ValtasForrasa.AdminLezaras)]
@@ -395,7 +412,7 @@ public sealed class EgyeztetesSzabalyTests
         int ho2,
         int nap2,
         int statusz,
-        string checksum,
+        string? checksum,
         string? uzenetAzonosito = null) =>
         new(id, Idoszak(ev1, ho1, nap1, ev2, ho2, nap2), statusz, checksum, uzenetAzonosito);
 }

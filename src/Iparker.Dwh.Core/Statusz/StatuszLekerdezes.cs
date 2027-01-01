@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Hibakezeles;
 using Iparker.Dwh.Core.Kuldes;
@@ -37,6 +38,7 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
     private readonly IDwhHibanaploRepository _hibanaplok;
     private readonly IHibaNaplo _hibaNaplo;
     private readonly FeltoltesUjraprobalas _ujraprobalas;
+    private readonly IAutomatikusEgyeztetes _egyeztetes;
     private readonly TimeProvider _ido;
 
     /// <summary>Létrehozza a státuszlekérdezést.</summary>
@@ -45,6 +47,7 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
     /// <param name="hibanaplok">A <c>DwhHibanaplo</c> tár.</param>
     /// <param name="hibaNaplo">Az <c>ERRORS</c> hibanapló.</param>
     /// <param name="ujraprobalas">A kísérletek száma és időkorlátja (BR-60, BR-61a).</param>
+    /// <param name="egyeztetes">Az automatikus egyeztetés a 203-as hibaüzenet alapján (FR-08, BR-58/3).</param>
     /// <param name="ido">Az idő forrása (NFR-20).</param>
     public StatuszLekerdezes(
         IKuldesLogRepository kuldesek,
@@ -52,6 +55,7 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
         IDwhHibanaploRepository hibanaplok,
         IHibaNaplo hibaNaplo,
         FeltoltesUjraprobalas ujraprobalas,
+        IAutomatikusEgyeztetes egyeztetes,
         TimeProvider ido)
     {
         ArgumentNullException.ThrowIfNull(kuldesek);
@@ -59,12 +63,14 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
         ArgumentNullException.ThrowIfNull(hibanaplok);
         ArgumentNullException.ThrowIfNull(hibaNaplo);
         ArgumentNullException.ThrowIfNull(ujraprobalas);
+        ArgumentNullException.ThrowIfNull(egyeztetes);
         ArgumentNullException.ThrowIfNull(ido);
         _kuldesek = kuldesek;
         _dwh = dwh;
         _hibanaplok = hibanaplok;
         _hibaNaplo = hibaNaplo;
         _ujraprobalas = ujraprobalas;
+        _egyeztetes = egyeztetes;
         _ido = ido;
     }
 
@@ -154,7 +160,17 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
         }
 
         // FR-04: hibás (nem 50/6) státusznál a hibanapló.
-        var (naplo, naploUzenet) = await HibanaploAsync(kuldes.KuldesLogId, documentId, cancellationToken).ConfigureAwait(false);
+        var (naplo, naploUzenet, tartalom) = await HibanaploAsync(kuldes.KuldesLogId, documentId, cancellationToken).ConfigureAwait(false);
+
+        // FR-08, BR-58/3: 203 vagy 210 esetén a 203-as hibaüzenet alapján automatikus egyeztetés (pontosítás 0.25). A
+        // minta a hibanaplóban és a státuszszövegben is lehet; ha a napló nem jött le, és a státuszszövegben sincs, nincs
+        // mi alapján dönteni.
+        var szovegben = Hibauzenet203.Intervallum(szoveg) is not null;
+        var egyeztetes = !AutomatikusEgyeztetes.KivaltoE(uj) || (naplo == HibanaploKimenet.NemSikerult && !szovegben)
+            ? null
+            : await _egyeztetes.HibanaplobolAsync(kuldes, uj, string.Join('\n', new[] { szoveg, tartalom }.OfType<string>()), kuldesFeladatId, cancellationToken)
+                .ConfigureAwait(false);
+        var uzenetEgyeztetessel = statuszUzenet + "; " + naploUzenet + (egyeztetes is null ? string.Empty : " " + egyeztetes.Uzenet);
         return new(
             kuldes.KuldesLogId,
             adatkor,
@@ -162,12 +178,14 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
             StatuszLekerdezesKimenet.DwhHiba,
             regi,
             uj,
-            statuszUzenet + "; " + naploUzenet,
-            naplo);
+            uzenetEgyeztetessel,
+            naplo,
+            egyeztetes);
     }
 
     // FR-04, BR-60c, BR-63: a nyers napló mindig mentődik; az ERRORS sor a régi kliens formátumában.
-    private async Task<(HibanaploKimenet Kimenet, string Uzenet)> HibanaploAsync(
+    // A letöltött napló szövege az egyeztetéshez (BR-58/3); a feladat eredményébe és a naplóba nem kerül (NFR-30).
+    private async Task<(HibanaploKimenet Kimenet, string Uzenet, string? Tartalom)> HibanaploAsync(
         int kuldesLogId,
         string documentId,
         CancellationToken cancellationToken)
@@ -187,19 +205,20 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
                         new HibaBejegyzes(HibanaploMsgData, megjott.Fajlnev + ": " + tartalom, null, kuldesLogId),
                         cancellationToken)
                     .ConfigureAwait(false);
-                return (HibanaploKimenet.Mentve, $"a hibanapló letöltve ({megjott.Fajlnev}).");
+                return (HibanaploKimenet.Mentve, $"a hibanapló letöltve ({megjott.Fajlnev}).", tartalom);
 
             case HibanaploValasz.NincsNaplo nincs:
                 var uzenet = "A DWH-nál nincs hibanapló (BR-60c): " + nincs.Uzenet;
                 await _hibaNaplo.RogzitAsync(new HibaBejegyzes(HibanaploMsgData, uzenet, null, kuldesLogId), cancellationToken).ConfigureAwait(false);
                 return (
                     HibanaploKimenet.NincsNaplo,
-                    "a DWH-nál nincs hibanapló (BR-60c); a hiba oka a DWH tájékoztató e-mailjéből vagy a DWH supporttól kérhető.");
+                    "a DWH-nál nincs hibanapló (BR-60c); a hiba oka a DWH tájékoztató e-mailjéből vagy a DWH supporttól kérhető.",
+                    null);
 
             case HibanaploValasz.Sikertelen sikertelen:
                 var hiba = "A hibanapló letöltése sikertelen (FR-04): " + sikertelen.Hiba.Ok;
                 await _hibaNaplo.RogzitAsync(new HibaBejegyzes(hiba, hiba, null, kuldesLogId), cancellationToken).ConfigureAwait(false);
-                return (HibanaploKimenet.NemSikerult, "a hibanapló letöltése sikertelen: " + sikertelen.Hiba.Ok);
+                return (HibanaploKimenet.NemSikerult, "a hibanapló letöltése sikertelen: " + sikertelen.Hiba.Ok, null);
 
             default:
                 throw new InvalidOperationException("Ismeretlen hibanapló-válasz: " + valasz.GetType().Name);

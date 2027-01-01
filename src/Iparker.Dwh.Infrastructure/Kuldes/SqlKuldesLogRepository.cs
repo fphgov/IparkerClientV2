@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using Dapper;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Kuldes;
@@ -13,10 +14,14 @@ namespace Iparker.Dwh.Infrastructure.Kuldes;
 /// A <c>KuldesLog</c> és a <c>KuldesLogEsemeny</c> SQL Serveren, Dapperrel (SPEC 8.1, 8.2). Az állapotváltás és az esemény
 /// egy tranzakcióban íródik (BR-52); az időbélyegek helyi időben (SPEC 8, 0.14).
 /// </summary>
-public sealed class SqlKuldesLogRepository : IKuldesLogRepository
+public sealed class SqlKuldesLogRepository : IKuldesLogRepository, IEgyeztetesRepository
 {
     /// <summary>A <c>Checksum</c> oszlop szöveges alapértéke (<c>DEFAULT ('null')</c>, SPEC 8.1): hiányzó érték.</summary>
     internal const string NullSzoveg = "null";
+
+    // BR-59b: az esemény üzenete „[Egyeztetes] …” (AllapotValtas.EsemenyUzenet); a LIKE-ban a „[” karakterosztály, ezért
+    // „[[]”-ként szerepel.
+    private const string EgyeztetesForrasMinta = "[[]" + nameof(ValtasForrasa.Egyeztetes) + "]%";
 
     private const int ChecksumHossz = 32;
     private const int FajlnevHossz = 256;
@@ -158,32 +163,7 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
     public async Task AllapototValtAsync(AllapotValtas valtas, KuldesLogAdatok? mezok, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(valtas);
-        if (valtas.RegiStatusz is not { } regi)
-        {
-            throw new ArgumentException("Régi állapot nélküli váltás a küldés létrehozása (LetrehozAsync).", nameof(valtas));
-        }
-
-        // Az AllapotValtas publikus record, kézzel is összerakható: a repó is ellenőrzi (BR-53).
-        if (!AllapotGep.Megengedett(regi, valtas.UjStatusz, valtas.Forras))
-        {
-            throw new TiltottAllapotValtasException(regi, valtas.UjStatusz, valtas.Forras);
-        }
-
-        ChecksumEllenoriz(mezok?.Checksum, nameof(mezok));
-
-        var parameterek = new DynamicParameters();
-        parameterek.Add("Id", valtas.KuldesLogId, DbType.Int32);
-        parameterek.Add("RegiStatusz", regi, DbType.Int32);
-        parameterek.Add("UjStatusz", valtas.UjStatusz, DbType.Int32);
-        parameterek.Add("UzenetAzonosito", mezok?.UzenetAzonosito, DbType.AnsiString, size: UzenetAzonositoHossz);
-        parameterek.Add(
-            "FeladasIdopontja",
-            mezok?.FeladasIdopontja is { } feladas ? UzletiNap.HelyiIdopont(feladas, _zona) : null,
-            DbType.DateTime);
-        parameterek.Add("VarakozasiIdo", mezok?.VarakozasiIdo, DbType.Int32);
-        parameterek.Add("Checksum", mezok?.Checksum, DbType.AnsiStringFixedLength, size: ChecksumHossz);
-        parameterek.Add("Fajlnev", mezok?.Fajlnev, DbType.AnsiString, size: FajlnevHossz);
-        parameterek.Add("Ures", mezok?.Ures, DbType.Boolean);
+        var parameterek = ValtasParameterek(valtas, mezok);
 
         var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
         await using (kapcsolat.ConfigureAwait(false))
@@ -191,17 +171,67 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
             var tranzakcio = await kapcsolat.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             await using (tranzakcio.ConfigureAwait(false))
             {
-                var erintett = await kapcsolat.ExecuteAsync(
-                    new CommandDefinition(KuldesLogSql.AllapotValtasUpdate, parameterek, tranzakcio, cancellationToken: cancellationToken))
-                    .ConfigureAwait(false);
+                // Hiba esetén nincs commit: a tranzakció lezárásakor visszagörgetődik.
+                await ValtastIrAsync(kapcsolat, tranzakcio, valtas, parameterek, cancellationToken).ConfigureAwait(false);
+                await tranzakcio.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
 
-                // Nincs commit: a tranzakció lezárásakor visszagörgetődik.
-                if (erintett != 1)
+    public async Task<IReadOnlyList<KuldesAllapot>> EgyeztetesKuldesekAsync(int adatkorId, CancellationToken cancellationToken)
+    {
+        var parameterek = new DynamicParameters();
+        parameterek.Add("AdatkorId", adatkorId, DbType.Int32);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var sorok = await kapcsolat.QueryAsync<EgyeztetesSor>(
+                new CommandDefinition(KuldesLogSql.EgyeztetesKuldesek, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
+            return [.. sorok.Select(EgyeztetesModell)];
+        }
+    }
+
+    public async Task<int> MaiEgyeztetesekSzamaAsync(int adatkorId, DateOnly nap, CancellationToken cancellationToken)
+    {
+        var parameterek = new DynamicParameters();
+        parameterek.Add("AdatkorId", adatkorId, DbType.Int32);
+        parameterek.Add("Sikeres", FolyamatStatusz.Sikeres, DbType.Int32);
+        parameterek.Add("ForrasMinta", EgyeztetesForrasMinta, DbType.String);
+        parameterek.Add("NapEleje", Nap(nap), DbType.DateTime2);
+        parameterek.Add("KovetkezoNap", Nap(nap.AddDays(1)), DbType.DateTime2);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.ExecuteScalarAsync<int>(
+                new CommandDefinition(KuldesLogSql.MaiEgyeztetesekSzama, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
+        }
+    }
+
+    public async Task EgyeztetestVegrehajtAsync(EgyeztetesDontes.Javitas javitas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(javitas);
+
+        // Előbb minden váltás paramétere: a tiltott váltás a tranzakció előtt kiderül (BR-53).
+        var lepesek = javitas.Valtasok
+            .Select(v => (Valtas: v, Parameterek: ValtasParameterek(v, IgazoltMezok(javitas, v))))
+            .ToList();
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var tranzakcio = await kapcsolat.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await using (tranzakcio.ConfigureAwait(false))
+            {
+                // Egy ütközés az egészet visszagörgeti: a lánc vagy egészében javul, vagy sehogy (BR-59).
+                foreach (var (valtas, parameterek) in lepesek)
                 {
-                    throw new AllapotUtkozesException(valtas.KuldesLogId, regi);
+                    await ValtastIrAsync(kapcsolat, tranzakcio, valtas, parameterek, cancellationToken).ConfigureAwait(false);
                 }
 
-                await EsemenytIrAsync(kapcsolat, tranzakcio, valtas, cancellationToken).ConfigureAwait(false);
                 await tranzakcio.CommitAsync(cancellationToken).ConfigureAwait(false);
             }
         }
@@ -255,6 +285,75 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
             sor.FeltoltesKozbenMegszakadt);
     }
 
+    // BR-59: az igazolt küldés új UzenetAzonosito-ja, ha volt üres; a meglévő DWH documentId nem íródik felül.
+    private static KuldesLogAdatok? IgazoltMezok(EgyeztetesDontes.Javitas javitas, AllapotValtas valtas) =>
+        valtas.KuldesLogId == javitas.IgazoltKuldesLogId && javitas.UjUzenetAzonosito is { } azonosito
+            ? new KuldesLogAdatok(UzenetAzonosito: azonosito)
+            : null;
+
+    // R-08: hiányzó IdoszakVege esetén egynapos időszak; a 'null' szöveges checksum hiányzó érték.
+    private static KuldesAllapot EgyeztetesModell(EgyeztetesSor sor)
+    {
+        var tol = DateOnly.FromDateTime(sor.IdoszakEleje);
+        var ig = sor.IdoszakVege is { } vege ? DateOnly.FromDateTime(vege) : tol;
+        return new KuldesAllapot(
+            sor.KuldesLogId,
+            new KuldesiIdoszak(tol, ig < tol ? tol : ig),
+            sor.FolyamatStatuszId,
+            ChecksumOlvas(sor.Checksum),
+            sor.UzenetAzonosito);
+    }
+
+    // Az AllapotValtas publikus record, kézzel is összerakható: a repó is ellenőrzi (BR-53).
+    private DynamicParameters ValtasParameterek(AllapotValtas valtas, KuldesLogAdatok? mezok)
+    {
+        if (valtas.RegiStatusz is not { } regi)
+        {
+            throw new ArgumentException("Régi állapot nélküli váltás a küldés létrehozása (LetrehozAsync).", nameof(valtas));
+        }
+
+        if (!AllapotGep.Megengedett(regi, valtas.UjStatusz, valtas.Forras))
+        {
+            throw new TiltottAllapotValtasException(regi, valtas.UjStatusz, valtas.Forras);
+        }
+
+        ChecksumEllenoriz(mezok?.Checksum, nameof(mezok));
+
+        var parameterek = new DynamicParameters();
+        parameterek.Add("Id", valtas.KuldesLogId, DbType.Int32);
+        parameterek.Add("RegiStatusz", regi, DbType.Int32);
+        parameterek.Add("UjStatusz", valtas.UjStatusz, DbType.Int32);
+        parameterek.Add("UzenetAzonosito", mezok?.UzenetAzonosito, DbType.AnsiString, size: UzenetAzonositoHossz);
+        parameterek.Add(
+            "FeladasIdopontja",
+            mezok?.FeladasIdopontja is { } feladas ? UzletiNap.HelyiIdopont(feladas, _zona) : null,
+            DbType.DateTime);
+        parameterek.Add("VarakozasiIdo", mezok?.VarakozasiIdo, DbType.Int32);
+        parameterek.Add("Checksum", mezok?.Checksum, DbType.AnsiStringFixedLength, size: ChecksumHossz);
+        parameterek.Add("Fajlnev", mezok?.Fajlnev, DbType.AnsiString, size: FajlnevHossz);
+        parameterek.Add("Ures", mezok?.Ures, DbType.Boolean);
+        return parameterek;
+    }
+
+    // Az állapot csak akkor vált, ha még a régi (BR-52); az esemény ugyanabban a tranzakcióban.
+    private async Task ValtastIrAsync(
+        DbConnection kapcsolat,
+        DbTransaction tranzakcio,
+        AllapotValtas valtas,
+        DynamicParameters parameterek,
+        CancellationToken cancellationToken)
+    {
+        var erintett = await kapcsolat.ExecuteAsync(
+            new CommandDefinition(KuldesLogSql.AllapotValtasUpdate, parameterek, tranzakcio, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+        if (erintett != 1)
+        {
+            throw new AllapotUtkozesException(valtas.KuldesLogId, valtas.RegiStatusz!.Value);
+        }
+
+        await EsemenytIrAsync(kapcsolat, tranzakcio, valtas, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task EsemenytIrAsync(
         DbConnection kapcsolat,
         DbTransaction tranzakcio,
@@ -285,6 +384,15 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
             return sor is null ? null : Modell(sor);
         }
     }
+
+    /// <summary>Az egyeztetéshez beolvasott sor.</summary>
+    private sealed record EgyeztetesSor(
+        int KuldesLogId,
+        DateTime IdoszakEleje,
+        DateTime? IdoszakVege,
+        int FolyamatStatuszId,
+        string? Checksum,
+        string? UzenetAzonosito);
 
     /// <summary>A <c>KuldesLog</c> sora, ahogy a Dapper beolvassa (a <c>date</c> oszlop <see cref="DateTime"/>).</summary>
     private sealed record Sor(

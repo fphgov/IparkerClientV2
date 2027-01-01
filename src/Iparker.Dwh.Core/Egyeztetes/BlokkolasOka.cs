@@ -19,4 +19,9 @@ public enum BlokkolasOka
 
     /// <summary>Van futó vagy függő (1, 2, 3, 0) küldés (BR-51, BR-59d).</summary>
     FolyamatbanLevoKuldes,
+
+    /// <summary>
+    /// A DWH által igazolt küldésnek nincs tárolt checksumja: a lánc nem folytatható rá (BR-59a; pontosítás 0.25).
+    /// </summary>
+    HianyzoChecksum,
 }
