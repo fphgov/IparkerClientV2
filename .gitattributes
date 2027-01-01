@@ -9,6 +9,8 @@
 # Bájtra pontos teszt-fixture-ök (DWH .dat / naplo .log, golden tesztek): semmilyen átalakítás
 *.dat              binary
 tests/**/*.log     binary
+tests/**/Mintak/*.bin        binary
+tests/**/Mintak/*.keres.txt  binary
 
 # Bináris fájlok
 *.xlsx   binary

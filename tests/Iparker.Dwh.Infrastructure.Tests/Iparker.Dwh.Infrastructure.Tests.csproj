@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Az Infrastructure tesztjei: unit, WireMock (Docker nélkül) és integrációs (Category=Integration: Testcontainers MSSQL, Docker kell; SPEC 15.4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Iparker.Dwh.Infrastructure\Iparker.Dwh.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="WireMock.Net" />
+  </ItemGroup>
+
+  <!-- A DwhHibakod spec-tesztje (BR-50c, 15.2): a katalógus xlsx és a Core.Tests xlsx-olvasója. -->
+  <ItemGroup>
+    <Compile Include="..\Iparker.Dwh.Core.Tests\Spec\XlsxOlvaso.cs" Link="Spec\XlsxOlvaso.cs" />
+    <None Include="..\..\docs\spec\ASP2_DWH_Hibakodok_es_uzenetek_v4.1.xlsx" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A Deperson valós, szintetikus válaszmintái (NY-26, SPEC 7.2). -->
+  <ItemGroup>
+    <None Include="Deperszonalizalas\Mintak\*.txt;Deperszonalizalas\Mintak\*.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A Worker tesztjei: host, konfiguráció (Options + ValidateOnStart), DI-bekötés és indulási ellenőrzések; Docker nélkül,
+       kivéve a Category=Integration teszteket (Testcontainers MSSQL; SPEC 9.3, 10, 15.4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Iparker.Dwh.Worker\Iparker.Dwh.Worker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

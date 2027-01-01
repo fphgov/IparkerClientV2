@@ -1,0 +1,7 @@
+# A gitleaks ismert hamis riasztásai (ujjlenyomat: <commit>:<fájl>:<szabály>:<sor>). Csak indokolt, egyedi találat
+# kerülhet ide; szabályt vagy fájlt egészében kivenni tilos (NFR-10, R-06).
+#
+# T-3.2: szintetikus tesztérték (egy kapcsolati karakterlánc kitalált jelszava) a konfiguráció-ellenőrzés tesztjében, amely
+# azt igazolja, hogy a jelszó nem jut a hibaüzenetbe. Valódi titok nem volt; a következő commitban alacsony entrópiájú
+# értékre cserélve, a commit az előzményben marad.
+c25ba4d7f744df7a54c382cd094a2fc5690d51f1:tests/Iparker.Dwh.Worker.Tests/KonfiguracioTests.cs:generic-api-key:17

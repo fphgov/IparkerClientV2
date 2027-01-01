@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <!-- A várakozások mérése (T-3.7, BR-61); IO-mentes tesztsegéd. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
+  </ItemGroup>
+
+  <!-- A spec-megfelelőségi teszt bemenete (15.2, BR-02): a docs/spec/ alatti xlsx-ek. -->
+  <ItemGroup>
+    <None Include="..\..\docs\spec\*.xlsx" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
