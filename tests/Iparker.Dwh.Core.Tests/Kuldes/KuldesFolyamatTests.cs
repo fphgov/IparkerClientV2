@@ -10,6 +10,7 @@ using Iparker.Dwh.Core.Lanc;
 using Iparker.Dwh.Core.Levalogatas;
 using Iparker.Dwh.Core.Tests.Eloellenorzes;
 using Iparker.Dwh.Core.Tests.Idoszak;
+using Microsoft.Extensions.Time.Testing;
 using static Iparker.Dwh.Core.Allapot.FolyamatStatusz;
 
 namespace Iparker.Dwh.Core.Tests.Kuldes;
@@ -307,6 +308,28 @@ public sealed class KuldesFolyamatTests
     }
 
     [Fact]
+    public async Task BR57_BR61_ujraprobalt_idotullepes_utan_a_kuldes_903_nem_60()
+    {
+        var ido = new FakeTimeProvider(_most);
+        var kiserlet = new IdotullepoKiserlet();
+        var feltolto = new UjraprobaloFeltolto(kiserlet, new FeltoltesUjraprobalas(3, TimeSpan.FromSeconds(300)), ido);
+
+        var feladat = Folyamat(feltolto).KuldAsync(_szallas, _idoszak, FeladatId, Ct);
+        for (var i = 0; i < 10_000 && !feladat.IsCompleted; i++)
+        {
+            ido.Advance(TimeSpan.FromSeconds(1));
+            await Task.Yield();
+        }
+
+        var eredmeny = await feladat;
+
+        Assert.Equal(AdatkorKuldesKimenet.Bizonytalan, eredmeny.Kimenet);
+        Assert.Equal(3, kiserlet.Hivasok);
+        Assert.Equal([Csomagelokeszites, KuldesInditasa, Bizonytalan], _kuldesek.Allapotok);
+        Assert.Contains("3 kísérlet, ebből 3 válasz nélkül", eredmeny.Uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task BR55_a_feltolto_varatlan_kivetele_901()
     {
         _feltolto.Hiba = new InvalidOperationException("programhiba");
@@ -379,13 +402,15 @@ public sealed class KuldesFolyamatTests
     private static KuldesLog SikeresLog(string? checksum) =>
         new(1, new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28), 0, checksum, "x.tar.gz", false, FolyamatStatusz.Sikeres, "DOC-1", "g", null, null, _szallas.AdatkorId, null);
 
-    private KuldesFolyamat Folyamat() => new(
+    private KuldesFolyamat Folyamat() => Folyamat(_feltolto);
+
+    private KuldesFolyamat Folyamat(IDwhFeltolto feltolto) => new(
         _kuldesek,
         _levalogato,
         _deperson,
         _tarGz,
         _csomagtar,
-        _feltolto,
+        feltolto,
         _hibaNaplo,
         new KuldesBeallitasok("735638", "735638", "1.0", "1.0.622.0"),
         new RogzitettIdo(_most),
@@ -528,6 +553,19 @@ public sealed class KuldesFolyamatTests
         {
             Hivasok.Add((metaadat, tartalom));
             return Hiba is null ? Task.FromResult(Eredmeny) : Task.FromException<FeltoltesEredmeny>(Hiba);
+        }
+    }
+
+    // Minden kísérlet a megszakításig (az időkorlátig) vár: válasz nélküli kísérlet (BR-61a).
+    private sealed class IdotullepoKiserlet : IDwhFeltoltesKiserlet
+    {
+        public int Hivasok { get; private set; }
+
+        public async Task<FeltoltesKiserletEredmeny> KiserelAsync(FeltoltesMetaadat metaadat, ReadOnlyMemory<byte>? tartalom, CancellationToken cancellationToken)
+        {
+            Hivasok++;
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("Nem érhető el.");
         }
     }
 

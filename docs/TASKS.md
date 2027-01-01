@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.6: PR #32 nyitva)
-- **Utolsó lezárt feladat:** T-3.5 (#38380, PR #31, merge 2027-01-01 12:41). Archiválva a `tasks-done.md`-ben (a T-3.6 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.6** (küldési folyamat; SPEC 9.4/3). #38381, ág `task/38381-T-3.6-kuldesi-folyamat`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4294), format zöld, Core-lefedettség 95,3%; commit `c41318d`, PR #32 nyitva, review/merge-re vár**. Elkészült (a terv szerint): Core `Kuldes/KuldesFolyamat` (egy adatkör, IO-mentes), `IDwhFeltolto` + `FeltoltesMetaadat` (7.1) + eredmény `Atvett`→3 / `Elutasitva`→60 / `NemJutottEl`→60 / `Bizonytalan`→903, `ICsomagtar` + Infrastructure `SqlCsomagtar`; hiba 1-es állapotban → 60 + `ERRORS`, kivétel 2-esben → 901; Worker `NapiKuldesVegrehajto` (adatkörök függetlenek, a feladat hibás, ha bármelyik az) és `PotloKuldesVegrehajto`, események 1301-től, **DI-regisztráció nélkül** (T-2.5). Döntések (felhasználó, 2027-01-01): előellenőrzési hiba → 60 (SPEC 0.22, bevezetve); fake DWH, kész-feltétel módosítva; R-20 regresszió → T-3.15; BR-51 státuszlekérdezés → T-3.8 (a T-3.6 kihagyja az adatkört).
-- **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
+- **Frissítve:** 2027-01-01 (T-3.7: kód, tesztek, jegyzetek kész; review/commitra vár)
+- **Utolsó lezárt feladat:** T-3.6 (#38381, PR #32, merge 2027-01-01 14:09). Archiválva a `tasks-done.md`-ben (a T-3.7 ágán, még nem commitolva).
+- **Folyamatban lévő feladat:** **T-3.7** (feltöltés újrapróbálás, időkorlát, 903; BR-57, BR-61, BR-61a). #38382, ág `task/38382-T-3.7-feltoltes-ujraproba`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4310), format zöld, Core-lefedettség 95,4%; nincs commitolva, a felhasználó átnézésére vár**. Elkészült (a terv szerint): Core `IDwhFeltoltesKiserlet` (Atvett / Valaszolt / NemJutottEl / ValaszNelkul), `UjraprobaloFeltolto : IDwhFeltolto` (min(2^n, 300) mp, átmeneti hibára a `HibaOsztalyozas` szerint, kísérletenként `CancelAfter(idokorlat)` → ValaszNelkul; bármely ValaszNelkul → 903, egyébként 60), `FeltoltesUjraprobalas` a meglévő kulcsokból; a regisztráció a T-2.5-ben. Döntések (felhasználó, 2027-01-01): válasz nélküli kísérlet utáni elutasítás → 903 (a BR-60b felismerése a T-3.10-ben); `TimeProvider.Testing` a Core.Tests-be.
+- **Nem commitolt változások az ágon:** a T-3.7 teljes munkája (Core `IDwhFeltoltesKiserlet`, `FeltoltesKiserletEredmeny`, `FeltoltesUjraprobalas`, `UjraprobaloFeltolto`; DI: `FeltoltesUjraprobalas`; tesztek, `TimeProvider.Testing` a Core.Tests-ben + lock fájl; jegyzetek) és a T-3.6 archiválása; mind a T-3.7 commitjába megy.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #32 CI és merge; utána a T-3.6 archiválása a következő feladat ágán.
-- **A felhasználótól várt:** a PR #32 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
+- **Következő lépés:** a felhasználó átnézi; kérésre commit, push, PR.
+- **A felhasználótól várt:** semmi sürgős; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
@@ -69,7 +69,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | 2026-12-31 18:23 | 26p |
 | T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | 2026-12-31 18:48 | 14p |
 | T-3.5 | #38380 | `task/38380-T-3.5-feladatfeldolgozo` | 2027-01-01 12:03 | 2027-01-01 12:41 | 38p |
-| T-3.6 | #38381 | `task/38381-T-3.6-kuldesi-folyamat` | 2027-01-01 13:02 | | |
+| T-3.6 | #38381 | `task/38381-T-3.6-kuldesi-folyamat` | 2027-01-01 13:02 | 2027-01-01 14:09 | 1ó 7p |
+| T-3.7 | #38382 | `task/38382-T-3.7-feltoltes-ujraproba` | 2027-01-01 14:20 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -131,8 +132,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.6 | [~] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; hibás előellenőrzés → 60, SPEC 0.22 → tar.gz → checksum → csomagtár → feltöltés → 3 / 60 / 903) | 9.4/3 | üres és nem üres csomag mindkét adatkörre, WireMock Deperson + fake `IDwhFeltolto` ellen; a SOAP-bekötés és a végrehajtók DI-regisztrációja a T-2.5-ben |
-| T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
+| T-3.7 | [~] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
 | T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17); a napi küldés előtti státuszlekérdezés függő (3, 0) küldésnél (BR-51; a T-3.6 csak kihagyja az adatkört), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
 | T-3.9 | [ ] Automatikus egyeztetés bekötése (a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrzése: üres csomag volt-e) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
