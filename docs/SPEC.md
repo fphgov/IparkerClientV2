@@ -3,13 +3,15 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.19 (tervezet) |
-| **Dátum** | 2026-12-31 |
+| **Verzió** | 0.21 (tervezet) |
+| **Dátum** | 2027-01-01 |
+| **Változás (0.21)** | A Deperson válaszformája igazolva, NY-26 lezárva (7.2, BR-50); a feladatfeldolgozó előbb a küldési zárat szerzi meg, csak utána veszi ki a feladatot (9.4/2) |
+| **Változás (0.20)** | Teszt host: átmenetileg a meglévő Windows Server 2012 R2 (IP-je engedélyezett), kézi telepítéssel Windows Service-ként, self-hosted runner nélkül; véglegesen Linux Docker, az éleshez azonos felépítéssel (G2, 4, 7.1, 13.2, 16 F4, NY-09) |
 | **Változás (0.19)** | Ütemező: az idempotencia napja a `KeresIdopontja` üzleti napja, csak `Forras = Utemezett` mellett és bármely állapotban; induláskor az aznap elmúlt időpont pótlása, korábbi napé nem; a Cronos a Core-ban (9.4/1) |
 | **Változás (0.18)** | NFR-05: pontos hostegyezés, fejlesztői loopback-kivétel a TESZT-nek (4) |
 | **Változás (0.17)** | Új tesztprojekt: `Iparker.Dwh.Worker.Tests` a host, a konfiguráció és a DI-bekötés tesztjeihez (9.2) |
 | **Változás (0.16)** | A migrációk (T-3.1): a migráló az Infrastructure-ben, a napló a `DwhMigracioNaplo` tábla, a kézi futtatás a worker CLI-jéből (8.3); a `KuldesFeladat` `Tipus`, `Forras` és `Allapot` oszlopa CHECK kényszert kap; a `DwhHibakod.JavasoltTeendo` NULL-ozható, új oszlop a katalógus H/F jelölése (`HibaVagyFigyelmeztetes`); a `WorkerAllapot.UtolsoKapcsolatteszt` NULL-ozható; a `FolyamatStatusz` új sorainak neve (8.1, 8.2) |
-| **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 |
+| **Változás (0.15)** | A Deperson fejlesztői gépről nem érhető el (tűzfal, szerver tartomány): fejlesztéshez és teszthez WireMock, valós hívás csak a teszt hostról (7.2); a válasz formájának igazolása: NY-26 (0.21-ben lezárva) |
 | **Változás (0.14)** | Az adatbázis időbélyegei Europe/Budapest helyi időben, mint a régi kliensben; a `KuldesLog.Checksum` `'null'` szöveges alapértéke olvasáskor hiányzó érték (8) |
 | **Változás (0.13)** | BR-10b: az `INNER JOIN` + `DISTINCT` helyett az ezzel egyenértékű `EXISTS` félösszekapcsolás is megengedett |
 | **Változás (0.12)** | A hibaosztályozás (BR-60) és az újrakezdési pontok (BR-64a) pontosítása: a nem besorolható hiba nem átmeneti; a hibakód-katalógus v4.1 minden kódjának újrakezdési pontja, csak kód szerint; a technikai kódoknak nincs feladó oldali pontja (8.2) |
@@ -81,7 +83,7 @@ Helyük: `H:\MUNKA\IPARKER\FRISS\`. Az ugyanott lévő GAZD üzleti melléklet (
 | # | Cél |
 |---|---|
 | G1 | A régi klienst **új projektben, újraírással** kiváltani (.NET 10), bit-szinten kompatibilis kimenettel és a meglévő küldési lánc folytatásával. |
-| G2 | Éles futtatás **Linux Dockerben**; teszt futtatás **Windows Server 2022**-n. |
+| G2 | Éles futtatás **Linux Dockerben**; teszt futtatás átmenetileg **Windows Server 2012 R2**-n, véglegesen Linux Dockerben (13.2). |
 | G3 | A hibás vagy kimaradt küldések javítása **webes felületről**, szabályozott műveletekkel, Visual Studio nélkül. **Alapelv:** minden küldési hiba, amely kódmódosítás nélkül javítható (kimaradt időszak, elcsúszott időszak vagy lánc, beragadt állapot, forrásadat-hiba), a felületről javítható; kézi SQL-re nincs szükség. Ami kódmódosítást igényel (programhiba, specifikáció-változás), az fejlesztői javítás. |
 | G4 | A küldések, hibák és naplók **átlátható megjelenítése** a szakrendszergazda és az üzemeltető számára. |
 | G5 | A régi kliens ismert hibáinak megszüntetése (18. fejezet), különösen a csendes adatvesztésé (R-01). |
@@ -140,8 +142,8 @@ A jogosultságok részletesen: [11.3](#113-jogosultsági-mátrix).
 
 | | Teszt / fejlesztés | Éles |
 |---|---|---|
-| **Szerver** | Windows Server 2022 (új) | Linux, Docker (új) |
-| **Worker futtatása** | Windows Service (NY-09) | Docker konténer |
+| **Szerver** | átmenetileg a meglévő Windows Server 2012 R2; véglegesen Linux, Docker (13.2) | Linux, Docker (új) |
+| **Worker futtatása** | átmenetileg Windows Service; véglegesen Docker konténer | Docker konténer |
 | **Webalkalmazás** | IIS vagy Kestrel (NY-09) | Docker konténer (meglévő image) |
 | **Deperson** | Docker vagy Windows csomag (NY-09) | Docker konténer, csak belső hálózaton |
 | **Adatbázis** | teszt SQL Server (`iparkerKKSzBProd` másolat) | éles SQL Server |
@@ -341,7 +343,7 @@ Az oszlopok pontos listája és sorrendje az üzleti specifikáció „Állomán
 
 ### 6.8 Deperszonalizálás
 
-- **BR-50:** Csak a 6.1-ben deperszonalizálandóként jelölt állományok mennek a Depersonhoz, és csak ha van adatsoruk; üres állomány esetén csak a fejléc kerül a fájlba.
+- **BR-50:** Csak a 6.1-ben deperszonalizálandóként jelölt állományok mennek a Depersonhoz, és csak ha van adatsoruk; üres állomány esetén csak a fejléc kerül a fájlba. A csak fejlécsort a Deperson 2202-es hibával elutasítja (7.2, 0.21).
 - **BR-51d:** A kérés a teljes állománytartalom (fejléc + sorok), a válasz a deperszonalizált teljes állomány. A hívás részletei: 7.2.
 - **BR-52d:** Deperszonalizálás előtti nyers adat **nem kerülhet** tartós tárolóra, naplóba vagy hibaüzenetbe (NFR-11).
 - **BR-53d:** A Deperson hibája (nem 2xx válasz, `ErrorCode` a válaszban, eltérő fejlécsor vagy sorszám) a teljes küldést megszakítja. Csomag nem készül, a küldés hibás lesz (R-03). A Deperson formai ellenőrzést is végez; a nem megfelelő formátumú állományt nem deperszonalizálja.
@@ -543,7 +545,7 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   - `x-kk-authentication`: a környezet JWT tokenje (titok);
   - `x-request-id`: feltöltésnél a `feladasAzonosito`, státusz- és hibanapló-lekérdezésnél a `documentId`.
 - **SOAP envelope kiegészítés** (a régi `ClientMessageInspector` szerint): `xmlns:nseip="http://asp.hu/eip"` az Envelope-on, és `nseip:Tenant` SOAP fejléc a tenant azonosítóval (konfiguráció; NY-13).
-- **IP-szűrés:** a gateway csak engedélyezett forrás IP-címről fogad kéréseket. Az új teszt (Windows 2022) és éles (Linux Docker) host kimenő IP-címét a KKSzB-nél engedélyeztetni kell; Docker esetén a konténer kimenő forgalmának címe (NAT) számít. Fejlesztői gépről a DWH-hívások nem tesztelhetők, ezért a fejlesztéshez fake szolgáltatás kell (15.4).
+- **IP-szűrés:** a gateway csak engedélyezett forrás IP-címről fogad kéréseket. Az átmeneti teszt host (Windows Server 2012 R2) IP-címe engedélyezett; a végleges teszt és az éles (Linux Docker) host kimenő IP-címét a KKSzB-nél engedélyeztetni kell; Docker esetén a konténer kimenő forgalmának címe (NAT) számít. Fejlesztői gépről a DWH-hívások nem tesztelhetők, ezért a fejlesztéshez fake szolgáltatás kell (15.4).
 - **TLS:** a szervertanúsítvány ellenőrzése **kötelező** (R-05). Ügyféltanúsítvány (mTLS) nem szükséges (NY-24).
 - **Gateway-tanúsítványok cseréje (BR-65):** a KKSzB a gateway tanúsítványát rendszeresen cseréli, a köztes és a gyökértanúsítványokkal együtt, és az algoritmus is változhat. Eddigi esetek a teszt környezetben (`*.int-kkszb.gov.hu`): 2025-12-10 (Microsec e-Szigno Root CA 2009 + köztes, ECC), 2026-12-21 (e-Szigno TLS Root CA 2023, e-Szigno RSA TLS Root CA 2025, e-Szigno RSA OV TLS CA 2026, RSA 3k; a tanúsítvány 2027-06-30-ig érvényes). Az élesre (`*.kkszb.gov.hu`) hasonló cserék várhatók. Követelmények:
   - **BR-65a:** az ellenőrzés a láncra épül, megbízható gyökér alapján; levéltanúsítvány vagy algoritmus rögzítése (pinning) tilos. ECC és RSA tanúsítványt is el kell fogadni (a KKSzB kifejezett ajánlása).
@@ -567,7 +569,12 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
 - **Válasz:** a deperszonalizált állomány szövege.
 - **Hibakezelés:** nem 2xx státusz, vagy `ErrorCode` a válaszban → hiba (BR-53d). Időkorlát konfigurálható (alapértelmezés: 120 mp).
 - **Elérés:** csak belső Docker-hálózaton, publikált port nélkül (NFR-13). A jelenlegi szolgáltatás a szerver tartományban van, fejlesztői gépről a tűzfal miatt nem érhető el: fejlesztéshez és teszthez a WireMock-os fake kell (15.4), valós hívás csak a teszt hostról.
-- **Nem igazolt feltevések (NY-26):** az `ErrorCode`-os hibaválasz alakja (`"ErrorCode":"<kód>"` vagy `ErrorCode=<kód>`), a válasz sorvége (`\n`), valamint hogy a fejlécsor és a sorszám változatlan marad.
+- **Igazolt válaszforma (0.21, NY-26):** szintetikus `szhely` mintával a teszt hostról, 2027-01-01.
+  - Siker: HTTP 200, `text/csv`; UTF-8 BOM nélkül, `
+` sorvég, egy záró `
+`; a fejlécsor és a sorszám változatlan; a deperszonalizálandó mező 64 jegyű hexa értéket kap, az üres mező üres marad, a többi mező változatlan.
+  - Hiba: HTTP 400, `application/json`: `{"ErrorCode":"<szám>","ErrorMessage":"<szöveg>"}` (pl. 2202 „Hibás forrásfájl”, a csak fejlécsort tartalmazó állományra; 2001 hibás paraméter). Az `ErrorMessage` a paraméter értékét is visszaírhatja, ezért csak az `ErrorCode` kerül naplóba.
+  - Az `Adoazonosito_CDV` eljárás kimenetéről nincs minta; a kliens ellenőrzései ettől nem függnek.
 
 ### 7.3 SQL Server
 
@@ -719,7 +726,7 @@ Feltöltése migrációs scriptből; katalógus-változáskor új script.
 
 ```mermaid
 flowchart LR
-    subgraph ENV["Környezet (éles: Linux Docker / teszt: Windows 2022)"]
+    subgraph ENV["Környezet (éles: Linux Docker / teszt: átmenetileg Windows 2012 R2, majd Linux Docker)"]
         WEB["IPARKER Blazor<br/>+ Adatküldés admin modul"]
         WRK["Iparker.Dwh.Worker<br/>ütemező + feladatfeldolgozó"]
         DEP["ASP.Deperson<br/>(belső hálózat)"]
@@ -791,7 +798,7 @@ IparkerClientV2/
 ### 9.4 Worker belső felépítése
 
 1. **Ütemező:** cron szerint `NapiKuldes` és `StatuszLekerdezes` feladatokat szúr be (`Forras = Utemezett`). Ha a feladat már létezik az adott napra, nem szúr be újat (idempotens). **Pontosítás (0.19):** „az adott nap” az üzleti nap (`Utemezes:Idozona`), amelyre a feladat `KeresIdopontja` esik; csak az azonos típusú, `Forras = Utemezett` feladat számít, bármilyen állapotban (a visszavont is), a kézi nem. A beszúrás egy utasításban, párhuzamos hívásnál is egyszeri. Ha a worker az esedékes időpontban nem futott, induláskor pótolja az aznap már elmúlt időpontot (`Warning`); korábbi napot nem pótol, azt a következő küldés a BR-10 szerint lefedi, a kimaradt napot `Error` jelzi. Adatbázis-hibánál ugyanazon az üzleti napon újrapróbál. A cron kifejezés ötmezős (perc, óra, nap, hónap, a hét napja), a kiértékelés a Cronosszal a Core-ban (IO-mentes); a nyári időszámítás kezdetekor nem létező időpont az átállás pillanatára esik, az őszi átálláskor kétszer előforduló egyszer fut.
-2. **Feladatfeldolgozó:** konfigurálható időközönként (alapértelmezés: 20 mp) a legrégebbi `Varakozik` feladatot `Fut` állapotba teszi (atomikus `UPDATE ... OUTPUT`), megszerzi az applockot (BR-70), újravalidálja (FR-19), végrehajtja, majd lezárja.
+2. **Feladatfeldolgozó:** konfigurálható időközönként (alapértelmezés: 20 mp) megpróbálja megszerezni az applockot (BR-70), várakozás nélkül; ha foglalt, a következő körben próbálja újra (0.21). A zár birtokában a legrégebbi `Varakozik` feladatot `Fut` állapotba teszi (atomikus `UPDATE ... OUTPUT`), újravalidálja (FR-19), végrehajtja, majd lezárja. Így feladat nem marad `Fut` állapotban a zárra várva.
 3. **Küldési folyamat (adatkörönként):**
    `időszak (BR-10)` → `KuldesLog` 1 → `leválogatás (BR-10a)` → `deperszonalizálás` → `állományok + napló` → `tar.gz` → `checksum` → `KuldesCsomag` → 2 → `UploadDocument` → 3. Az esti státuszlekérdezés (FR-03) külön feladat: → 0 / 50 / 6 / hiba → hibanapló → értesítés.
 4. **Szívverés:** percenként `WorkerAllapot` frissítés.
@@ -925,10 +932,13 @@ Megvalósítás: Entra ID app role-ok vagy csoportok (NY-11) → ASP.NET Core po
 - **Image registry:** NY-10. A meglévő GitHub Actions workflow mintájára build és push, pinelt verziócímkékkel.
 - **Migráció:** `db/migrations` kézi futtatása kiadás előtt (DbUp konzol vagy SQL), a sémaverzió ellenőrzésével.
 
-### 13.2 Teszt (Windows Server 2022)
+### 13.2 Teszt (átmenetileg Windows Server 2012 R2, véglegesen Linux Docker)
 
-- Worker: `dotnet publish -r win-x64 --self-contained`, telepítés Windows Service-ként (`sc.exe create` vagy PowerShell script a `deploy/windows`-ban), dedikált szolgáltatásfiókkal (gMSA, ha elérhető).
-- Webalkalmazás és Deperson: NY-09. Linux konténer Windows Server 2022-n nem triviális; alternatíva a Windows-os Deperson csomag és IIS/Kestrel a webhez.
+- **Átmeneti teszt host:** a meglévő Windows Server 2012 R2 gép, amelynek kimenő IP-címe a gatewaynél engedélyezett. Addig használjuk, amíg a végleges teszt host el nem készül, és az IP-címét nem engedélyezték (T-0.1).
+  - Worker: `dotnet publish -r win-x64 --self-contained`, zip-csomagként kézzel telepítve, Windows Service-ként, a `deploy/windows` PowerShell-scriptjével (telepítés, frissítés, eltávolítás), dedikált szolgáltatásfiókkal (gMSA, ha elérhető). Self-hosted runner és automatikus telepítés ezen a gépen nincs.
+  - Feltétel: x64; a .NET 10 a 2012 R2-t csak ESU (Extended Security Updates) mellett támogatja; VC++ 2015–2019 redistributable. Az ESU megléte: NY-09.
+- **Végleges teszt host:** Linux, Docker, az éleshez azonos felépítéssel (13.1), az integrációs síkra (`gw.int-kkszb.gov.hu`) küld. Az automatikus telepítés (T-7.3a) erre készül.
+- Webalkalmazás és Deperson a teszt környezetben: NY-09.
 
 ### 13.3 Deperson konténer
 
@@ -1031,7 +1041,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | **F1 Core + Infrastruktúra** | Leírók, formázás, checksum, állapotgép, SOAP kliens próbája (MTOM, fejlécek) az int-kkszb felé | unit + spec teszt zöld; egy kézi teszt-feltöltés sikeres |
 | **F2 Worker** | Ütemező, feladatfeldolgozó, applock, CLI, szívverés, értesítések, migrációk | integrációs tesztek zöldek |
 | **F3 Deperson költöztetés** | Konténer és adatbázis/kulcsok átvitele; kimenet-összevetés | bájtra azonos kimenet |
-| **F4 Teszt környezet + párhuzamos futás** | Windows 2022 teszt: valós küldés az integrációs síkra. Élesben: új worker **dry-run** módban, a régi küld; napi golden összevetés | 10 nap eltérés nélkül; E2E zöld |
+| **F4 Teszt környezet + párhuzamos futás** | Teszt (átmenetileg Windows 2012 R2, 13.2): valós küldés az integrációs síkra. Élesben: új worker **dry-run** módban, a régi küld; napi golden összevetés | 10 nap eltérés nélkül; E2E zöld |
 | **F5 Admin UI** | Blazor modul, jogosultságok | felhasználói elfogadás (szakrendszergazda) |
 | **F6 Éles átállás** | Linux Docker infra; régi Task Scheduler feladat letiltása; új worker éles módba; első 3 nap fokozott figyelése | 3 egymást követő sikeres (50/6) nap mindkét adatkörben |
 | **F7 Lezárás** | R-01 adatpótlás (NY-08 szerint); régi kliens archiválása; dokumentáció véglegesítése | dokumentumok elfogadva |
@@ -1099,7 +1109,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | NY-06 | Deperson: futó verzió; a reperszonalizációs DB és a salt helye; a költöztetés módja úgy, hogy az álnevek ne változzanak. (A fontosságát az általános spec 3.2.2 megerősíti.) | üzemeltetés, ASP Keret | 13.3, BR-56d, kiemelt kockázat |
 | NY-07 | *Részben lezárva* a fieldMapping v1.3-mal (az eljárásnevek rendben vannak). Az új kliens a régi leképezést küldi (BR-04, 2026-12-22). Nyitott: kell-e és mikor kell az `egyeb_uzem_azon` deperszonalizálására átállni; kell-e a korábban tisztán küldött értékeket a DWH-ban kezelni? Az M1-et nem blokkolja. | DWH support, adatvédelem | BR-04a, R-13 |
 | NY-08 | R-01 pótlása: elfogadja-e a DWH a hat tábla teljes újraküldését delta csomagban? Milyen formában? | DWH support | FR-18 |
-| NY-09 | Teszt (Windows 2022): worker Windows Service-ként; web IIS-ben vagy Kestrelen; Deperson Windows csomagként vagy konténerben? | üzemeltetés | 4, 13.2 |
+| NY-09 | Átmeneti teszt host (Windows Server 2012 R2): van-e ESU a gépen? Hol fut a teszt webalkalmazás és a Deperson, amíg a végleges (Linux Docker) teszt host el nem készül? | üzemeltetés | 4, 13.2 |
 | NY-10 | Éles Linux host, image registry (privát?), SQL login, hálózati szabályok. Jelölt: az eszkozg által is használt LINVDOCK1T (teszt) / LINVDOCK1 (éles) Ubuntu Docker hostok (self-hosted runner, Azure Container Registry), vagy egy külön igényelt szerver; a döntés a felhasználónál. | felhasználó, üzemeltetés | 13.1 |
 | NY-11 | Entra ID app role-ok vagy csoportok neve és tagjai | IT / szakrendszergazda | 11.3 |
 | NY-12 | SMTP relay elérhető-e a Linux hostról; feladó cím | üzemeltetés | 7.4 |
@@ -1116,7 +1126,7 @@ Az éles DB másolatán az átállási lépések végigjátszása, a visszaáll�
 | ~~NY-24~~ | **Lezárva:** a KKSzB levelei a teszt gateway szervertanúsítványának és CA-láncának cseréjéről szólnak (2025-12-10, 2026-12-21); ügyféltanúsítvány nem kell. A 2026-12-11 utáni éles kapcsolatbontásokat ezek nem okozhatták (a régi kliens nem ellenőriz tanúsítványt, és a levelek a teszt gateway-ről szólnak). Az ok nem tisztázott: a NISZ hálózati zavarról szóló értesítése 2026-11-09-i, egy hónappal korábbi. Lásd BR-65. | – | 7.1 |
 | NY-25 | Kik a regisztrált RFNY-kapcsolattartók a teszt és az éles KKSzB-nél? A tanúsítványcsere-értesítéseknek az üzemeltetéshez is el kell jutniuk. Érkezett-e hasonló levél az éles (`*.kkszb.gov.hu`) tanúsítványról? | üzemeltetés | BR-65, 14.3 |
 | NY-23 | A 9-es `AdatkorId` az **ADO szakrendszer `bevallas` adatköre** (`AdatkorTipus`: `9 bevallas ado`). 2020-ban sikeres küldése volt (`KuldesLog` 4752). A régi kliens jelenlegi kódja és WSDL-je nem tudja küldeni (az `adatkor` enumban nincs `BEVALLAS`), az adatbázisban viszont vannak hozzá táblák (`TermofoldBevallas`, `TermofoldAnalitika`, `TermofoldFekfes`, `EpitmenyBevallas*`, `Dokinfo`), és a fieldMapping v1.3 tartalmaz `ado/bevallas` leképezéseket (pl. `termfoldanalitika`, `epitmenybevallasbeteta`). A `KuldesLog` szerint 1375 küldés (1340 sikeres) történt, az utolsó időszak vége **2023-09-03**; azóta nincs küldés. Kérdések: szándékosan állt-e le (pl. a DWH már nem várja, vagy más küldi); mi küldte (a jelenlegi repó történetében nincs nyoma); kötelező-e még; ha igen, az új kliens hatókörébe kerül-e? | fejlesztés / szakrendszergazda / DWH support | 1.4, 6.1 |
-| NY-26 | A Deperson válaszának pontos formája: egy `ErrorCode`-os hibaválasz és egy szintetikus bemenetre adott sikeres válasz nyers bájtokként (sorvég, BOM, záró sorvég). A fejlesztői gépről a szolgáltatás nem érhető el, ezért a mintát az üzemeltetéstől kérjük, vagy a teszt hostról vesszük fel. | üzemeltetés | 7.2, BR-53d |
+| ~~NY-26~~ | **Lezárva (0.21):** a válaszforma a 7.2 szerint, szintetikus mintával igazolva (2027-01-01). | üzemeltetés | 7.2, BR-53d |
 
 ---
 

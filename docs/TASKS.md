@@ -27,15 +27,16 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2026-12-31 (T-3.4 kód kész)
-- **Utolsó lezárt feladat:** T-3.3 (#38377, PR #29, merge 2026-12-31 18:23). Archiválva a `tasks-done.md`-ben (a T-3.4 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.4** (ütemező; FR-01, FR-03, D-12, SPEC 9.4/1). #38378, ág `task/38378-T-3.4-utemezo`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4171), format zöld; SPEC 0.19 (9.4/1) bevezetve; commit `91831d9`, PR #30 nyitva, review/merge-re vár**. Döntések (felhasználó, 2026-12-31): Cronos 0.13.0 és `Microsoft.Extensions.TimeProvider.Testing` 11.1.0 felvehető; a Cronos a Core-ban (`Utemezes/Utemterv`); induláskor az aznapi elmúlt időpont pótlása (csak ugyanazon üzleti napon, `Warning`) → SPEC 0.19 a 9.4/1-ben; „az adott nap” = a `KeresIdopontja` budapesti napja, `Forras = Utemezett`. Elkészült: Core `Utemezes/Utemterv`, `IKuldesFeladatRepository.UtemezettetBeszurAsync` (eltérés a tervtől: a meglévő interfész bővült, nem külön `IUtemezettFeladatRepository`) + SQL-megvalósítás; Worker `Utemezes/Utemezo` (`BackgroundService`, max. 1 óra várakozás, DB-hibánál 1 perces újrapróba ugyanazon a napon, elmúlt nap → 1106 `Error`), `UtemezoEsemenyek` 1101–1107; `UtemezesOptions` cron-ellenőrzés; a `TesztHost` alapból kihagyja az ütemezőt (`utemezovel`).
-- **Nem commitolt változások az ágon:** nincs.
-- **Megbeszélés alatt (2026-12-23):** a mostani **Windows Server 2012 R2** teszt host (IP-je a gatewaynél engedélyezett) használata, amíg a Linux host IP-je (2027. január) nincs meg. Irány: **kézi telepítés** (self-contained win-x64 zip + PowerShell-script Windows Service-ként, a T-7.2 korábban), self-hosted runner nélkül. A .NET 10 támogatja a 2012 R2-t (x64, ESU mellett; VC++ 2015–2019 redist). A felhasználó szerint a 2022-es host valószínűleg nem kell: a végleges teszt is Linux/Docker lesz, a 2012 R2 csak átmeneti. SPEC 13.2-javaslat (Claude, 2026-12-23) jóváhagyásra vár; utána T-0.1, T-7.2, T-7.3a, NY-09 igazítása. Nyitott: van-e ESU a gépen.
-- **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen 10.0.401 van; merge előtt az SDK-t frissíteni kell (≥ 10.0.405), különben a helyi build nem indul (`rollForward: latestFeature`).
+- **Frissítve:** 2027-01-01 (T-3.5 kód kész, commitra vár)
+- **Utolsó lezárt feladat:** T-3.4 (#38378, PR #30, merge 2026-12-31 18:48). Archiválva a `tasks-done.md`-ben (a T-3.5 ágán, még nem commitolva).
+- **Folyamatban lévő feladat:** **T-3.5** (feladatfeldolgozó; SPEC 9.4/2, 0.21, FR-19, FR-20, BR-70). #38380, ág `task/38380-T-3.5-feladatfeldolgozo`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4240), format zöld, Core-lefedettség 93,6%; commitra és PR-re vár**. Elkészült: Core `Feladat/FeladatFeldolgozas` (+ `FeladatKimenet`, `FeldolgozasEredmeny`, `FeladatLezaras`, `KivettFeladat`, `IFeladatVegrehajto`, `VegrehajtandoFeladat`, `FeladatParameterek` + `FeladatParameterErtekek` + `SzigoruEnumKonverter`, `FeladatHibaOka.HibasParameterek`); repók: `KovetkezotKiveszAsync`, `LezarAsync`, `FeladatKuldesekAsync`; Worker `Feldolgozas/FeladatFeldolgozo` + `FeladatEsemenyek` 1201–1211; Deperson-minták tesztfixture-ként (`Mintak/`, `.gitattributes` binary). **Eltérés a tervtől:** a kör logikája (`FeladatFeldolgozas`) a Core-ba került, nem a Workerbe (a `MegszakadtFelismeres` mintája; a Worker csak összeköt, CLAUDE.md); a `DwhForras` saját szigorú enum-konverterrel (a beépített számot és kisbetűs nevet is elfogadna). Éles ellenőrzés (felhasználó, 2027-01-01): nincs `IdoszakVege IS NULL` sor a `KuldesLog`-ban; az egynapos időszakos kezelés csak védekezés.
+- **Nem commitolt változások az ágon:** a T-3.4 archiválása; SPEC 0.20 (13.2, teszt host) és 0.21 (NY-26, 9.4/2), mindkettő jóváhagyva 2027-01-01, a hozzájuk igazított TASKS-sorok, jegyzet és CLAUDE.md; a T-3.5 kódja. Mind a T-3.5 commitjával megy.
+- **NY-26:** lezárva, SPEC 0.21 (7.2, BR-50); a minták a felhasználónál (`Downloads/deperson-minta-20270101-115742.zip`), tesztfixture-ként a T-3.5 PR-jébe kerülnek.
+- **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
+- **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #30 CI és merge; utána a T-3.4 archiválása a következő feladat ágán (javaslat: T-3.5 feladatfeldolgozó).
-- **A felhasználótól várt:** a PR #30 átnézése és merge-e; a következő feladat (javaslat: T-3.5) OpenProject-azonosítója; a próbaszolgáltatás törlése (`sc.exe delete IparkerDwh`, `C:\IparkerDwh`), ha még nem történt meg; NY-26 válaszminták kérése az üzemeltetéstől; a teszt host eléri-e a Depersont; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a SPEC 13.2-javaslatról (nem sürgős, a T-2.5-ig); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** a felhasználó átnézése után commit és PR (`… [T-3.5]`); merge után archiválás a következő feladat ágán.
+- **A felhasználótól várt:** opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
 
 ## Munkanapló
 
@@ -67,7 +68,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.1 | #38375 | `task/38375-T-3.1-migraciok` | 2026-12-31 15:45 | 2026-12-31 16:19 | 34p |
 | T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | 2026-12-31 17:52 | 59p |
 | T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | 2026-12-31 18:23 | 26p |
-| T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | | |
+| T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | 2026-12-31 18:48 | 14p |
+| T-3.5 | #38380 | `task/38380-T-3.5-feladatfeldolgozo` | 2027-01-01 12:03 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -94,7 +96,7 @@ Ezek nem az új repó feladatai, de az átállásig a régi kliens üzeme rajtuk
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-0.1 | [ ] 👤 Az új teszt (Windows 2022) és éles (Linux Docker) host **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
+| T-0.1 | [ ] 👤 A végleges teszt és az éles host (mindkettő Linux Docker; SPEC 13.2) **kimenő IP-címének engedélyeztetése** a KKSzB-nél. Hosszú átfutás: elsőként indítani. Docker esetén a NAT-olt cím számít. A felhasználó intézi, az ünnepek után (a szerver kiválasztása után, NY-10). | 7.1, F0 | mindkét IP engedélyezve, visszaigazolással |
 | T-0.2 | [ ] 👤 Titokrotáció: régi tokenek, a `DWHService.cs` teszt jelszava, a `docker-compose.yml` DB jelszava; a titkok eltávolítása a régi repók aktív ágáról | 10, R-06 | a régi titkok érvénytelenek |
 | T-0.6 | [ ] 👤 Az aktuális WSDL beszerzése a KKSzB gateway-ről, verziózva a repóba ⛔ NY-19 | 7.1 | WSDL a repóban, forrással és dátummal |
 | T-0.8 | [ ] 👤 R-01 hatásfelmérés (Melléklet C) az éles DB-n, mind a hat táblára | 18, NY-08 | érintett rekordszám táblánként dokumentálva |
@@ -129,8 +131,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.4 | [~] Ütemező (Cronos, Europe/Budapest), idempotens feladatbeszúrás | FR-01, FR-03, D-12 | napváltás és DST tesztelve |
-| T-3.5 | [ ] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
+| T-3.5 | [~] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
 | T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; a hibás előellenőrzés állapotkódja nyitott, T-1.13 → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
 | T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
 | T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
@@ -191,9 +192,9 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
 | T-7.1 | [ ] Worker Dockerfile (nem-root, `runtime:10.0`, `TZ`), compose (frontend/backend hálózat, CA-kötet, `env_file`) ⛔ NY-10 (host: LINVDOCK1T/LINVDOCK1 vagy új szerver, döntés folyamatban) | 13.1 | éles hoston elindul |
-| T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`); a .NET runtime ≥ 10.0.16 (GHSA-jhxf-6qff-p2jg, T-2.1) ⛔ NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
+| T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`) az átmeneti 2012 R2 teszt hostra: self-contained win-x64 zip, telepítés, frissítés, eltávolítás PowerShellből; a .NET runtime ≥ 10.0.16 (GHSA-jhxf-6qff-p2jg, T-2.1); az ESU megléte: NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
 | T-7.3 | [ ] Image build és push (pinelt címkék) | 13.1 ⛔ NY-10 | – |
-| T-7.3a | [ ] **CD a teszt környezetbe:** PR-re a CI (T-0.5) fut; a `master`-be merge után automatikus telepítés a teszt hostra (Windows Service vagy Docker, NY-09), utána füstteszt (`/health`, kapcsolatteszt); élesre telepítés kézi jóváhagyással (GitHub Environment). Self-hosted runner a teszt, illetve az éles hoston (a gateway IP-szűrése és a belső hálózat miatt). Titkok GitHub Environment secretből vagy a hoston lévő `env_file`-ból, soha nem a repóból | 13 → T-0.5, T-7.1/T-7.2 ⛔ NY-09, NY-10 | egy PR merge-e után a teszt hoston az új verzió fut, és a füstteszt zöld |
+| T-7.3a | [ ] **CD a teszt környezetbe:** PR-re a CI (T-0.5) fut; a `master`-be merge után automatikus telepítés a **végleges (Linux Docker) teszt hostra** (az átmeneti 2012 R2 hostra kézzel, T-7.2; SPEC 13.2), utána füstteszt (`/health`, kapcsolatteszt); élesre telepítés kézi jóváhagyással (GitHub Environment). Self-hosted runner a végleges teszt, illetve az éles hoston (a gateway IP-szűrése és a belső hálózat miatt). Titkok GitHub Environment secretből vagy a hoston lévő `env_file`-ból, soha nem a repóból | 13 → T-0.5, T-7.1, T-0.1 ⛔ NY-10 | egy PR merge-e után a teszt hoston az új verzió fut, és a füstteszt zöld |
 | T-7.4 | [ ] A `docs/jegyzetek/` alapján: `docs/rendszerterv.md` (benne: Integrációs szerződés) | 0, 5–12, 20 | áttekintve |
 | T-7.5 | [ ] A `docs/jegyzetek/` alapján: `docs/telepites-uzemeltetes.md` (runbook, CA-csere, tokencsere) | 4, 10, 12–14 | üzemeltetés áttekintette |
 | T-7.6 | [ ] A `docs/jegyzetek/` alapján: `docs/felhasznaloi-kezikonyv.md` | 3, 5, 6.4–6.9, 11, 14.4 | szakrendszergazda áttekintette |
@@ -241,4 +242,3 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 | NY-22 | figyelmeztetés vs. hiba a naplóban | DWH support | T-1.11 |
 | NY-23 | ADO `bevallas` (9) adatkör | fejlesztés, szakrendszergazda, DWH | hatókör |
 | NY-25 | RFNY-kapcsolattartók, éles tanúsítványlevél | üzemeltetés | T-7.5 (CA-csere folyamata) |
-| NY-26 | Deperson válaszminták (`ErrorCode`, sorvég) | üzemeltetés | a T-2.3 feltevéseinek igazolása (WireMock-minta), T-3.6 |

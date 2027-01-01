@@ -276,6 +276,10 @@ public sealed class UtemezoTests
 
         public Task<IReadOnlyList<int>> FutokatLezarAsync(string uzenet, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<KivettFeladat?> KovetkezotKiveszAsync(string workerPeldany, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> LezarAsync(int kuldesFeladatId, FeladatLezaras lezaras, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<int?> UtemezettetBeszurAsync(FeladatTipus tipus, CancellationToken cancellationToken)
         {
             _hivasok.Enqueue(tipus);

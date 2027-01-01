@@ -14,4 +14,9 @@
     <Compile Include="..\Iparker.Dwh.Core.Tests\Spec\XlsxOlvaso.cs" Link="Spec\XlsxOlvaso.cs" />
     <None Include="..\..\docs\spec\ASP2_DWH_Hibakodok_es_uzenetek_v4.1.xlsx" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- A Deperson valós, szintetikus válaszmintái (NY-26, SPEC 7.2). -->
+  <ItemGroup>
+    <None Include="Deperszonalizalas\Mintak\*.txt;Deperszonalizalas\Mintak\*.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

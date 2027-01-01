@@ -18,6 +18,7 @@ using Iparker.Dwh.Infrastructure.Migracio;
 using Iparker.Dwh.Infrastructure.Tls;
 using Iparker.Dwh.Infrastructure.Zarolas;
 using Iparker.Dwh.Worker.Beallitasok;
+using Iparker.Dwh.Worker.Feldolgozas;
 using Iparker.Dwh.Worker.Indulas;
 using Iparker.Dwh.Worker.Utemezes;
 using Microsoft.Extensions.Options;
@@ -84,6 +85,10 @@ public static class IparkerDwhServiceCollectionExtensions
 
         // Ütemező (9.4/1, D-12): az indulási ellenőrzések után indul.
         services.AddHostedService<Utemezo>();
+
+        // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-3.6, T-3.11).
+        services.AddSingleton<FeladatFeldolgozas>();
+        services.AddHostedService<FeladatFeldolgozo>();
 
         return services;
     }
