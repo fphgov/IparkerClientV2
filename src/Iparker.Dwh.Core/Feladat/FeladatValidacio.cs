@@ -189,7 +189,9 @@ public static class FeladatValidacio
     {
         if (keres.KuldesLogId is null)
         {
-            if (!sajat.Any(StatuszLekerdezheto))
+            // Az ütemezett esti lekérdezésnél (FR-03) a függő küldés hiánya nem hiba: a feladat „nincs teendő”-vel zárul
+            // (SPEC 5.2, pontosítás 0.24). A kézi kérésnél (FR-10) elutasítás.
+            if (keres.Forras == FeladatForras.Kezi && !sajat.Any(StatuszLekerdezheto))
             {
                 okok.Add(FeladatHibaOka.NincsFuggoKuldes);
             }

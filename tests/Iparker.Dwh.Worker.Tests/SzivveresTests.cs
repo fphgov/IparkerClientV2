@@ -60,10 +60,14 @@ public sealed class SzivveresTests
     [Fact]
     public async Task NFR31_sikeres_iras_utan_egeszseges()
     {
-        await using var k = await Kornyezet.IndulAsync();
+        // Az első írás a kapunál vár: addig nem egészséges. Kapu nélkül versenyhelyzet lenne, mert az ExecuteAsync a
+        // StartAsync után háttérszálon fut, és az első írás a teszt ellenőrzése előtt is lefuthat.
+        var repo = new KamuRepo { Kapu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var k = await Kornyezet.IndulAsync(repo);
+        await k.Repo.KovetkezoAsync();
         Assert.False(k.Figyelo.Egeszseges);
 
-        await k.Repo.KovetkezoAsync();
+        repo.Kapu.SetResult();
         await k.Ido.KovetkezoIdozitoAsync();
 
         Assert.True(k.Figyelo.Egeszseges);
@@ -174,17 +178,23 @@ public sealed class SzivveresTests
 
         public int HibakSzama { get; set; }
 
-        public Task FrissitAsync(WorkerAllapotJelentes jelentes, CancellationToken cancellationToken)
+        // Ha meg van adva, az írás a teszt engedélyéig vár (a jelzés után, az eredmény előtt).
+        public TaskCompletionSource? Kapu { get; init; }
+
+        public async Task FrissitAsync(WorkerAllapotJelentes jelentes, CancellationToken cancellationToken)
         {
             Hivasok.Enqueue(jelentes);
             _jelzes.Writer.TryWrite(jelentes);
+            if (Kapu is not null)
+            {
+                await Kapu.Task.WaitAsync(cancellationToken);
+            }
+
             if (HibakSzama > 0)
             {
                 HibakSzama--;
                 throw new KamuDbException();
             }
-
-            return Task.CompletedTask;
         }
 
         public async Task<WorkerAllapotJelentes> KovetkezoAsync()

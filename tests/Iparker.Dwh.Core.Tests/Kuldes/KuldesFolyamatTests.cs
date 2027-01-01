@@ -8,6 +8,7 @@ using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Lanc;
 using Iparker.Dwh.Core.Levalogatas;
+using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Core.Tests.Eloellenorzes;
 using Iparker.Dwh.Core.Tests.Idoszak;
 using Microsoft.Extensions.Time.Testing;
@@ -35,6 +36,12 @@ public sealed class KuldesFolyamatTests
     private readonly KamuCsomagtar _csomagtar = new();
     private readonly KamuFeltolto _feltolto = new();
     private readonly KamuHibaNaplo _hibaNaplo = new();
+    private readonly KamuStatusz _statusz;
+
+    public KuldesFolyamatTests()
+    {
+        _statusz = new KamuStatusz(_kuldesek);
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -69,6 +76,63 @@ public sealed class KuldesFolyamatTests
         Assert.Equal(AdatkorKuldesKimenet.FuggoMiattKihagyva, eredmeny.Kimenet);
         Assert.True(eredmeny.Rendben);
         Assert.Null(_kuldesek.Letrehozott);
+    }
+
+    [Theory]
+    [InlineData(Feltoltve)]
+    [InlineData(Feldolgozas)]
+    public async Task BR51_fuggo_kuldesnel_a_napi_kuldes_egyszer_lekerdezi_a_statuszt(int fuggo)
+    {
+        _kuldesek.FeladatKuldesek.Add(Sikeres(1, new DateOnly(2026, 12, 28)));
+        _kuldesek.FeladatKuldesek.Add(new FeladatKuldes(2, _szallas.AdatkorId, _idoszak, fuggo, "DOC-9"));
+
+        var eredmeny = await Folyamat().NapiAsync(_szallas, FeladatId, Ct);
+
+        Assert.Equal([2], _statusz.Lekerdezettek);
+        Assert.Equal(AdatkorKuldesKimenet.FuggoMiattKihagyva, eredmeny.Kimenet);
+        Assert.Equal(2, Assert.Single(eredmeny.Statuszok!).KuldesLogId);
+    }
+
+    [Fact]
+    public async Task BR51_helyi_1_es_kuldes_mellett_nincs_statuszlekerdezes()
+    {
+        _kuldesek.FeladatKuldesek.Add(Sikeres(1, new DateOnly(2026, 12, 28)));
+        _kuldesek.FeladatKuldesek.Add(new FeladatKuldes(2, _szallas.AdatkorId, _idoszak, Feltoltve, "DOC-9"));
+        _kuldesek.FeladatKuldesek.Add(new FeladatKuldes(3, _szallas.AdatkorId, _idoszak, Csomagelokeszites));
+
+        var eredmeny = await Folyamat().NapiAsync(_szallas, FeladatId, Ct);
+
+        Assert.Empty(_statusz.Lekerdezettek);
+        Assert.Null(eredmeny.Statuszok);
+        Assert.Equal(AdatkorKuldesKimenet.FuggoMiattKihagyva, eredmeny.Kimenet);
+    }
+
+    [Fact]
+    public async Task BR51_ha_a_fuggo_kuldes_sikeresen_lezarult_a_lanc_naprakesz()
+    {
+        _kuldesek.FeladatKuldesek.Add(Sikeres(1, new DateOnly(2026, 12, 28)));
+        _kuldesek.FeladatKuldesek.Add(new FeladatKuldes(2, _szallas.AdatkorId, _idoszak, Feltoltve, "DOC-9"));
+        _statusz.UjAllapot[2] = FolyamatStatusz.Sikeres;
+
+        var eredmeny = await Folyamat().NapiAsync(_szallas, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Naprakesz, eredmeny.Kimenet);
+        Assert.Equal(StatuszLekerdezesKimenet.Lezarult, Assert.Single(eredmeny.Statuszok!).Kimenet);
+        Assert.Null(_kuldesek.Letrehozott);
+    }
+
+    [Fact]
+    public async Task BR51_BR12_ha_a_DWH_hibat_jelzett_a_napi_kuldes_a_hibas_idoszakot_ujra_kuldi()
+    {
+        _kuldesek.FeladatKuldesek.Add(Sikeres(1, new DateOnly(2026, 12, 28)));
+        _kuldesek.FeladatKuldesek.Add(new FeladatKuldes(2, _szallas.AdatkorId, _idoszak, Feldolgozas, "DOC-9"));
+        _statusz.UjAllapot[2] = CsomagHibas;
+
+        var eredmeny = await Folyamat().NapiAsync(_szallas, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        Assert.Equal(_idoszak, _kuldesek.Letrehozott!.Idoszak);
+        Assert.Equal(StatuszLekerdezesKimenet.DwhHiba, Assert.Single(eredmeny.Statuszok!).Kimenet);
     }
 
     [Fact]
@@ -412,6 +476,7 @@ public sealed class KuldesFolyamatTests
         _csomagtar,
         feltolto,
         _hibaNaplo,
+        _statusz,
         new KuldesBeallitasok("735638", "735638", "1.0", "1.0.622.0"),
         new RogzitettIdo(_most),
         _zona);
@@ -567,6 +632,28 @@ public sealed class KuldesFolyamatTests
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             throw new InvalidOperationException("Nem érhető el.");
         }
+    }
+
+    // A BR-51 státuszlekérdezés: a kért új állapotot a küldéslistába írja, mint a valós lekérdezés az állapotváltással.
+    private sealed class KamuStatusz(KamuKuldesek kuldesek) : IStatuszLekerdezes
+    {
+        public Dictionary<int, int> UjAllapot { get; } = [];
+
+        public List<int> Lekerdezettek { get; } = [];
+
+        public Task<StatuszLekerdezesEredmeny> LekerdezAsync(FeladatKuldes kuldes, int kuldesFeladatId, CancellationToken cancellationToken)
+        {
+            Assert.Equal(FeladatId, kuldesFeladatId);
+            Lekerdezettek.Add(kuldes.KuldesLogId);
+            var uj = UjAllapot.GetValueOrDefault(kuldes.KuldesLogId, kuldes.FolyamatStatuszId);
+            var i = kuldesek.FeladatKuldesek.FindIndex(k => k.KuldesLogId == kuldes.KuldesLogId);
+            kuldesek.FeladatKuldesek[i] = kuldes with { FolyamatStatuszId = uj };
+            var kimenet = StatuszLekerdezes.FuggoE(uj) ? StatuszLekerdezesKimenet.Fuggo : SikeresE(uj) ? StatuszLekerdezesKimenet.Lezarult : StatuszLekerdezesKimenet.DwhHiba;
+            return Task.FromResult(new StatuszLekerdezesEredmeny(kuldes.KuldesLogId, "SZALLAS", "DOC-9", kimenet, kuldes.FolyamatStatuszId, uj, "DWH-státusz: " + uj));
+        }
+
+        public Task<IReadOnlyList<StatuszLekerdezesEredmeny>> FuggoketAsync(int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class KamuHibaNaplo : IHibaNaplo

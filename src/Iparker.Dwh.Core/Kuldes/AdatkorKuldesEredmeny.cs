@@ -1,4 +1,5 @@
 using Iparker.Dwh.Core.Feladat;
+using Iparker.Dwh.Core.Statusz;
 
 namespace Iparker.Dwh.Core.Kuldes;
 
@@ -38,6 +39,7 @@ public enum AdatkorKuldesKimenet
 /// <param name="DocumentId">A DWH <c>documentId</c>-ja, ha átvette.</param>
 /// <param name="Okok">A blokkolás vagy a kihagyás okai.</param>
 /// <param name="Kivetel">A kimenetet okozó kivétel, a naplózáshoz.</param>
+/// <param name="Statuszok">A küldés előtti státuszlekérdezések (BR-51), ha voltak.</param>
 public sealed record AdatkorKuldesEredmeny(
     string AdatkorKod,
     AdatkorKuldesKimenet Kimenet,
@@ -48,7 +50,8 @@ public sealed record AdatkorKuldesEredmeny(
     Guid? FeladasAzonosito = null,
     string? DocumentId = null,
     IReadOnlyList<FeladatHibaOka>? Okok = null,
-    Exception? Kivetel = null)
+    Exception? Kivetel = null,
+    IReadOnlyList<StatuszLekerdezesEredmeny>? Statuszok = null)
 {
     /// <summary>Rendben zárult-e: nincs teendő, kihagyva (várt eset) vagy feltöltve.</summary>
     public bool Rendben => Kimenet is AdatkorKuldesKimenet.Naprakesz or AdatkorKuldesKimenet.FuggoMiattKihagyva or AdatkorKuldesKimenet.Feltoltve;
