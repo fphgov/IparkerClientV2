@@ -95,6 +95,14 @@ public static class IparkerDwhServiceCollectionExtensions
             return new KuldesBeallitasok(dwh.Pir, dwh.Felado, dwh.FajlVerzio, dwh.DeperszonVerzio);
         });
 
+        // Feltöltés újrapróbálása (BR-61, BR-61a): az UjraprobaloFeltolto az IDwhFeltoltesKiserlet SOAP-megvalósításával
+        // együtt kerül be mint IDwhFeltolto (T-2.5).
+        services.AddSingleton(sp =>
+        {
+            var dwh = Ertek<DwhOptions>(sp);
+            return new FeltoltesUjraprobalas(dwh.Feltoltes.MaxProbalkozas, TimeSpan.FromSeconds(dwh.FeltoltesIdokorlatMp));
+        });
+
         // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-2.5, T-3.11).
         services.AddSingleton<FeladatFeldolgozas>();
         services.AddHostedService<FeladatFeldolgozo>();

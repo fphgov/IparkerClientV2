@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <!-- A várakozások mérése (T-3.7, BR-61); IO-mentes tesztsegéd. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Iparker.Dwh.Core\Iparker.Dwh.Core.csproj" />
   </ItemGroup>
 
