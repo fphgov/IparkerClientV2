@@ -62,6 +62,22 @@ public sealed class FeladatFeldolgozasDbTests
     }
 
     [Fact]
+    public async Task FR17_a_kivett_feladat_a_webes_visszavonassal_mar_nem_vonhato_vissza()
+    {
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var kivenni = await FeladatAsync(db, FeladatAllapot.Varakozik, Ido(9));
+        var visszavonni = await FeladatAsync(db, FeladatAllapot.Varakozik, Ido(10));
+        await FeladatRepo(db).KovetkezotKiveszAsync(Peldany, Ct);
+
+        // A webes modul visszavonása (SPEC 8.3): csak Varakozik → Visszavonva.
+        Assert.Equal(0, await WebesVisszavonasAsync(db, kivenni));
+        Assert.Equal(1, await WebesVisszavonasAsync(db, visszavonni));
+
+        Assert.Equal(FeladatAllapot.Fut, (await SorAsync(db, kivenni)).Allapot);
+        Assert.Null(await FeladatRepo(db).KovetkezotKiveszAsync(Peldany, Ct));
+    }
+
+    [Fact]
     public async Task SPEC942_azonos_keresidopontnal_az_azonosito_dont()
     {
         var db = await _fixture.UjAdatbazisAsync(Ct);
@@ -291,6 +307,18 @@ public sealed class FeladatFeldolgozasDbTests
             await kapcsolat.ExecuteAsync(new CommandDefinition(
                 "INSERT INTO KuldesLogEsemeny (KuldesLogId, Idopont, RegiStatusz, UjStatusz) VALUES (@Id, SYSDATETIME(), @Regi, @Uj)",
                 new { Id = kuldesLogId, Regi = regi, Uj = uj },
+                cancellationToken: Ct));
+        }
+    }
+
+    private static async Task<int> WebesVisszavonasAsync(string db, int id)
+    {
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.ExecuteAsync(new CommandDefinition(
+                "UPDATE KuldesFeladat SET Allapot = 'Visszavonva' WHERE Id = @Id AND Allapot = 'Varakozik'",
+                new { Id = id },
                 cancellationToken: Ct));
         }
     }

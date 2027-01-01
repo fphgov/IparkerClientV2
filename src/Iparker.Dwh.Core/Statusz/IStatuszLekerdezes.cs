@@ -14,6 +14,16 @@ public interface IStatuszLekerdezes
     /// <param name="cancellationToken">Megszakítás.</param>
     Task<StatuszLekerdezesEredmeny> LekerdezAsync(FeladatKuldes kuldes, int kuldesFeladatId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Egy megadott küldés lekérdezése (kézi kérés, FR-10). A küldés függőségét a feladat-validáció (FR-19) már
+    /// ellenőrizte; ha a küldés nincs meg, vagy közben nem függő, <see langword="null"/>.
+    /// </summary>
+    /// <param name="kuldesLogId">A küldés.</param>
+    /// <param name="adatkorId">A feladat adatköre; <see langword="null"/> esetén mindkettő.</param>
+    /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
+    /// <param name="cancellationToken">Megszakítás.</param>
+    Task<StatuszLekerdezesEredmeny?> EgyetAsync(int kuldesLogId, int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken);
+
     /// <summary>Az összes függő küldés lekérdezése, azonosító szerint növekvő sorrendben (FR-03).</summary>
     /// <param name="adatkorId">Az adatkör; <see langword="null"/> esetén mindkettő.</param>
     /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>

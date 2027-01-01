@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.26 (tervezet) |
+| **Verzió** | 0.27 (tervezet) |
 | **Dátum** | 2027-01-01 |
+| **Változás (0.27)** | Kapcsolatteszt (T-3.11): a DWH-lépés a legutóbbi `documentId`-val rendelkező küldésre kérdez, új konfigurációs kulcs nélkül; a Deperson-lépés egyszerű HTTP-elérhetőség; lépésenként 30 mp időkorlát; a `WorkerAllapot.UtolsoKapcsolatteszt` JSON-sémája (FR-16, 8.2) |
 | **Változás (0.26)** | Fault-kezelés (T-3.10): „A csomag már létezik.” felismerése tartalmazás alapján; válasz nélküli kísérlet utáni újrapróbálásnál 901, első kísérletre 60 és riasztás (BR-60b) |
 | **Változás (0.25)** | Automatikus egyeztetés (T-3.9): a 203-as intervallum kiolvasása a szövegből, oszlopszerkezettől függetlenül; a 210 is indít egyeztetést; checksum nélküli igazolt küldésnél blokkolás; a blokkolt egyeztetés a napi küldést nem állítja meg (BR-58, BR-59, BR-59a, BR-59b) |
 | **Változás (0.24)** | Státuszlekérdezés (T-3.8): az ütemezett esti `StatuszLekerdezes` függő küldés nélkül is érvényes, nincs teendő (5.2); a státusz- és a hibanapló-lekérdezés újrapróbálása a feltöltés beállításaival (BR-62) |
@@ -204,6 +205,12 @@ FR-19: Feladat csak akkor hozható létre, ha az adott pillanatban érvényes (p
 - **`StatuszLekerdezes`:** megadott küldésre csak függő (3, 0), `UzenetAzonosito`-val rendelkező küldésre; küldés nélkül kézi kérésnél, ha van függő küldés. *Pontosítás (0.24):* az ütemezett esti lekérdezés (FR-03) függő küldés nélkül is érvényes: nincs teendő, a feladat `Kesz`.
 - **`PotloKuldes`:** van sikeres küldés (BR-13), a lánc nem naprakész (BR-10); időszak nem adható meg (FR-11). **`DryRun`:** megadott időszaknál `tol ≤ ig ≤ tegnap` (BR-15), egyébként a BR-10 szerinti időszak; függő küldés mellett is indítható. **`Ujrakuldes`:** van sikeres küldés; megadott küldés csak az utolsó sikeres lehet (BR-40). **`KuldesLezarasa`:** csak 901-es küldésre (6.9). **`LancIgazitas`:** a DWH szerinti időszak (`tol ≤ ig ≤ tegnap`) és forrása kötelező; az előnézet és a végrehajtás ugyanaz a típus, a végrehajtás a jóváhagyott előnézet feladatára hivatkozik (`ElonezetFeladatId`). **`TeljesTablaKuldes`:** az NY-08 lezárásáig nem indítható. **`Kapcsolatteszt`:** mindig indítható.
 - **Visszavonás (FR-17):** csak `Varakozik` állapotú feladat vonható vissza.
+
+**Pontosítás (0.27)** – a kapcsolatteszt (FR-16) lépései, sorrendben; egy lépés hibája a többit nem állítja meg, mindegyik legfeljebb 30 másodpercig fut (rögzített):
+- **Adatbázis:** kapcsolat és `SELECT 1`. A hibaüzenetben csak az SQL-hiba száma szerepel (NFR-10).
+- **Deperson:** egyszerű HTTP-elérhetőség: `GET` a `Deperson:BaseUrl`-re; bármilyen HTTP-válasz (404 és 5xx is) elérhető, hálózati vagy TLS-hiba nem elérhető. Adatot nem küld; a verzió-összevetés (BR-54d) az NY-21-ig nem része.
+- **DWH:** egy `GetDocumentStatus` újrapróbálás nélkül a legutóbbi (legnagyobb `Id`-jú) küldés `UzenetAzonosito`-jára, adatkörtől és állapottól függetlenül. A válasz a küldés állapotát **nem** változtatja. Ha nincs ilyen küldés, a lépés „nem végezhető” (sikertelen).
+- A feladat `Kesz`, ha minden lépés rendben volt, egyébként `Hibas`; az eredmény a futtató példány `WorkerAllapot.UtolsoKapcsolatteszt` oszlopába kerül (8.2).
 
 FR-20: Egyszerre legfeljebb egy feladat fut (BR-70); a többi sorban vár.
 
@@ -714,7 +721,7 @@ Feltöltése migrációs scriptből; katalógus-változáskor új script.
 | `TokenLejarat` | datetime2 |
 | `GatewayTanusitvanyLejarat` | datetime2 NULL |
 | `GatewayTanusitvanyInfo` | nvarchar(500) NULL (alany, kibocsátó, gyökér, algoritmus) |
-| `UtolsoKapcsolatteszt` | nvarchar(max) NULL JSON (az első kapcsolatteszt előtt NULL, 0.16) |
+| `UtolsoKapcsolatteszt` | nvarchar(max) NULL JSON (az első kapcsolatteszt előtt NULL, 0.16). Séma (0.27): `{"Idopont": ISO 8601 eltolással, "KuldesFeladatId": int, "Rendben": bool, "Lepesek": [{"Nev": "Adatbazis" \| "Deperson" \| "Dwh", "Rendben": bool, "IdotartamMs": int, "Uzenet": string}]}` |
 
 ### 8.3 Séma-tulajdonjog
 

@@ -695,6 +695,9 @@ public sealed class KuldesFolyamatTests
 
         public Task<IReadOnlyList<StatuszLekerdezesEredmeny>> FuggoketAsync(int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<StatuszLekerdezesEredmeny?> EgyetAsync(int kuldesLogId, int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class KamuHibaNaplo : IHibaNaplo

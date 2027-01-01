@@ -95,6 +95,43 @@ public sealed class StatuszLekerdezesIntegraciosTests
         }
     }
 
+    [Fact]
+    public async Task FR10_egy_megadott_kuldes_lekerdezese_csak_azt_kerdezi_es_valt()
+    {
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatotLetrehozAsync(db);
+        await KuldestLetrehozAsync(db, Szallas, Feltoltve, "DOC-1");
+        var kert = await KuldestLetrehozAsync(db, Szallas, Feldolgozas, "DOC-2");
+        _dwh.Statuszok.Enqueue(new StatuszValasz.Megjott("50"));
+
+        var eredmeny = await Lekerdezes(db).EgyetAsync(kert, Szallas, feladatId, Ct);
+
+        Assert.Equal((kert, StatuszLekerdezesKimenet.Lezarult, Sikeres), (eredmeny!.KuldesLogId, eredmeny.Kimenet, eredmeny.UjStatusz));
+        Assert.Equal(["DOC-2"], _dwh.DocumentIdk);
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var esemeny = await kapcsolat.QuerySingleAsync<(int KuldesLogId, int UjStatusz, int KuldesFeladatId)>(new CommandDefinition(
+                "SELECT KuldesLogId, UjStatusz, KuldesFeladatId FROM KuldesLogEsemeny",
+                cancellationToken: Ct));
+            Assert.Equal((kert, Sikeres, feladatId), esemeny);
+        }
+    }
+
+    [Fact]
+    public async Task FR10_a_nem_fuggo_vagy_mas_adatkoru_kuldesre_nincs_lekerdezes()
+    {
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatotLetrehozAsync(db);
+        var sikeres = await KuldestLetrehozAsync(db, Szallas, Sikeres, "DOC-1");
+        var uzlet = await KuldestLetrehozAsync(db, Uzlet, Feltoltve, "DOC-2");
+
+        Assert.Null(await Lekerdezes(db).EgyetAsync(sikeres, Szallas, feladatId, Ct));
+        Assert.Null(await Lekerdezes(db).EgyetAsync(uzlet, Szallas, feladatId, Ct));
+        Assert.Null(await Lekerdezes(db).EgyetAsync(999, null, feladatId, Ct));
+        Assert.Empty(_dwh.DocumentIdk);
+    }
+
     private static async Task<int> KuldestLetrehozAsync(string db, int adatkor, int statusz, string documentId)
     {
         await TesztSorok.BeszurAsync(
