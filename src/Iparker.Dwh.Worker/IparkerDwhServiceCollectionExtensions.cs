@@ -6,6 +6,7 @@ using Iparker.Dwh.Core.Egyeztetes;
 using Iparker.Dwh.Core.Ertesites;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Indulas;
+using Iparker.Dwh.Core.Kapcsolatteszt;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Levalogatas;
 using Iparker.Dwh.Core.Statusz;
@@ -16,6 +17,7 @@ using Iparker.Dwh.Infrastructure.Csomag;
 using Iparker.Dwh.Infrastructure.Deperszonalizalas;
 using Iparker.Dwh.Infrastructure.Ertesites;
 using Iparker.Dwh.Infrastructure.Feladat;
+using Iparker.Dwh.Infrastructure.Kapcsolatteszt;
 using Iparker.Dwh.Infrastructure.Kuldes;
 using Iparker.Dwh.Infrastructure.Levalogatas;
 using Iparker.Dwh.Infrastructure.Migracio;
@@ -124,6 +126,18 @@ public static class IparkerDwhServiceCollectionExtensions
         // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-2.5, T-3.11).
         services.AddSingleton<FeladatFeldolgozas>();
         services.AddHostedService<FeladatFeldolgozo>();
+
+        // Kézi feladattípusok (T-3.11). Megszakadt küldés lezárása (FR-15): csak DB kell hozzá.
+        services.AddSingleton<MegszakadtKuldesLezaras>();
+        services.AddSingleton<IFeladatVegrehajto, KuldesLezarasaVegrehajto>();
+
+        // Kapcsolatteszt (FR-16, 0.27): az adatbázis- és a Deperson-próba itt; a DwhKapcsolatProba, a
+        // KapcsolattesztFuttatas és a KapcsolattesztVegrehajto (WorkerAzonosito.Gepnev példánnyal) a DWH SOAP klienssel
+        // (IDwhStatusz) együtt kerül be (T-2.5), hogy a teszt ne fusson le a DWH-lépés nélkül.
+        services.AddSingleton<IKapcsolattesztRepository, SqlKapcsolattesztRepository>();
+        services.AddSingleton<IKapcsolatProba, SqlAdatbazisProba>();
+        services.AddHttpClient<HttpDepersonProba>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddTransient<IKapcsolatProba>(sp => sp.GetRequiredService<HttpDepersonProba>());
 
         // Szívverés és /health (9.4/4, 9.4/7, NFR-31, 0.23): a végpont csak a loopback címen figyel (NFR-13); a Kestrel
         // beállítása csak a webes hoston (Program) hat, a tesztek generic hostján nem.

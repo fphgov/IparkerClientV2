@@ -92,6 +92,19 @@ public sealed class StatuszLekerdezes : IStatuszLekerdezes
         return eredmenyek;
     }
 
+    public async Task<StatuszLekerdezesEredmeny?> EgyetAsync(
+        int kuldesLogId,
+        int? adatkorId,
+        int kuldesFeladatId,
+        CancellationToken cancellationToken)
+    {
+        var kuldesek = await _kuldesek.FeladatKuldesekAsync(adatkorId, cancellationToken).ConfigureAwait(false);
+        var kuldes = kuldesek.FirstOrDefault(k => k.KuldesLogId == kuldesLogId);
+        return kuldes is not null && FuggoE(kuldes.FolyamatStatuszId)
+            ? await LekerdezAsync(kuldes, kuldesFeladatId, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
     /// <inheritdoc/>
     /// <exception cref="ArgumentException">A küldés nem függő (3, 0).</exception>
     public async Task<StatuszLekerdezesEredmeny> LekerdezAsync(

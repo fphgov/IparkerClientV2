@@ -73,14 +73,30 @@ public sealed class StatuszVegrehajtoTests : IDisposable
     }
 
     [Fact]
-    public async Task FR10_egy_kuldesre_szolo_kezi_keres_meg_nem_tamogatott()
+    public async Task FR10_egy_megadott_kuldes_lekerdezese_csak_azt_a_kuldest_kerdezi_FR46_esemeny_nelkul()
+    {
+        _statusz.Egy = Eredmeny(12, StatuszLekerdezesKimenet.Lezarult, Sikeres);
+        var feladat = new VegrehajtandoFeladat(9, new FeladatKeres(FeladatTipus.StatuszLekerdezes, FeladatForras.Kezi, AdatkorId: 3, KuldesLogId: 12), null);
+
+        var lezaras = await Vegrehajto().VegrehajtAsync(feladat, Ct);
+
+        Assert.True(lezaras.Sikeres);
+        Assert.Equal(12, lezaras.KuldesLogId);
+        Assert.Empty(_statusz.Hivasok);
+        Assert.Equal([(12, (int?)3, 9)], _statusz.EgyHivasok);
+        Assert.Equal([StatuszEsemenyek.Lezarult], _naplo.Bejegyzesek.Select(b => b.Esemeny));
+    }
+
+    [Fact]
+    public async Task FR10_ha_a_megadott_kuldes_vegrehajtaskor_mar_nem_fuggo_a_feladat_hibas()
     {
         var feladat = new VegrehajtandoFeladat(9, new FeladatKeres(FeladatTipus.StatuszLekerdezes, FeladatForras.Kezi, KuldesLogId: 12), null);
 
         var lezaras = await Vegrehajto().VegrehajtAsync(feladat, Ct);
 
         Assert.False(lezaras.Sikeres);
-        Assert.Empty(_statusz.Hivasok);
+        Assert.Equal((StatuszLekerdezesVegrehajto.NemFuggoUzenet, (int?)12), (lezaras.Uzenet, lezaras.KuldesLogId));
+        Assert.Empty(_naplo.Bejegyzesek);
     }
 
     [Theory]
@@ -150,10 +166,20 @@ public sealed class StatuszVegrehajtoTests : IDisposable
 
         public List<(int? AdatkorId, int FeladatId)> Hivasok { get; } = [];
 
+        public StatuszLekerdezesEredmeny? Egy { get; set; }
+
+        public List<(int KuldesLogId, int? AdatkorId, int FeladatId)> EgyHivasok { get; } = [];
+
         public Task<IReadOnlyList<StatuszLekerdezesEredmeny>> FuggoketAsync(int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken)
         {
             Hivasok.Add((adatkorId, kuldesFeladatId));
             return Task.FromResult<IReadOnlyList<StatuszLekerdezesEredmeny>>([.. Eredmenyek]);
+        }
+
+        public Task<StatuszLekerdezesEredmeny?> EgyetAsync(int kuldesLogId, int? adatkorId, int kuldesFeladatId, CancellationToken cancellationToken)
+        {
+            EgyHivasok.Add((kuldesLogId, adatkorId, kuldesFeladatId));
+            return Task.FromResult(Egy);
         }
 
         public Task<StatuszLekerdezesEredmeny> LekerdezAsync(FeladatKuldes kuldes, int kuldesFeladatId, CancellationToken cancellationToken) =>
