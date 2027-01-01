@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.6: kód, tesztek, jegyzetek kész; review/commitra vár)
+- **Frissítve:** 2027-01-01 (T-3.6: PR #32 nyitva)
 - **Utolsó lezárt feladat:** T-3.5 (#38380, PR #31, merge 2027-01-01 12:41). Archiválva a `tasks-done.md`-ben (a T-3.6 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.6** (küldési folyamat; SPEC 9.4/3). #38381, ág `task/38381-T-3.6-kuldesi-folyamat`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4294), format zöld, Core-lefedettség 95,3%; nincs commitolva, a felhasználó átnézésére vár**. Elkészült (a terv szerint): Core `Kuldes/KuldesFolyamat` (egy adatkör, IO-mentes), `IDwhFeltolto` + `FeltoltesMetaadat` (7.1) + eredmény `Atvett`→3 / `Elutasitva`→60 / `NemJutottEl`→60 / `Bizonytalan`→903, `ICsomagtar` + Infrastructure `SqlCsomagtar`; hiba 1-es állapotban → 60 + `ERRORS`, kivétel 2-esben → 901; Worker `NapiKuldesVegrehajto` (adatkörök függetlenek, a feladat hibás, ha bármelyik az) és `PotloKuldesVegrehajto`, események 1301-től, **DI-regisztráció nélkül** (T-2.5). Döntések (felhasználó, 2027-01-01): előellenőrzési hiba → 60 (SPEC 0.22, bevezetve); fake DWH, kész-feltétel módosítva; R-20 regresszió → T-3.15; BR-51 státuszlekérdezés → T-3.8 (a T-3.6 kihagyja az adatkört).
-- **Nem commitolt változások az ágon:** a T-3.6 teljes munkája (Core `Kuldes/` új típusai, `FeladatValidacio.KuldesElott`, Infrastructure `SqlCsomagtar`, Worker `NapiKuldesVegrehajto`/`PotloKuldesVegrehajto`/`KuldesEsemenyek`, DI: `ICsomagtar` + `KuldesBeallitasok`, tesztek, jegyzetek), a T-3.5 archiválása, a SPEC 0.22; mind a T-3.6 commitjába megy.
+- **Folyamatban lévő feladat:** **T-3.6** (küldési folyamat; SPEC 9.4/3). #38381, ág `task/38381-T-3.6-kuldesi-folyamat`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4294), format zöld, Core-lefedettség 95,3%; commit `c41318d`, PR #32 nyitva, review/merge-re vár**. Elkészült (a terv szerint): Core `Kuldes/KuldesFolyamat` (egy adatkör, IO-mentes), `IDwhFeltolto` + `FeltoltesMetaadat` (7.1) + eredmény `Atvett`→3 / `Elutasitva`→60 / `NemJutottEl`→60 / `Bizonytalan`→903, `ICsomagtar` + Infrastructure `SqlCsomagtar`; hiba 1-es állapotban → 60 + `ERRORS`, kivétel 2-esben → 901; Worker `NapiKuldesVegrehajto` (adatkörök függetlenek, a feladat hibás, ha bármelyik az) és `PotloKuldesVegrehajto`, események 1301-től, **DI-regisztráció nélkül** (T-2.5). Döntések (felhasználó, 2027-01-01): előellenőrzési hiba → 60 (SPEC 0.22, bevezetve); fake DWH, kész-feltétel módosítva; R-20 regresszió → T-3.15; BR-51 státuszlekérdezés → T-3.8 (a T-3.6 kihagyja az adatkört).
+- **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a felhasználó átnézi; kérésre commit, push, PR. Éles ellenőrzés (felhasználó, 2027-01-01): az utolsó sikeres küldésnek adatkörönként van 32 jegyű checksumja (szállás 10144, ig 2026-12-11; üzlet 10154, ig 2026-12-30; mindkettő üres csomag, az előző checksummal, BR-22), a lánc folytatható; a 9-es adatkör (utolsó 2023-09-03) nincs a leírók között.
-- **A felhasználótól várt:** semmi sürgős; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a PR #7-ről (a helyi SDK már ≥ 10.0.405).
+- **Következő lépés:** PR #32 CI és merge; utána a T-3.6 archiválása a következő feladat ágán.
+- **A felhasználótól várt:** a PR #32 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
