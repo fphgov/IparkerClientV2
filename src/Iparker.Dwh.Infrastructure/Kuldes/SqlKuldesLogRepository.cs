@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using Dapper;
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Infrastructure.Adatbazis;
@@ -75,6 +76,23 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
                 new CommandDefinition(KuldesLogSql.HelyiFolyamatban, parameterek, cancellationToken: cancellationToken))
                 .ConfigureAwait(false);
             return [.. sorok.Select(Modell)];
+        }
+    }
+
+    public async Task<IReadOnlyList<FeladatKuldes>> FeladatKuldesekAsync(int? adatkorId, CancellationToken cancellationToken)
+    {
+        var parameterek = new DynamicParameters();
+        parameterek.Add("AdatkorId", adatkorId, DbType.Int32);
+        parameterek.Add("Megszakadt", FolyamatStatusz.Megszakadt, DbType.Int32);
+        parameterek.Add("KuldesInditasa", FolyamatStatusz.KuldesInditasa, DbType.Int32);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var sorok = await kapcsolat.QueryAsync<FeladatKuldesSor>(
+                new CommandDefinition(KuldesLogSql.FeladatKuldesek, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
+            return [.. sorok.Select(FeladatKuldesModell)];
         }
     }
 
@@ -222,6 +240,21 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
         sor.AdatkorId,
         sor.KuldesIdopontja);
 
+    // R-08: a régi rekordban hiányozhat az IdoszakVege; ilyenkor az időszak egynapos (a validáció csak a sikeres és a
+    // függő küldések időszakát használja, ezeknél a worker mindig kitölti).
+    private static FeladatKuldes FeladatKuldesModell(FeladatKuldesSor sor)
+    {
+        var tol = DateOnly.FromDateTime(sor.IdoszakEleje);
+        var ig = sor.IdoszakVege is { } vege ? DateOnly.FromDateTime(vege) : tol;
+        return new FeladatKuldes(
+            sor.KuldesLogId,
+            sor.AdatkorId,
+            new KuldesiIdoszak(tol, ig < tol ? tol : ig),
+            sor.FolyamatStatuszId,
+            sor.UzenetAzonosito,
+            sor.FeltoltesKozbenMegszakadt);
+    }
+
     private async Task EsemenytIrAsync(
         DbConnection kapcsolat,
         DbTransaction tranzakcio,
@@ -269,4 +302,14 @@ public sealed class SqlKuldesLogRepository : IKuldesLogRepository
         int? VarakozasiIdo,
         int AdatkorId,
         DateTime? KuldesIdopontja);
+
+    /// <summary>A feladat-validáció sora (<see cref="KuldesLogSql.FeladatKuldesek"/>).</summary>
+    private sealed record FeladatKuldesSor(
+        int KuldesLogId,
+        int AdatkorId,
+        DateTime IdoszakEleje,
+        DateTime? IdoszakVege,
+        int FolyamatStatuszId,
+        string? UzenetAzonosito,
+        bool FeltoltesKozbenMegszakadt);
 }

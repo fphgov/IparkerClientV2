@@ -1,4 +1,5 @@
 using Iparker.Dwh.Core.Allapot;
+using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Idoszak;
 
 namespace Iparker.Dwh.Core.Kuldes;
@@ -23,6 +24,14 @@ public interface IKuldesLogRepository
     /// növekvő sorrendben; a megszakadt küldések felismerésének bemenete (BR-55).
     /// </summary>
     Task<IReadOnlyList<KuldesLog>> HelyiFolyamatbanAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Az adatkör (<see langword="null"/> esetén mindkét adatkör) küldései a feladat-validációhoz (FR-19), azonosító
+    /// szerint növekvő sorrendben. A <see cref="FeladatKuldes.FeltoltesKozbenMegszakadt"/> a 901-es küldésnél igaz, ha a
+    /// 901-re váltás utolsó eseménye 2-es állapotból történt, vagy nincs ilyen esemény (régi 901, SPEC 0.11); hiányzó
+    /// <c>IdoszakVege</c> esetén az időszak vége az eleje (régi rekord, R-08).
+    /// </summary>
+    Task<IReadOnlyList<FeladatKuldes>> FeladatKuldesekAsync(int? adatkorId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Az azonos adatkörű és azonos <c>tol</c>–<c>ig</c> időszakú korábbi küldések <c>KuldesSorszama</c> értékei,

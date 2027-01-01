@@ -1,6 +1,6 @@
 namespace Iparker.Dwh.Core.Feladat;
 
-/// <summary>A <c>KuldesFeladat</c> elérése (SPEC 8.2); a feladatfeldolgozó (T-3.5) bővíti.</summary>
+/// <summary>A <c>KuldesFeladat</c> elérése (SPEC 8.2): indulás, ütemező, feladatfeldolgozó.</summary>
 public interface IKuldesFeladatRepository
 {
     /// <summary>
@@ -20,4 +20,21 @@ public interface IKuldesFeladatRepository
     /// <param name="cancellationToken">Megszakítás.</param>
     /// <returns>Az új feladat azonosítója, vagy <c>null</c>, ha a napra már volt ütemezett feladat.</returns>
     Task<int?> UtemezettetBeszurAsync(FeladatTipus tipus, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A legrégebbi (<c>KeresIdopontja</c>, majd <c>Id</c> szerint) <see cref="FeladatAllapot.Varakozik"/> feladat kivétele:
+    /// egyetlen atomikus utasítással <see cref="FeladatAllapot.Fut"/> állapotba teszi, beírja a kezdés idejét és a
+    /// <paramref name="workerPeldany"/>-t (SPEC 9.4/2). Két párhuzamos hívás nem kaphatja ugyanazt a feladatot.
+    /// </summary>
+    /// <param name="workerPeldany">A <c>WorkerPeldany</c> oszlop: gépnév és verzió.</param>
+    /// <param name="cancellationToken">Megszakítás.</param>
+    /// <returns>A kivett feladat, vagy <see langword="null"/>, ha nincs várakozó.</returns>
+    Task<KivettFeladat?> KovetkezotKiveszAsync(string workerPeldany, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Egy <see cref="FeladatAllapot.Fut"/> feladat lezárása a <paramref name="lezaras"/> szerint, a befejezés idejével.
+    /// Más állapotú feladatot nem módosít.
+    /// </summary>
+    /// <returns>Igaz, ha a feladat futott, és le lett zárva.</returns>
+    Task<bool> LezarAsync(int kuldesFeladatId, FeladatLezaras lezaras, CancellationToken cancellationToken);
 }

@@ -23,6 +23,16 @@ internal static class KuldesLogSql
         "SELECT " + Oszlopok + " FROM KuldesLog "
         + "WHERE FolyamatStatuszId IN (@Csomagelokeszites, @KuldesInditasa) ORDER BY Id";
 
+    // FR-19, SPEC 0.11: a 901 feltöltés közben szakadt meg, ha a 901-re váltás utolsó eseménye 2-esből jött, vagy nincs
+    // ilyen esemény (régi 901). NULL adatkör: mindkettő.
+    public const string FeladatKuldesek =
+        "SELECT k.Id AS KuldesLogId, k.AdatkorId, k.IdoszakEleje, k.IdoszakVege, k.FolyamatStatuszId, k.UzenetAzonosito, "
+        + "CAST(CASE WHEN k.FolyamatStatuszId = @Megszakadt AND (e.Id IS NULL OR e.RegiStatusz = @KuldesInditasa) THEN 1 ELSE 0 END AS bit) "
+        + "AS FeltoltesKozbenMegszakadt "
+        + "FROM KuldesLog k OUTER APPLY (SELECT TOP (1) Id, RegiStatusz FROM KuldesLogEsemeny "
+        + "WHERE KuldesLogId = k.Id AND UjStatusz = @Megszakadt ORDER BY Id DESC) e "
+        + "WHERE (@AdatkorId IS NULL OR k.AdatkorId = @AdatkorId) ORDER BY k.Id";
+
     // BR-14: állapotszűrés nélkül.
     public const string KorabbiSorszamok =
         "SELECT KuldesSorszama FROM KuldesLog WHERE AdatkorId = @AdatkorId AND IdoszakEleje = @Tol AND IdoszakVege = @Ig";

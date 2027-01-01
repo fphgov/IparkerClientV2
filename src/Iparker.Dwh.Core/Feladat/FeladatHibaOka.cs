@@ -77,4 +77,10 @@ public enum FeladatHibaOka
 
     /// <summary>A típus jelenleg nem indítható (<c>TeljesTablaKuldes</c>, amíg az NY-08 nyitott).</summary>
     NemTamogatott,
+
+    /// <summary>
+    /// A <c>Parameterek</c> JSON nem olvasható: formai hiba, ismeretlen mező vagy rossz típusú érték (8.2, rendszerterv
+    /// „Integrációs szerződés”). Csak a worker adja: a felület a saját bemenetéből írja a JSON-t.
+    /// </summary>
+    HibasParameterek,
 }
