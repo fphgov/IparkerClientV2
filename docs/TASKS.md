@@ -27,16 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.5: PR #31 nyitva)
-- **Utolsó lezárt feladat:** T-3.4 (#38378, PR #30, merge 2026-12-31 18:48). Archiválva a `tasks-done.md`-ben (a T-3.5 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.5** (feladatfeldolgozó; SPEC 9.4/2, 0.21, FR-19, FR-20, BR-70). #38380, ág `task/38380-T-3.5-feladatfeldolgozo`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4240), format zöld, Core-lefedettség 93,6%; commit `10fe19e`, PR #31 nyitva, review/merge-re vár**. Elkészült: Core `Feladat/FeladatFeldolgozas` (+ `FeladatKimenet`, `FeldolgozasEredmeny`, `FeladatLezaras`, `KivettFeladat`, `IFeladatVegrehajto`, `VegrehajtandoFeladat`, `FeladatParameterek` + `FeladatParameterErtekek` + `SzigoruEnumKonverter`, `FeladatHibaOka.HibasParameterek`); repók: `KovetkezotKiveszAsync`, `LezarAsync`, `FeladatKuldesekAsync`; Worker `Feldolgozas/FeladatFeldolgozo` + `FeladatEsemenyek` 1201–1211; Deperson-minták tesztfixture-ként (`Mintak/`, `.gitattributes` binary). **Eltérés a tervtől:** a kör logikája (`FeladatFeldolgozas`) a Core-ba került, nem a Workerbe (a `MegszakadtFelismeres` mintája; a Worker csak összeköt, CLAUDE.md); a `DwhForras` saját szigorú enum-konverterrel (a beépített számot és kisbetűs nevet is elfogadna). Éles ellenőrzés (felhasználó, 2027-01-01): nincs `IdoszakVege IS NULL` sor a `KuldesLog`-ban; az egynapos időszakos kezelés csak védekezés.
+- **Frissítve:** 2027-01-01 (T-3.6: PR #32 nyitva)
+- **Utolsó lezárt feladat:** T-3.5 (#38380, PR #31, merge 2027-01-01 12:41). Archiválva a `tasks-done.md`-ben (a T-3.6 ágán, még nem commitolva).
+- **Folyamatban lévő feladat:** **T-3.6** (küldési folyamat; SPEC 9.4/3). #38381, ág `task/38381-T-3.6-kuldesi-folyamat`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4294), format zöld, Core-lefedettség 95,3%; commit `c41318d`, PR #32 nyitva, review/merge-re vár**. Elkészült (a terv szerint): Core `Kuldes/KuldesFolyamat` (egy adatkör, IO-mentes), `IDwhFeltolto` + `FeltoltesMetaadat` (7.1) + eredmény `Atvett`→3 / `Elutasitva`→60 / `NemJutottEl`→60 / `Bizonytalan`→903, `ICsomagtar` + Infrastructure `SqlCsomagtar`; hiba 1-es állapotban → 60 + `ERRORS`, kivétel 2-esben → 901; Worker `NapiKuldesVegrehajto` (adatkörök függetlenek, a feladat hibás, ha bármelyik az) és `PotloKuldesVegrehajto`, események 1301-től, **DI-regisztráció nélkül** (T-2.5). Döntések (felhasználó, 2027-01-01): előellenőrzési hiba → 60 (SPEC 0.22, bevezetve); fake DWH, kész-feltétel módosítva; R-20 regresszió → T-3.15; BR-51 státuszlekérdezés → T-3.8 (a T-3.6 kihagyja az adatkört).
 - **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
-- **NY-26:** lezárva, SPEC 0.21 (7.2, BR-50); a minták a felhasználónál (`Downloads/deperson-minta-20270101-115742.zip`), tesztfixture-ként a T-3.5 PR-jébe kerülnek.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #31 CI és merge; utána a T-3.5 archiválása a következő feladat ágán (javaslat: T-3.6 küldési folyamat).
-- **A felhasználótól várt:** a PR #31 átnézése és merge-e; a következő feladat (javaslat: T-3.6) OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (üres csomag volt-e; a T-3.9 előtt); döntés a PR #7-ről (előbb a helyi SDK ≥ 10.0.405).
+- **Következő lépés:** PR #32 CI és merge; utána a T-3.6 archiválása a következő feladat ágán.
+- **A felhasználótól várt:** a PR #32 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
@@ -69,7 +68,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.2 | #38376 | `task/38376-T-3.2-host` | 2026-12-31 16:53 | 2026-12-31 17:52 | 59p |
 | T-3.3 | #38377 | `task/38377-T-3.3-indulasi-ellenorzesek` | 2026-12-31 17:57 | 2026-12-31 18:23 | 26p |
 | T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | 2026-12-31 18:48 | 14p |
-| T-3.5 | #38380 | `task/38380-T-3.5-feladatfeldolgozo` | 2027-01-01 12:03 | | |
+| T-3.5 | #38380 | `task/38380-T-3.5-feladatfeldolgozo` | 2027-01-01 12:03 | 2027-01-01 12:41 | 38p |
+| T-3.6 | #38381 | `task/38381-T-3.6-kuldesi-folyamat` | 2027-01-01 13:02 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -120,7 +120,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
+| T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM; az `IDwhFeltolto` megvalósítása és a `NapiKuldes`/`PotloKuldes` végrehajtók DI-regisztrációja (T-3.6) | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
 | T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |
@@ -131,10 +131,9 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.5 | [~] Feladatfeldolgozó: atomikus kivétel, applock, újravalidálás, lezárás | 9.4/2, FR-19, FR-20 | integrációs teszt |
-| T-3.6 | [ ] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; a hibás előellenőrzés állapotkódja nyitott, T-1.13 → tar.gz → checksum → csomagtár → feltöltés → státusz) | 9.4/3 | WireMock-kal üres és nem üres csomag mindkét adatkörre |
+| T-3.6 | [~] Küldési folyamat végig (időszak → leválogatás → Deperson → állományok → előellenőrzés, FR-07; hibás előellenőrzés → 60, SPEC 0.22 → tar.gz → checksum → csomagtár → feltöltés → 3 / 60 / 903) | 9.4/3 | üres és nem üres csomag mindkét adatkörre, WireMock Deperson + fake `IDwhFeltolto` ellen; a SOAP-bekötés és a végrehajtók DI-regisztrációja a T-2.5-ben |
 | T-3.7 | [ ] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
-| T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
+| T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17); a napi küldés előtti státuszlekérdezés függő (3, 0) küldésnél (BR-51; a T-3.6 csak kihagyja az adatkört), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
 | T-3.9 | [ ] Automatikus egyeztetés bekötése (a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrzése: üres csomag volt-e) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
 | T-3.11 | [ ] Kézi feladattípusok: StatuszLekerdezes, PotloKuldes, DryRun, Ujrakuldes, LancUjrainditas, KuldesLezarasa, Kapcsolatteszt | FR-10 – FR-17 | típusonként integrációs teszt |
@@ -142,7 +141,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás, elavult előnézet elutasítása, `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
 | T-3.13 | [ ] CLI: `run-once <feladattípus> [--adatkor] [--dry-run]`, `KuldesFeladat` naplózással; `migrate` (a T-3.1 `SemaMigralo.MigralAsync`, D-13) | 9.4/6 | UI nélkül pótló küldés indítható |
 | T-3.14 | [ ] Szívverés (`WorkerAllapot`), `/health` | 9.4/4, 9.4/7, NFR-31 | Docker `HEALTHCHECK` működik |
-| T-3.15 | [ ] Értesítések: FR-40 – FR-46 | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
+| T-3.15 | [ ] Értesítések: FR-40 – FR-46; R-20 regresszió a teljes küldésen (SMTP-hiba nem állítja meg, a T-2.11-ből) | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
 | T-3.16 | [ ] Strukturált naplózás (Serilog, konzol JSON / gördülő fájl) | NFR-30 | a kötelező mezők megjelennek; token nincs a naplóban |
 
 ---

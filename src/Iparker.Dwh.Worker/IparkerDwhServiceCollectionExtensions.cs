@@ -57,6 +57,7 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<IKuldesLogRepository, SqlKuldesLogRepository>();
         services.AddSingleton<IKuldesFeladatRepository, SqlKuldesFeladatRepository>();
         services.AddSingleton<IHibaNaplo, SqlHibaNaplo>();
+        services.AddSingleton<ICsomagtar, SqlCsomagtar>();
         services.AddSingleton<IKuldesiZar, SqlKuldesiZar>();
         services.AddSingleton(sp => new SemaMigralo(Ertek<AdatbazisOptions>(sp).Iparker, sp.GetRequiredService<ILogger<SemaMigralo>>()));
 
@@ -86,7 +87,15 @@ public static class IparkerDwhServiceCollectionExtensions
         // Ütemező (9.4/1, D-12): az indulási ellenőrzések után indul.
         services.AddHostedService<Utemezo>();
 
-        // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-3.6, T-3.11).
+        // Küldési folyamat (9.4/3): a metaadatok konfigurációs értékei (7.1). A KuldesFolyamat és a NapiKuldes/PotloKuldes
+        // végrehajtó a DWH SOAP klienssel (IDwhFeltolto) együtt kerül be (T-2.5); addig ezek a feladatok NincsVegrehajto-val zárulnak.
+        services.AddSingleton(sp =>
+        {
+            var dwh = Ertek<DwhOptions>(sp);
+            return new KuldesBeallitasok(dwh.Pir, dwh.Felado, dwh.FajlVerzio, dwh.DeperszonVerzio);
+        });
+
+        // Feladatfeldolgozó (9.4/2, 0.21): a típusok végrehajtói IFeladatVegrehajto-ként regisztrálódnak (T-2.5, T-3.11).
         services.AddSingleton<FeladatFeldolgozas>();
         services.AddHostedService<FeladatFeldolgozo>();
 

@@ -84,6 +84,22 @@ public static class FeladatValidacio
         return okok.Count > 0 ? Ervenytelen(okok) : new FeladatValidacioEredmeny.Ervenyes(idoszak);
     }
 
+    /// <summary>
+    /// Egy adatkör küldésének feltétele a láncot módosító feladatok szabályával (BR-10, BR-13, BR-51, BR-55, BR-57): a
+    /// napi küldés (FR-01) ezzel dönt adatkörönként, a végrehajtás idején, a zár alatt.
+    /// </summary>
+    /// <param name="kuldesek">Az adatkör küldései, tetszőleges sorrendben.</param>
+    /// <param name="tegnap">Az üzleti időzóna szerinti tegnapi nap.</param>
+    /// <returns>Érvényes a küldendő időszakkal, vagy érvénytelen az okokkal.</returns>
+    public static FeladatValidacioEredmeny KuldesElott(IReadOnlyCollection<FeladatKuldes> kuldesek, DateOnly tegnap)
+    {
+        ArgumentNullException.ThrowIfNull(kuldesek);
+        var sajat = kuldesek.OrderBy(k => k.KuldesLogId).ToList();
+        var okok = new List<FeladatHibaOka>();
+        var idoszak = PotloKuldes(sajat, tegnap, okok);
+        return okok.Count > 0 ? Ervenytelen(okok) : new FeladatValidacioEredmeny.Ervenyes(idoszak);
+    }
+
     private static FeladatValidacioEredmeny.Ervenytelen Ervenytelen(List<FeladatHibaOka> okok) =>
         new(okok.Distinct().ToList());
 
