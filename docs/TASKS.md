@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (a T-3.11 kódja és dokumentációja kész, commit előtt)
+- **Frissítve:** 2027-01-01 (a T-3.11 PR #38 nyitva)
 - **Utolsó lezárt feladat:** T-3.10 (#38386, PR #37, merge 2027-01-01 19:33). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 és a T-2.8 sorában.
-- **Folyamatban lévő feladat:** **T-3.11** (nem küldő kézi feladattípusok: StatuszLekerdezes, KuldesLezarasa, Kapcsolatteszt; FR-10, FR-15, FR-16, FR-17). #38387, ág `task/38387-T-3.11-kezi-tipusok`. Fázis: **megvalósítva, build/teszt/format zöld, commitra vár.** Jóváhagyott terv (2027-01-01 21:08): FR-10 `EgyetAsync`, FR-15 `MegszakadtKuldesLezaras` (DI most), FR-16 kapcsolatteszt (DB `SELECT 1`, Deperson HTTP-elérhetőség (1A), DWH a legutóbbi `documentId`-ra (2A), JSON-séma (3) jóváhagyva; DI a T-2.5-ben), FR-17 szerződésteszt. SPEC 0.27 bevezetve (a döntések alapján; a felhasználó még átnézheti). A T-3.11 kettébontva (felhasználó, 2027-01-01): a küldést módosító típusok a T-3.11b-ben (OpenProject-azonosító még nincs).
-- **Nem commitolt változások:** a T-3.11 teljes kódja, tesztjei, a SPEC 0.27, a jegyzetek és ez a fájl; sorsuk: commit `[T-3.11]`, a felhasználó kérésére.
+- **Folyamatban lévő feladat:** **T-3.11** (nem küldő kézi feladattípusok: StatuszLekerdezes, KuldesLezarasa, Kapcsolatteszt; FR-10, FR-15, FR-16, FR-17). #38387, ág `task/38387-T-3.11-kezi-tipusok`. Fázis: **PR #38 nyitva, review/merge-re vár.** Jóváhagyott terv (2027-01-01 21:08): FR-10 `EgyetAsync`, FR-15 `MegszakadtKuldesLezaras` (DI most), FR-16 kapcsolatteszt (DB `SELECT 1`, Deperson HTTP-elérhetőség (1A), DWH a legutóbbi `documentId`-ra (2A), JSON-séma (3) jóváhagyva; DI a T-2.5-ben), FR-17 szerződésteszt. SPEC 0.27 bevezetve (a döntések alapján; a felhasználó még átnézheti). A T-3.11 kettébontva (felhasználó, 2027-01-01): a küldést módosító típusok a T-3.11b-ben (OpenProject-azonosító még nincs).
+- **Nem commitolt változások:** nincs.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után archiválás, a következő feladat (T-3.11b: OpenProject-azonosító kell).
-- **A felhasználótól várt:** a változások átnézése (SPEC 0.27 is), commit/PR kérése.
+- **Következő lépés:** a PR #38 merge-e után archiválás (`tasks-done.md`), befejezési idő a Munkanaplóba; utána a T-3.11b (OpenProject-azonosító kell).
+- **A felhasználótól várt:** a PR #38 átnézése és merge-e (a SPEC 0.27 is benne).
 
 ## Munkanapló
 
