@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (T-3.7: PR #33 nyitva)
-- **Utolsó lezárt feladat:** T-3.6 (#38381, PR #32, merge 2027-01-01 14:09). Archiválva a `tasks-done.md`-ben (a T-3.7 ágán, még nem commitolva).
-- **Folyamatban lévő feladat:** **T-3.7** (feltöltés újrapróbálás, időkorlát, 903; BR-57, BR-61, BR-61a). #38382, ág `task/38382-T-3.7-feltoltes-ujraproba`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4310), format zöld, Core-lefedettség 95,4%; commit `341c0ec`, PR #33 nyitva, review/merge-re vár**. Elkészült (a terv szerint): Core `IDwhFeltoltesKiserlet` (Atvett / Valaszolt / NemJutottEl / ValaszNelkul), `UjraprobaloFeltolto : IDwhFeltolto` (min(2^n, 300) mp, átmeneti hibára a `HibaOsztalyozas` szerint, kísérletenként `CancelAfter(idokorlat)` → ValaszNelkul; bármely ValaszNelkul → 903, egyébként 60), `FeltoltesUjraprobalas` a meglévő kulcsokból; a regisztráció a T-2.5-ben. Döntések (felhasználó, 2027-01-01): válasz nélküli kísérlet utáni elutasítás → 903 (a BR-60b felismerése a T-3.10-ben); `TimeProvider.Testing` a Core.Tests-be.
+- **Frissítve:** 2027-01-01 (T-3.14: PR #34 nyitva)
+- **Utolsó lezárt feladat:** T-3.7 (#38382, PR #33, merge 2027-01-01 14:34). Archiválva a `tasks-done.md`-ben (a T-3.14 ágán).
+- **Folyamatban lévő feladat:** **T-3.14** (szívverés, `/health`; SPEC 9.4/4, 9.4/7, NFR-31). #38383, ág `task/38383-T-3.14-szivveres`. Fázis: **kód, tesztek, jegyzetek kész; build, teszt (4348), format zöld; Docker `HEALTHCHECK` próba helyben zöld (healthy, DB leállítása után kb. 3 perccel unhealthy); commit `d22f9bf`, PR #34 nyitva, review/merge-re vár.** Jóváhagyott terv (2027-01-01): Core `Szivveres/` (jelentés, repó-interfész, 1 perces ütem, 3 perces küszöb), `SqlWorkerAllapotRepository` (MERGE, csak a saját oszlopok), Worker `SzivveresSzolgaltatas`, `/health` Kestrellel a loopbacken, `health` argumentum a Docker `HEALTHCHECK`-hez. Döntések (felhasználó, 2027-01-01, SPEC 0.23): `FrameworkReference Microsoft.AspNetCore.App`, image `aspnet:10.0`; új kulcs `Health:Port` (8080); ütem és küszöb rögzített konstans; a token napi figyelmeztetése a T-3.15-ben (FR-43).
 - **Nem commitolt változások az ágon:** nincs (ez az Állapot-frissítés külön commitban).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** Dependabot PR #7 (`global.json` SDK-minimum 10.0.100 → 10.0.405, CI zöld). A fejlesztői gépen a 10.0.405 SDK telepítve (2027-01-01), a PR merge-elhető.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** PR #33 CI és merge; utána a T-3.7 archiválása a következő feladat ágán.
-- **A felhasználótól várt:** a PR #33 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
+- **Következő lépés:** PR #34 CI és merge; után a T-3.14 archiválása a következő feladat ágán.
+- **A felhasználótól várt:** a PR #34 átnézése és merge-e; a következő feladat OpenProject-azonosítója; opcionálisan a 10146 ellenőrzése (a T-3.9 előtt); döntés a PR #7-ről.
 
 ## Munkanapló
 
@@ -70,7 +70,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.4 | #38378 | `task/38378-T-3.4-utemezo` | 2026-12-31 18:34 | 2026-12-31 18:48 | 14p |
 | T-3.5 | #38380 | `task/38380-T-3.5-feladatfeldolgozo` | 2027-01-01 12:03 | 2027-01-01 12:41 | 38p |
 | T-3.6 | #38381 | `task/38381-T-3.6-kuldesi-folyamat` | 2027-01-01 13:02 | 2027-01-01 14:09 | 1ó 7p |
-| T-3.7 | #38382 | `task/38382-T-3.7-feltoltes-ujraproba` | 2027-01-01 14:20 | | |
+| T-3.7 | #38382 | `task/38382-T-3.7-feltoltes-ujraproba` | 2027-01-01 14:20 | 2027-01-01 14:34 | 14p |
+| T-3.14 | #38383 | `task/38383-T-3.14-szivveres` | 2027-01-01 15:08 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -132,7 +133,6 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.7 | [~] Feltöltés újrapróbálás, időkorlát, 903 | BR-57, BR-61, BR-61a | fake timeout → 903, nem 60 |
 | T-3.8 | [ ] Esti státuszlekérdezés (polling nélkül, D-17); a napi küldés előtti státuszlekérdezés függő (3, 0) küldésnél (BR-51; a T-3.6 csak kihagyja az adatkört), hibanapló letöltés (`DwhHibanaplo`), „Nem tartozik hiba log” kezelése | FR-03, FR-04, FR-46, BR-60c, BR-62 | fake státuszsorozatok |
 | T-3.9 | [ ] Automatikus egyeztetés bekötése (a napi korlát számolása a `KuldesLogEsemeny`-ből, BR-59b; a `Javitas` végrehajtása egy tranzakcióban; a 10146 ellenőrzése: üres csomag volt-e) | FR-08, 6.9a → T-1.12 | a 10144/10145 eset végigfut fake DWH-val |
 | T-3.10 | [ ] Fault-kezelés („A csomag már létezik.”, metaadat-hibák) | BR-60a, BR-60b | fake faultokkal |
@@ -140,7 +140,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
 | T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás, elavult előnézet elutasítása, `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
 | T-3.13 | [ ] CLI: `run-once <feladattípus> [--adatkor] [--dry-run]`, `KuldesFeladat` naplózással; `migrate` (a T-3.1 `SemaMigralo.MigralAsync`, D-13) | 9.4/6 | UI nélkül pótló küldés indítható |
-| T-3.14 | [ ] Szívverés (`WorkerAllapot`), `/health` | 9.4/4, 9.4/7, NFR-31 | Docker `HEALTHCHECK` működik |
+| T-3.14 | [~] Szívverés (`WorkerAllapot`), `/health` | 9.4/4, 9.4/7, NFR-31 | Docker `HEALTHCHECK` működik |
 | T-3.15 | [ ] Értesítések: FR-40 – FR-46; R-20 regresszió a teljes küldésen (SMTP-hiba nem állítja meg, a T-2.11-ből) | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
 | T-3.16 | [ ] Strukturált naplózás (Serilog, konzol JSON / gördülő fájl) | NFR-30 | a kötelező mezők megjelennek; token nincs a naplóban |
 
@@ -190,7 +190,7 @@ A webes kliens .NET 10-re emelése külön feladat (NY-18; a .NET 9 támogatása
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-7.1 | [ ] Worker Dockerfile (nem-root, `runtime:10.0`, `TZ`), compose (frontend/backend hálózat, CA-kötet, `env_file`) ⛔ NY-10 (host: LINVDOCK1T/LINVDOCK1 vagy új szerver, döntés folyamatban) | 13.1 | éles hoston elindul |
+| T-7.1 | [ ] Worker Dockerfile (nem-root, `aspnet:10.0` (SPEC 0.23), `TZ`, `HEALTHCHECK` a `health` argumentummal), compose (frontend/backend hálózat, CA-kötet, `env_file`) ⛔ NY-10 (host: LINVDOCK1T/LINVDOCK1 vagy új szerver, döntés folyamatban) | 13.1 | éles hoston elindul |
 | T-7.2 | [ ] Windows Service telepítő script (`deploy/windows`) az átmeneti 2012 R2 teszt hostra: self-contained win-x64 zip, telepítés, frissítés, eltávolítás PowerShellből; a .NET runtime ≥ 10.0.16 (GHSA-jhxf-6qff-p2jg, T-2.1); az ESU megléte: NY-09 | 13.2 | teszt hoston telepíthető és eltávolítható |
 | T-7.3 | [ ] Image build és push (pinelt címkék) | 13.1 ⛔ NY-10 | – |
 | T-7.3a | [ ] **CD a teszt környezetbe:** PR-re a CI (T-0.5) fut; a `master`-be merge után automatikus telepítés a **végleges (Linux Docker) teszt hostra** (az átmeneti 2012 R2 hostra kézzel, T-7.2; SPEC 13.2), utána füstteszt (`/health`, kapcsolatteszt); élesre telepítés kézi jóváhagyással (GitHub Environment). Self-hosted runner a végleges teszt, illetve az éles hoston (a gateway IP-szűrése és a belső hálózat miatt). Titkok GitHub Environment secretből vagy a hoston lévő `env_file`-ból, soha nem a repóból | 13 → T-0.5, T-7.1, T-0.1 ⛔ NY-10 | egy PR merge-e után a teszt hoston az új verzió fut, és a füstteszt zöld |

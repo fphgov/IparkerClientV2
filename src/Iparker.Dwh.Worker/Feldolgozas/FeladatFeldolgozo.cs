@@ -1,8 +1,8 @@
 using System.Data.Common;
-using System.Reflection;
 using Iparker.Dwh.Core.Feladat;
 using Iparker.Dwh.Core.Zarolas;
 using Iparker.Dwh.Worker.Beallitasok;
+using Iparker.Dwh.Worker.Szivveres;
 using Microsoft.Extensions.Options;
 
 namespace Iparker.Dwh.Worker.Feldolgozas;
@@ -21,9 +21,7 @@ internal sealed partial class FeladatFeldolgozo(
     private bool _zarFoglalt;
 
     /// <summary>A <c>KuldesFeladat.WorkerPeldany</c> értéke: gépnév és verzió.</summary>
-    internal static string Peldany { get; } =
-        Environment.MachineName + " "
-        + (typeof(FeladatFeldolgozo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?");
+    internal static string Peldany { get; } = WorkerAzonosito.Gepnev + " " + WorkerAzonosito.Verzio;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

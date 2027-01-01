@@ -11,7 +11,15 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 
 ## 3. Telepítés – éles (Linux Docker)
 - Forrás: SPEC 13.1. (a Dockerfile és a compose: T-7.1, T-7.3)
-- **Konténer mód** (T-3.2, NFR-42): ugyanaz a build, mint a Windows-szolgáltatásé; a `mcr.microsoft.com/dotnet/runtime:10.0` képen fut nem-root felhasználóval (`app`, UID 1654), `TZ=Europe/Budapest` mellett. `docker stop` (SIGTERM) után rendben leáll, 0-s kóddal; hibás konfigurációnál 2-es kóddal (a konténer újraindítási szabálya ezt ne pörgesse végtelenül: a hiba a konfigurációban van).
+- **Konténer mód** (T-3.2, NFR-42): ugyanaz a build, mint a Windows-szolgáltatásé; a `mcr.microsoft.com/dotnet/aspnet:10.0` képen fut (a T-3.14 óta; korábban `runtime:10.0`, SPEC 0.23) nem-root felhasználóval (`app`, UID 1654), `TZ=Europe/Budapest` mellett. `docker stop` (SIGTERM) után rendben leáll, 0-s kóddal; hibás konfigurációnál 2-es kóddal (a konténer újraindítási szabálya ezt ne pörgesse végtelenül: a hiba a konfigurációban van).
+
+- **Health és `HEALTHCHECK`** (T-3.14, SPEC 9.4/7, 0.23): a `/health` csak a konténeren belül, `127.0.0.1:8080`-on érhető el (`Health:Port`, NFR-13); portot nem kell publikálni. A Dockerfile-ba (T-7.1):
+  ```dockerfile
+  ENV ASPNETCORE_HTTP_PORTS=
+  HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 CMD ["dotnet", "/app/Iparker.Dwh.Worker.dll", "health"]
+  ```
+  Az üres `ASPNETCORE_HTTP_PORTS` nélkül az `aspnet` kép alapértéke (`8080` minden címen) miatt a Kestrel `Warning`-ot ír („Overriding address(es)”), de akkor is csak a loopbacken figyel. A compose-ban `hostname: iparker-dwh-worker`, hogy a `WorkerAllapot.Peldany` újralétrehozáskor ne változzon (a konténer-ID helyett).
+  Próba (2027-01-01, helyi Docker, szintetikus DB): indulás után `healthy`, a DB leállítása után kb. 3 perccel `unhealthy` (1402 `Warning` egyszer); a health-napló `http://127.0.0.1:8080/health: 200 Healthy`, illetve `503 Unhealthy`.
 
 ## 4. Telepítés – teszt (átmenetileg Windows Server 2012 R2, véglegesen Linux Docker)
 - Forrás: SPEC 13.2. (a telepítő script: T-7.2)
@@ -60,6 +68,8 @@ A végleges `docs/telepites-uzemeltetes.md` alapja. Szabályok: [`README.md`](RE
 - **Napi ritmus** (T-0.13, SPEC D-17): küldés 01:30-kor (`Utemezes:NapiKuldes`; a DWH 05:00 előtt várja), státuszlekérdezés egyszer, 20:00-kor (`Utemezes:StatuszLekerdezes`, `0 20 * * *`). Reggel azt kell ellenőrizni, hogy a küldés megtörtént-e (riasztás: FR-42, 05:00), este az esti lekérdezés eredményét (FR-46, ha a küldés még folyamatban van). Napközben a státusz nem változik a felületen, csak kézi lekérdezésre (FR-10).
 - **Ütemezés** (T-3.4, SPEC 9.4/1, 0.19): a `Utemezes:NapiKuldes` és a `Utemezes:StatuszLekerdezes` ötmezős cron kifejezés (perc óra nap hónap hét napja, pl. `30 1 * * *`), a `Utemezes:Idozona` szerint (nyári időszámításnál is helyi idő). Hibás kifejezésnél a worker nem indul (1001). Az esedékes időpontban a worker egy `NapiKuldes` / `StatuszLekerdezes` feladatot ír a `KuldesFeladat` táblába (`Forras = Utemezett`), naponta típusonként legfeljebb egyet; újraindítás nem duplikál. Ha a worker az időpontban nem futott (pl. 01:30-kor leállt, 03:00-kor indul), induláskor aznap pótolja (`Warning` 1104); korábbi napot nem, azt a következő küldés lefedi. Ha egy ütemezett feladatot a felületen visszavonnak, aznap nem jön újra.
 - **Küldési események** (T-3.6): adatkörönként egy napló-esemény. Rendben: 1301 feltöltve (`DocumentId`-vel), 1302 nincs teendő, 1303 függő küldés miatt kihagyva. Figyelni: 1306 (`Warning`, 903, bizonytalan feltöltés; az automatikus egyeztetés a T-3.9-ben). Riasztási pont (`Error`): 1304 a küldés nem indítható, 1305 sikertelen (60), 1307 a feltöltés megszakadt (901).
+
+- **Szívverés** (T-3.14, SPEC 9.4/4): a worker percenként frissíti a `WorkerAllapot` sorát (`Peldany` = gépnév/`hostname`). Ellenőrzés: `SELECT Peldany, Verzio, Indulas, UtolsoSzivveres, KovetkezoNapiFutas, TokenLejarat FROM WorkerAllapot` – az `UtolsoSzivveres` legfeljebb 1–2 perces (helyi idő). A `/health` 3 perc sikertelen írás után `503` (Docker: `unhealthy`). Események: 1402 (`Warning`) az első sikertelen írásnál, 1403 a helyreálláskor. Windowson a `/health` a `http://127.0.0.1:8080/health` címen, böngészőből vagy `Invoke-WebRequest`-tel a gépen.
 
 ## 9. Rendszeres feladatok
 - Forrás: SPEC 14.3 (tokencsere, CA-csere, titokrotáció, image-frissítés).
