@@ -31,6 +31,10 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
     /// (BR-59b); lánc-igazításnál nem számít.
     /// </param>
     /// <param name="kuldesFeladatId">A kiváltó feladat, ha van.</param>
+    /// <param name="indoklas">
+    /// Lánc-igazításnál a kérő indoklása; minden érintett küldés eseményüzenetébe kerül (BR-59d, pontosítás 0.29).
+    /// Automatikus egyeztetésnél nem értelmezett.
+    /// </param>
     /// <returns>A döntés; semmit nem módosít.</returns>
     /// <exception cref="ArgumentOutOfRangeException">A mód nem egyeztetés és nem lánc-igazítás.</exception>
     public EgyeztetesDontes Dont(
@@ -38,7 +42,8 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
         DwhIntervallum dwh,
         ValtasForrasa mod,
         int maiEgyeztetesekSzama,
-        int? kuldesFeladatId = null)
+        int? kuldesFeladatId = null,
+        string? indoklas = null)
     {
         ArgumentNullException.ThrowIfNull(kuldesek);
         ArgumentNullException.ThrowIfNull(dwh);
@@ -92,7 +97,7 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
             return new EgyeztetesDontes.Blokkolt(BlokkolasOka.HianyzoChecksum);
         }
 
-        return Javit(rendezett, igazolt, dwh, mod, kuldesFeladatId);
+        return Javit(rendezett, igazolt, dwh, mod, kuldesFeladatId, indoklas);
     }
 
     /// <summary>
@@ -149,6 +154,17 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
     private static string Osszefuz(string alap, string? kiegeszites) =>
         string.IsNullOrWhiteSpace(kiegeszites) ? alap : $"{alap} {kiegeszites}";
 
+    private static string? Indoklas(string? indoklas) =>
+        string.IsNullOrWhiteSpace(indoklas) ? null : "Indoklás: " + indoklas.Trim();
+
+    private static string KeziKiegeszites(string? regi, string? uj, string? indoklas)
+    {
+        var azonosito = uj is null
+            ? $"UzenetAzonosito: {regi} (marad)."
+            : $"UzenetAzonosito: {(string.IsNullOrEmpty(regi) ? "(üres)" : regi)} → {uj}.";
+        return Osszefuz(azonosito, Indoklas(indoklas));
+    }
+
     private static string Nap(DateOnly nap) => nap.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
     private EgyeztetesDontes.Javitas Javit(
@@ -156,9 +172,22 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
         KuldesAllapot igazolt,
         DwhIntervallum dwh,
         ValtasForrasa mod,
-        int? kuldesFeladatId)
+        int? kuldesFeladatId,
+        string? indoklas)
     {
         var kezi = mod == ValtasForrasa.LancIgazitas;
+
+        // A 2026-12-18-i kézi javítás mintája (R-21); a meglévő DWH documentId nem íródik felül.
+        var id = igazolt.KuldesLogId.ToString(CultureInfo.InvariantCulture);
+        string? ujUzenetAzonosito = null;
+        if (string.IsNullOrEmpty(igazolt.UzenetAzonosito))
+        {
+            ujUzenetAzonosito = kezi ? $"KEZI-{id}-DWH203" : $"DWH203-{id}";
+        }
+
+        // Kézi lánc-igazításnál az UzenetAzonosito régi és új értéke és az indoklás is az eseménybe kerül (0.29).
+        var keziKiegeszites = kezi ? KeziKiegeszites(igazolt.UzenetAzonosito, ujUzenetAzonosito, indoklas) : null;
+        var indoklasKiegeszites = kezi ? Indoklas(indoklas) : null;
         var intervallum = string.Create(
             CultureInfo.InvariantCulture,
             $"[{Nap(dwh.Idoszak.Tol)} - {Nap(dwh.Idoszak.Ig)}], forrás: {dwh.Forras}.");
@@ -167,24 +196,18 @@ public sealed class EgyeztetesSzabaly(AllapotGep gep)
         var igazoltUzenet = Osszefuz(
             (kezi ? "DWH által igazolt (kézi) " : "DWH által igazolt ") + intervallum,
             dwh.Uzenet);
+        igazoltUzenet = Osszefuz(igazoltUzenet, keziKiegeszites);
         valtasok.Add(_gep.Valt(igazolt.KuldesLogId, igazolt.FolyamatStatuszId, Sikeres, mod, igazoltUzenet, kuldesFeladatId)!);
 
         // A rá épülő, 203-mal (vagy 210-zel) elutasított küldések elvetettek (BR-59).
         var elvetesUzenet = string.Create(
             CultureInfo.InvariantCulture,
             $"Elvetve: a DWH által igazolt {igazolt.KuldesLogId} küldésre épült (BR-59).");
+        elvetesUzenet = Osszefuz(elvetesUzenet, indoklasKiegeszites);
         foreach (var k in rendezett.Where(k =>
             k.KuldesLogId > igazolt.KuldesLogId && k.FolyamatStatuszId is HibasIdoIntervallum or CsomagHibas))
         {
             valtasok.Add(_gep.Valt(k.KuldesLogId, k.FolyamatStatuszId, Elvetve, mod, elvetesUzenet, kuldesFeladatId)!);
-        }
-
-        // A 2026-12-18-i kézi javítás mintája (R-21); a meglévő DWH documentId nem íródik felül.
-        var id = igazolt.KuldesLogId.ToString(CultureInfo.InvariantCulture);
-        string? ujUzenetAzonosito = null;
-        if (string.IsNullOrEmpty(igazolt.UzenetAzonosito))
-        {
-            ujUzenetAzonosito = kezi ? $"KEZI-{id}-DWH203" : $"DWH203-{id}";
         }
 
         return new EgyeztetesDontes.Javitas(

@@ -243,6 +243,8 @@ public sealed class UtemezoTests
 
         public IReadOnlyList<FeladatTipus> Hivasok => [.. _hivasok];
 
+        public Task<TaroltFeladat?> LekerAsync(int kuldesFeladatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<int>> FutokatLezarAsync(string uzenet, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<KivettFeladat?> KovetkezotKiveszAsync(string workerPeldany, CancellationToken cancellationToken) => throw new NotSupportedException();

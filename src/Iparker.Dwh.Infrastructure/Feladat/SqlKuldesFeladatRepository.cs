@@ -39,6 +39,9 @@ public sealed class SqlKuldesFeladatRepository : IKuldesFeladatRepository
         "UPDATE KuldesFeladat SET Allapot = @Allapot, BefejezesIdopontja = @Most, EredmenyUzenet = @Uzenet, "
         + "KuldesLogId = COALESCE(@KuldesLogId, KuldesLogId) WHERE Id = @Id AND Allapot = @Fut";
 
+    private const string LekerSql =
+        "SELECT Id, Tipus, AdatkorId, Parameterek, Allapot, EredmenyUzenet FROM KuldesFeladat WHERE Id = @Id";
+
     private readonly IDbKapcsolatGyar _kapcsolatGyar;
     private readonly TimeProvider _ido;
     private readonly TimeZoneInfo _zona;
@@ -150,6 +153,20 @@ public sealed class SqlKuldesFeladatRepository : IKuldesFeladatRepository
                 new CommandDefinition(LezarSql, parameterek, cancellationToken: cancellationToken))
                 .ConfigureAwait(false);
             return sorok == 1;
+        }
+    }
+
+    public async Task<TaroltFeladat?> LekerAsync(int kuldesFeladatId, CancellationToken cancellationToken)
+    {
+        var parameterek = new DynamicParameters();
+        parameterek.Add("Id", kuldesFeladatId, DbType.Int32);
+
+        var kapcsolat = await _kapcsolatGyar.MegnyitAsync(cancellationToken).ConfigureAwait(false);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.QuerySingleOrDefaultAsync<TaroltFeladat>(
+                new CommandDefinition(LekerSql, parameterek, cancellationToken: cancellationToken))
+                .ConfigureAwait(false);
         }
     }
 }
