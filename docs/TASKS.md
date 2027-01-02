@@ -27,16 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-02 (a T-3.11b terve jóváhagyva, megvalósítás folyamatban)
-- **Utolsó lezárt feladat:** T-3.11 (#38387, PR #38, merge 2027-01-01 21:37). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 sorában.
-- **Folyamatban lévő feladat:** **T-3.11b** (küldést módosító kézi típusok: DryRun, Ujrakuldes, LancUjrainditas; a PotloKuldes integrációs tesztje; FR-11 – FR-14, BR-33, BR-40). #38388, ág `task/38388-T-3.11b-kuldest-modosito`. Fázis: **terv jóváhagyva** (2027-01-02 11:04). A terv lényege: `KuldAsync` `lancUjrainditas` paraméterrel (FR-14 = azonnali küldés a BR-10 időszakra, d41d8… előtaggal; üres csomagnál a reset nem hat); `KuldesFolyamat.DryRunAsync` `KuldesLog` nélkül, csomag `KuldesCsomag`-ba `NULL` küldéssel, hibás előellenőrzésnél is mentve + `Hibas`; `FeladatValidacio`: `LancUjrainditas` = `PotloKuldes` szabálya; Worker: `DryRunVegrehajto`, `UjrakuldesVegrehajto`, `LancUjrainditasVegrehajto` (DI a T-2.5-ben); SPEC 0.28 jóváhagyva (FR-14, FR-12, pontosítás 0.11); integrációs tesztek típusonként (PotloKuldes is).
-- **Nem commitolt változások:** nincs (commit 3158592, PR #39 nyitva).
+- **Frissítve:** 2027-01-02 (a T-3.11a commitolva, PR #40 nyitva)
+- **Utolsó lezárt feladat:** T-3.11b (#38388, PR #39, merge 2027-01-02 11:32). Archiválva a `tasks-done.md`-ben; a végrehajtók DI-je a T-2.5 sorában.
+- **Folyamatban lévő feladat:** **T-3.11a** (`LancIgazitas`, FR-21, BR-59d, BR-59c, G3). #38389, ág `task/38389-T-3.11a-lanc-igazitas`. Terv jóváhagyva 2027-01-02 11:47 (D1 (a) ujjlenyomat az előnézet `EredmenyUzenet`-jében, D2 paraméter-egyezés, D3 nincs elévülés; SPEC 0.29 bevezetve). **Megvalósítás kész:** Core `KeziLancIgazitas`, `KuldesLogUjjlenyomat`, `LancIgazitasEredmeny`, `TaroltFeladat`, `IKuldesFeladatRepository.LekerAsync`, `EgyeztetesSzabaly.Dont(…, indoklas)`; Infrastructure `SqlKuldesFeladatRepository.LekerAsync`; Worker `LancIgazitasVegrehajto` (DI-ben), `LancIgazitasEsemenyek` 1901–1905. Build, `dotnet test` (4577, integrációs is) és `dotnet format` zöld; jegyzetek frissítve. Eltérés a tervtől nincs.
+- **Nem commitolt változások:** nincs (commit 1ed6d20, PR #40 nyitva).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Megvalósítás:** kész (2027-01-02), nem commitolva. Build, `dotnet test` (4537, integrációs is) és `dotnet format` zöld. SPEC 0.28 bevezetve; jegyzetek (rendszerterv, kézikönyv, üzemeltetés) frissítve; a T-2.5 sorába az új végrehajtók DI-je. Eltérés a tervtől: az integrációs tesztek a meglévő `KuldesFolyamatIntegraciosTests`-be kerültek (közös segédek), nem új osztályba.
-- **Következő lépés:** a PR #39 CI-je és merge-e; utána a befejezés ideje a Munkanaplóba, a T-3.11b archiválása a `tasks-done.md`-be.
-- **A felhasználótól várt:** a PR #39 áttekintése és merge-e.
+- **Következő lépés:** a PR #40 CI-je és merge-e; utána a befejezés ideje a Munkanaplóba, a T-3.11a archiválása a `tasks-done.md`-be.
+- **A felhasználótól várt:** a PR #40 áttekintése és merge-e.
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
@@ -76,7 +75,8 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | 2027-01-01 18:31 | 44p |
 | T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | 2027-01-01 18:47 | 2027-01-01 19:33 | 46p |
 | T-3.11 | #38387 | `task/38387-T-3.11-kezi-tipusok` | 2027-01-01 21:08 | 2027-01-01 21:37 | 29p |
-| T-3.11b | #38388 | `task/38388-T-3.11b-kuldest-modosito` | 2027-01-02 11:04 | | |
+| T-3.11b | #38388 | `task/38388-T-3.11b-kuldest-modosito` | 2027-01-02 11:04 | 2027-01-02 11:32 | 28p |
+| T-3.11a | #38389 | `task/38389-T-3.11a-lanc-igazitas` | 2027-01-02 11:47 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -138,9 +138,8 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-3.11b | [~] Küldést módosító kézi feladattípusok: DryRun (csomag, feltöltés és lánc-módosítás nélkül), Ujrakuldes (`KuldesSorszama + 1`), LancUjrainditas (`RESET_CHECKSUM`); a PotloKuldes (T-3.6) integrációs tesztje | FR-11 – FR-14, BR-33, BR-40 → T-3.11 | típusonként integrációs teszt; a dry-run nem módosítja a `KuldesLog`-ot |
 | T-3.12 | [ ] `TeljesTablaKuldes` (opcionális) | FR-18 ⛔ NY-08 | – |
-| T-3.11a | [ ] `LancIgazitas`: előnézet (dry-run) és végrehajtás (a T-3.9 `IEgyeztetesRepository.EgyeztetestVegrehajtAsync`-ja használható), elavult előnézet elutasítása (a T-1.14 óta ide tartozik, nem a T-3.9-be), `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
+| T-3.11a | [~] `LancIgazitas`: előnézet (dry-run) és végrehajtás (a T-3.9 `IEgyeztetesRepository.EgyeztetestVegrehajtAsync`-ja használható), elavult előnézet elutasítása (a T-1.14 óta ide tartozik, nem a T-3.9-be), `KuldesLogEsemeny` + `ERRORS` napló | FR-21, BR-59d, BR-59c, G3 | a 2026-12-18-i kézi javítás regressziós tesztként lejátszható; előnézet nem módosít |
 | T-3.13 | [ ] CLI: `run-once <feladattípus> [--adatkor] [--dry-run]`, `KuldesFeladat` naplózással; `migrate` (a T-3.1 `SemaMigralo.MigralAsync`, D-13) | 9.4/6 | UI nélkül pótló küldés indítható |
 | T-3.15 | [ ] Értesítések: FR-40 – FR-46 (FR-46: az esti lekérdezés eredménye, esemény 1507, T-3.8); BR-59b: minden egyeztetési lépés értesít (események 1601–1604, `EgyeztetesEredmeny`, T-3.9); R-20 regresszió a teljes küldésen (SMTP-hiba nem állítja meg, a T-2.11-ből) | 5.4 | eseményenként teszt (Mailpit vagy fake SMTP) |
 | T-3.16 | [ ] Strukturált naplózás (Serilog, konzol JSON / gördülő fájl) | NFR-30 | a kötelező mezők megjelennek; token nincs a naplóban |

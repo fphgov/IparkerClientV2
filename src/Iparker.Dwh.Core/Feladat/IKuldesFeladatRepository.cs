@@ -37,4 +37,10 @@ public interface IKuldesFeladatRepository
     /// </summary>
     /// <returns>Igaz, ha a feladat futott, és le lett zárva.</returns>
     Task<bool> LezarAsync(int kuldesFeladatId, FeladatLezaras lezaras, CancellationToken cancellationToken);
+
+    /// <summary>Egy feladat beolvasása azonosító szerint, állapottól függetlenül (BR-59d: az előnézet feladata).</summary>
+    /// <param name="kuldesFeladatId">A feladat.</param>
+    /// <param name="cancellationToken">Megszakítás.</param>
+    /// <returns>A feladat, vagy <see langword="null"/>, ha nincs ilyen.</returns>
+    Task<TaroltFeladat?> LekerAsync(int kuldesFeladatId, CancellationToken cancellationToken);
 }

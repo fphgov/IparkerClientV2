@@ -131,6 +131,10 @@ public static class IparkerDwhServiceCollectionExtensions
         services.AddSingleton<MegszakadtKuldesLezaras>();
         services.AddSingleton<IFeladatVegrehajto, KuldesLezarasaVegrehajto>();
 
+        // Kézi lánc-igazítás (FR-21, BR-59d, T-3.11a): csak DB kell hozzá.
+        services.AddSingleton<KeziLancIgazitas>();
+        services.AddSingleton<IFeladatVegrehajto, LancIgazitasVegrehajto>();
+
         // Kapcsolatteszt (FR-16, 0.27): az adatbázis- és a Deperson-próba itt; a DwhKapcsolatProba, a
         // KapcsolattesztFuttatas és a KapcsolattesztVegrehajto (WorkerAzonosito.Gepnev példánnyal) a DWH SOAP klienssel
         // (IDwhStatusz) együtt kerül be (T-2.5), hogy a teszt ne fusson le a DWH-lépés nélkül.

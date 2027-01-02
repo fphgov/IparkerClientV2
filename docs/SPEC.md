@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.28 (tervezet) |
+| **Verzió** | 0.29 (tervezet) |
 | **Dátum** | 2027-01-02 |
+| **Változás (0.29)** | Kézi lánc-igazítás (T-3.11a): az előnézet eredménye és a `KuldesLog` ujjlenyomata az előnézet feladatának `EredmenyUzenet`-jében; a nem javítható előnézet hibás; a végrehajtás ugyanazokkal a paraméterekkel, az ujjlenyomat egyezésével, időkorlát nélkül; az indoklás és az `UzenetAzonosito` régi és új értéke az eseménybe kerül (BR-59d, 8.2) |
 | **Változás (0.28)** | A küldést módosító kézi feladatok (T-3.11b): a lánc-újraindítás azonnali küldés a BR-10 szerinti időszakra, üres csomagnál a reset nem hat; a dry-run hibás előellenőrzésnél is menti a csomagot, a feladat hibás (FR-12, FR-14, 5.2) |
 | **Változás (0.27)** | Kapcsolatteszt (T-3.11): a DWH-lépés a legutóbbi `documentId`-val rendelkező küldésre kérdez, új konfigurációs kulcs nélkül; a Deperson-lépés egyszerű HTTP-elérhetőség; lépésenként 30 mp időkorlát; a `WorkerAllapot.UtolsoKapcsolatteszt` JSON-sémája (FR-16, 8.2) |
 | **Változás (0.26)** | Fault-kezelés (T-3.10): „A csomag már létezik.” felismerése tartalmazás alapján; válasz nélküli kísérlet utáni újrapróbálásnál 901, első kísérletre 60 és riasztás (BR-60b) |
@@ -484,6 +485,11 @@ Cél: ha a kliens és a DWH nyilvántartása elcsúszik (R-21), a rendszer kézi
   - **Visszakövethetőség:** minden érintett küldés régi és új értékei, a forrás és az indoklás `KuldesLogEsemeny` rekordba kerülnek, és `ERRORS` bejegyzés is készül; kézi mentőtábla nem kell.
   - **Korlátok:** csak `KuldesLog` állapot és `UzenetAzonosito` változhat, időszak, checksum és csomag nem; futó vagy függő (1, 2, 3, 0) küldésnél nem indítható (FR-19).
   - A folytatást a következő napi küldés vagy egy „Pótló küldés” végzi (D-17).
+  - *Pontosítás (0.29):*
+    - Az előnézet eredménye az előnézet feladatának `EredmenyUzenet`-jébe kerül: a javasolt váltások, az új `UzenetAzonosito`, a folytatás checksumja és a következő `tol`, az utolsó sorban `Ujjlenyomat: <hex>`. Az ujjlenyomat az adatkör összes `KuldesLog`-sorának (`Id`, időszak, `FolyamatStatuszId`, `Checksum`, `UzenetAzonosito`) SHA-256 kivonata; „a `KuldesLog` megváltozott” azt jelenti, hogy ez eltér. Séma-módosítás nincs.
+    - Ha az előnézet szerint javítás nem lehetséges (blokkolt, nincs teendő), az előnézet feladata `Hibas`, az ok az `EredmenyUzenet`-ben; végrehajtás nem hivatkozhat rá. Az előnézet `ERRORS` sort sem ír.
+    - A végrehajtás csak `Kesz` állapotú, `LancIgazitas` típusú, azonos adatkörű és azonos paraméterű (`Tol`, `Ig`, `DwhForras`) előnézetre hivatkozhat; az előnézet nem évül el, de egy előnézet csak egyszer hajtható végre (a végrehajtás után az ujjlenyomat eltér). Elutasítás esetén a feladat `Hibas`, semmi nem változik.
+    - Az érintett küldések eseményüzenete tartalmazza az indoklást, az igazolt küldésé az `UzenetAzonosito` régi és új értékét is.
 - **BR-59c Regressziós eset:** a 2026-12-12 – 12-14 közötti szállás-eset (10144 timeout → 60, 10145 → 203/210) automatikus tesztként szerepel: a várt eredmény a 10144 → 50, 10145 → 902, majd pótló küldés `2026-12-12`-től. Ugyanez a végeredmény a 2026-12-18-i kézi SQL-javítás helyett `LancIgazitas` művelettel is elérhető (a DWH szerinti időszak megadásával); ez is automatikus teszt.
 
 ### 6.10 Hibakezelés és újrapróbálás

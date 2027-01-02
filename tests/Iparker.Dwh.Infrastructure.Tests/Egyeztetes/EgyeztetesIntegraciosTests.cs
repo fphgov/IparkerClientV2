@@ -11,6 +11,7 @@ using Iparker.Dwh.Core.Statusz;
 using Iparker.Dwh.Infrastructure.Adatbazis;
 using Iparker.Dwh.Infrastructure.Csomag;
 using Iparker.Dwh.Infrastructure.Deperszonalizalas;
+using Iparker.Dwh.Infrastructure.Feladat;
 using Iparker.Dwh.Infrastructure.Kuldes;
 using Iparker.Dwh.Infrastructure.Levalogatas;
 using Iparker.Dwh.Infrastructure.Statusz;
@@ -100,6 +101,72 @@ public sealed class EgyeztetesIntegraciosTests : IDisposable
 
         // BR-59b: a javítás a mai napi korlátba számít.
         Assert.Equal(1, await Repo(db).MaiEgyeztetesekSzamaAsync(Szallas, new DateOnly(2026, 12, 14), Ct));
+    }
+
+    [Fact]
+    public async Task BR59c_BR59d_a_2026_12_18_i_kezi_javitas_LancIgazitas_muvelettel_elonezet_nem_ir_a_folytatas_1212_tol()
+    {
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        await RegresszioSeedAsync(db);
+
+        // A 2026-12-18-i állapot: a 10145 státuszlekérdezése után 203 (BR-59c); az automatikus egyeztetés nem rendezte.
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            await kapcsolat.ExecuteAsync(new CommandDefinition("UPDATE KuldesLog SET FolyamatStatuszId = 203 WHERE Id = 10145", cancellationToken: Ct));
+        }
+
+        const string Parameterek = """{"Tol":"2026-12-10","Ig":"2026-12-11","DwhForras":"SupportKozles"}""";
+        const string Indoklas = "DWH support: a 10144 megérkezett.";
+        var feladatok = new SqlKuldesFeladatRepository(new SqlDbKapcsolatGyar(db), _ido, _zona);
+        var igazitas = new KeziLancIgazitas(Repo(db), feladatok, new EgyeztetesSzabaly(new AllapotGep(_ido)), new SqlHibaNaplo(new SqlDbKapcsolatGyar(db), _ido, _zona));
+
+        // Előnézet: semmi nem változik (BR-59d).
+        var elotte = await KuldesekAsync(db);
+        var elonezetId = await LancIgazitasFeladatAsync(db, Parameterek, Indoklas);
+        var elonezet = await igazitas.VegrehajtAsync(LancIgazitasFeladat(elonezetId, Indoklas, null), Ct);
+        Assert.Equal(LancIgazitasKimenet.Elonezet, elonezet.Kimenet);
+        Assert.True(await feladatok.LezarAsync(elonezetId, elonezet.Lezaras(), Ct));
+        Assert.Equal(elotte, await KuldesekAsync(db));
+        Assert.Empty(await EsemenyekAsync(db));
+        Assert.Empty(await HibaMsgDataAsync(db));
+
+        // A tárolt előnézet visszaolvasható, az ujjlenyomattal.
+        var tarolt = await feladatok.LekerAsync(elonezetId, Ct);
+        Assert.Equal(
+            (nameof(FeladatTipus.LancIgazitas), (int?)Szallas, Parameterek, FeladatAllapot.Kesz),
+            (tarolt!.Tipus, tarolt.AdatkorId, tarolt.Parameterek, tarolt.Allapot));
+        Assert.NotNull(KuldesLogUjjlenyomat.Kiolvas(tarolt.EredmenyUzenet));
+        Assert.Null(await feladatok.LekerAsync(elonezetId + 1000, Ct));
+
+        // Végrehajtás a jóváhagyott előnézetre.
+        var vegrehajtasId = await LancIgazitasFeladatAsync(db, Parameterek.Replace("}", ",\"ElonezetFeladatId\":" + elonezetId + "}", StringComparison.Ordinal), Indoklas);
+        var vegrehajtas = await igazitas.VegrehajtAsync(LancIgazitasFeladat(vegrehajtasId, Indoklas, elonezetId), Ct);
+        Assert.Equal(LancIgazitasKimenet.Vegrehajtva, vegrehajtas.Kimenet);
+
+        var kuldesek = await KuldesekAsync(db);
+        Assert.Equal((Sikeres, "KEZI-10144-DWH203", C10144), (kuldesek[10144].FolyamatStatuszId, kuldesek[10144].UzenetAzonosito, kuldesek[10144].Checksum));
+        Assert.Equal((Elvetve, "DOC-10145"), (kuldesek[10145].FolyamatStatuszId, kuldesek[10145].UzenetAzonosito));
+        var esemenyek = await EsemenyekAsync(db);
+        Assert.Equal(
+            [(10144, SikertelenFeltoltes, Sikeres), (10145, HibasIdoIntervallum, Elvetve)],
+            esemenyek.Select(e => (e.KuldesLogId, e.RegiStatusz!.Value, e.UjStatusz)));
+        Assert.All(esemenyek, e => Assert.Equal(vegrehajtasId, e.KuldesFeladatId));
+        Assert.All(esemenyek, e => Assert.Contains("Indoklás: " + Indoklas, e.Uzenet, StringComparison.Ordinal));
+        Assert.StartsWith("[LancIgazitas] DWH által igazolt (kézi) [20261210 - 20261211], forrás: SupportKozles.", esemenyek[0].Uzenet, StringComparison.Ordinal);
+        Assert.Equal([KeziLancIgazitas.HibaMsgData], await HibaMsgDataAsync(db));
+
+        // A lánc-igazítás a napi korlátba nem számít (BR-59b); ugyanaz az előnézet másodszor nem hajtható végre.
+        Assert.Equal(0, await Repo(db).MaiEgyeztetesekSzamaAsync(Szallas, new DateOnly(2026, 12, 14), Ct));
+        var masodik = await igazitas.VegrehajtAsync(LancIgazitasFeladat(vegrehajtasId + 1, Indoklas, elonezetId), Ct);
+        Assert.Equal(LancIgazitasKimenet.ElavultElonezet, masodik.Kimenet);
+
+        // A folytatás a következő küldés (D-17): 2026-12-12-től, az igazolt 10144 checksumjára (BR-59a, BR-59c).
+        var napi = await Folyamat(db).NapiAsync(AdatkorLeirok.Szallas, vegrehajtasId, Ct);
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, napi.Kimenet);
+        var uj = (await KuldesekAsync(db))[napi.KuldesLogId!.Value];
+        Assert.Equal((new DateTime(2026, 12, 12), C10144), (uj.IdoszakEleje, uj.Checksum));
+        Assert.Equal("iparker_szallas_735638_735638_20261212_20261213.tar.gz", Assert.Single(_feltolto.Hivasok).FajlNev);
     }
 
     [Fact]
@@ -297,6 +364,33 @@ public sealed class EgyeztetesIntegraciosTests : IDisposable
                 cancellationToken: Ct));
         }
     }
+
+    private static async Task<int> LancIgazitasFeladatAsync(string db, string parameterek, string indoklas)
+    {
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            return await kapcsolat.ExecuteScalarAsync<int>(new CommandDefinition(
+                "INSERT INTO KuldesFeladat (Tipus, AdatkorId, Parameterek, Indoklas, Forras, Allapot, KeresIdopontja) OUTPUT INSERTED.Id "
+                + "VALUES ('LancIgazitas', @Szallas, @Parameterek, @Indoklas, 'Kezi', 'Fut', SYSDATETIME())",
+                new { Szallas, Parameterek = parameterek, Indoklas = indoklas },
+                cancellationToken: Ct));
+        }
+    }
+
+    private static VegrehajtandoFeladat LancIgazitasFeladat(int id, string indoklas, int? elonezetId) => new(
+        id,
+        new FeladatKeres(
+            FeladatTipus.LancIgazitas,
+            FeladatForras.Kezi,
+            Szallas,
+            indoklas,
+            null,
+            new DateOnly(2026, 12, 10),
+            new DateOnly(2026, 12, 11),
+            IntervallumForrasa.SupportKozles,
+            elonezetId),
+        new KuldesiIdoszak(new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 11)));
 
     private static async Task<Dictionary<int, KuldesSor>> KuldesekAsync(string db)
     {

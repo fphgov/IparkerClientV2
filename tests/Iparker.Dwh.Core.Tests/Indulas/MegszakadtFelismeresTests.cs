@@ -152,6 +152,8 @@ public sealed class MegszakadtFelismeresTests
 
         public bool ZarAlatt { get; private set; }
 
+        public Task<TaroltFeladat?> LekerAsync(int kuldesFeladatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<int>> FutokatLezarAsync(string uzenet, CancellationToken cancellationToken)
         {
             Uzenet = uzenet;
