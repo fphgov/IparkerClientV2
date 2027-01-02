@@ -30,13 +30,13 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 - **Frissítve:** 2027-01-02 (a T-3.11b terve jóváhagyva, megvalósítás folyamatban)
 - **Utolsó lezárt feladat:** T-3.11 (#38387, PR #38, merge 2027-01-01 21:37). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 sorában.
 - **Folyamatban lévő feladat:** **T-3.11b** (küldést módosító kézi típusok: DryRun, Ujrakuldes, LancUjrainditas; a PotloKuldes integrációs tesztje; FR-11 – FR-14, BR-33, BR-40). #38388, ág `task/38388-T-3.11b-kuldest-modosito`. Fázis: **terv jóváhagyva** (2027-01-02 11:04). A terv lényege: `KuldAsync` `lancUjrainditas` paraméterrel (FR-14 = azonnali küldés a BR-10 időszakra, d41d8… előtaggal; üres csomagnál a reset nem hat); `KuldesFolyamat.DryRunAsync` `KuldesLog` nélkül, csomag `KuldesCsomag`-ba `NULL` küldéssel, hibás előellenőrzésnél is mentve + `Hibas`; `FeladatValidacio`: `LancUjrainditas` = `PotloKuldes` szabálya; Worker: `DryRunVegrehajto`, `UjrakuldesVegrehajto`, `LancUjrainditasVegrehajto` (DI a T-2.5-ben); SPEC 0.28 jóváhagyva (FR-14, FR-12, pontosítás 0.11); integrációs tesztek típusonként (PotloKuldes is).
-- **Nem commitolt változások:** a T-3.11b teljes megvalósítása (kód, tesztek, SPEC 0.28, jegyzetek, TASKS); a sorsa: commit a felhasználó kérésére.
+- **Nem commitolt változások:** nincs (commit 3158592, PR #39 nyitva).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
 - **Megvalósítás:** kész (2027-01-02), nem commitolva. Build, `dotnet test` (4537, integrációs is) és `dotnet format` zöld. SPEC 0.28 bevezetve; jegyzetek (rendszerterv, kézikönyv, üzemeltetés) frissítve; a T-2.5 sorába az új végrehajtók DI-je. Eltérés a tervtől: az integrációs tesztek a meglévő `KuldesFolyamatIntegraciosTests`-be kerültek (közös segédek), nem új osztályba.
-- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után archiválás.
-- **A felhasználótól várt:** a változások áttekintése, commit/PR kérése.
+- **Következő lépés:** a PR #39 CI-je és merge-e; utána a befejezés ideje a Munkanaplóba, a T-3.11b archiválása a `tasks-done.md`-be.
+- **A felhasználótól várt:** a PR #39 áttekintése és merge-e.
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
