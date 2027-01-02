@@ -27,15 +27,15 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-02 (a T-3.11a megvalósítva, nem commitolva)
+- **Frissítve:** 2027-01-02 (a T-3.11a commitolva, PR #40 nyitva)
 - **Utolsó lezárt feladat:** T-3.11b (#38388, PR #39, merge 2027-01-02 11:32). Archiválva a `tasks-done.md`-ben; a végrehajtók DI-je a T-2.5 sorában.
 - **Folyamatban lévő feladat:** **T-3.11a** (`LancIgazitas`, FR-21, BR-59d, BR-59c, G3). #38389, ág `task/38389-T-3.11a-lanc-igazitas`. Terv jóváhagyva 2027-01-02 11:47 (D1 (a) ujjlenyomat az előnézet `EredmenyUzenet`-jében, D2 paraméter-egyezés, D3 nincs elévülés; SPEC 0.29 bevezetve). **Megvalósítás kész:** Core `KeziLancIgazitas`, `KuldesLogUjjlenyomat`, `LancIgazitasEredmeny`, `TaroltFeladat`, `IKuldesFeladatRepository.LekerAsync`, `EgyeztetesSzabaly.Dont(…, indoklas)`; Infrastructure `SqlKuldesFeladatRepository.LekerAsync`; Worker `LancIgazitasVegrehajto` (DI-ben), `LancIgazitasEsemenyek` 1901–1905. Build, `dotnet test` (4577, integrációs is) és `dotnet format` zöld; jegyzetek frissítve. Eltérés a tervtől nincs.
-- **Nem commitolt változások:** a teljes T-3.11a (kód, tesztek, SPEC 0.29, jegyzetek, ez az Állapot). Sorsa: a feladat commitja, a felhasználó kérésére.
+- **Nem commitolt változások:** nincs (commit 1ed6d20, PR #40 nyitva).
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** commit és PR (a felhasználó kérésére), merge után a befejezés ideje és az archiválás.
-- **A felhasználótól várt:** az összefoglaló átnézése, a commit és a PR kérése.
+- **Következő lépés:** a PR #40 CI-je és merge-e; utána a befejezés ideje a Munkanaplóba, a T-3.11a archiválása a `tasks-done.md`-be.
+- **A felhasználótól várt:** a PR #40 áttekintése és merge-e.
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
