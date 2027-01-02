@@ -351,9 +351,25 @@ public sealed class FeladatValidacioTests
     }
 
     [Fact]
-    public void BR33_LancUjrainditas_indoklassal_ervenyes()
+    public void BR33_FR14_LancUjrainditas_indoklassal_ervenyes_a_BR10_szerinti_idoszakkal()
     {
-        AssertErvenyes(Ellenoriz(Kezi(FeladatTipus.LancUjrainditas)));
+        var eredmeny = Ellenoriz(Kezi(FeladatTipus.LancUjrainditas));
+
+        Assert.Equal(new KuldesiIdoszak(Nap(21), Nap(23)), AssertErvenyes(eredmeny).Idoszak);
+    }
+
+    [Fact]
+    public void BR10_FR14_LancUjrainditas_naprakesz_lancnal_ervenytelen()
+    {
+        FeladatKuldes[] kuldesek = [K(1, Sikeres, 1, 23)];
+
+        AssertErvenytelen(Ellenoriz(Kezi(FeladatTipus.LancUjrainditas), kuldesek), FeladatHibaOka.LancNaprakesz);
+    }
+
+    [Fact]
+    public void BR13_FR14_LancUjrainditas_sikeres_kuldes_nelkul_ervenytelen()
+    {
+        AssertErvenytelen(Ellenoriz(Kezi(FeladatTipus.LancUjrainditas), []), FeladatHibaOka.NincsSikeresKuldes);
     }
 
     [Fact]

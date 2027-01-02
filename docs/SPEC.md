@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Dokumentum** | SPEC.md – az IPARKER → ASP2 adattárház (DWH) adatküldő kliens újraírásának specifikációja |
-| **Verzió** | 0.27 (tervezet) |
-| **Dátum** | 2027-01-01 |
+| **Verzió** | 0.28 (tervezet) |
+| **Dátum** | 2027-01-02 |
+| **Változás (0.28)** | A küldést módosító kézi feladatok (T-3.11b): a lánc-újraindítás azonnali küldés a BR-10 szerinti időszakra, üres csomagnál a reset nem hat; a dry-run hibás előellenőrzésnél is menti a csomagot, a feladat hibás (FR-12, FR-14, 5.2) |
 | **Változás (0.27)** | Kapcsolatteszt (T-3.11): a DWH-lépés a legutóbbi `documentId`-val rendelkező küldésre kérdez, új konfigurációs kulcs nélkül; a Deperson-lépés egyszerű HTTP-elérhetőség; lépésenként 30 mp időkorlát; a `WorkerAllapot.UtolsoKapcsolatteszt` JSON-sémája (FR-16, 8.2) |
 | **Változás (0.26)** | Fault-kezelés (T-3.10): „A csomag már létezik.” felismerése tartalmazás alapján; válasz nélküli kísérlet utáni újrapróbálásnál 901, első kísérletre 60 és riasztás (BR-60b) |
 | **Változás (0.25)** | Automatikus egyeztetés (T-3.9): a 203-as intervallum kiolvasása a szövegből, oszlopszerkezettől függetlenül; a 210 is indít egyeztetést; checksum nélküli igazolt küldésnél blokkolás; a blokkolt egyeztetés a napi küldést nem állítja meg (BR-58, BR-59, BR-59a, BR-59b) |
@@ -187,9 +188,9 @@ Minden kézi művelet **feladatként** (`KuldesFeladat`) kerül rögzítésre; a
 |---|---|---|---|
 | FR-10 | `StatuszLekerdezes` | Egy küldés (vagy az összes függő) státuszának azonnali lekérdezése. | Szakrendszergazda, admin |
 | FR-11 | `PotloKuldes` | A hiányzó időszak feladása. Az időszakot **a rendszer számolja** (BR-10); kézzel nem adható meg. | Szakrendszergazda, admin |
-| FR-12 | `DryRun` | Csomag előállítása a megadott adatkörre és a BR-10 szerinti (vagy admin esetén megadott) időszakra; deperszonalizálás igen, feltöltés és lánc-módosítás nem. Az eredmény letölthető. | Szakrendszergazda, admin |
+| FR-12 | `DryRun` | Csomag előállítása a megadott adatkörre és a BR-10 szerinti (vagy admin esetén megadott) időszakra; deperszonalizálás igen, feltöltés és lánc-módosítás nem. Az eredmény letölthető. *Pontosítás (0.28):* `KuldesLog` nem jön létre; a csomag a `KuldesCsomag`-ba kerül (`KuldesLogId` NULL), hibás előellenőrzésnél (FR-07) is, ilyenkor a feladat `Hibas`; üres csomagnál nincs letölthető állomány, a feladat `Kesz`. | Szakrendszergazda, admin |
 | FR-13 | `Ujrakuldes` | Az utolsó sikeres küldés időszakának ismételt feladása (`KuldesSorszama + 1`, BR-40). Indoklás kötelező. | Admin |
-| FR-14 | `LancUjrainditas` | A következő küldés `RESET_CHECKSUM`-mal indul (BR-33). Kétszeres megerősítés és indoklás kötelező. | Admin |
+| FR-14 | `LancUjrainditas` | A következő küldés `RESET_CHECKSUM`-mal indul (BR-33). Kétszeres megerősítés és indoklás kötelező. *Pontosítás (0.28):* a feladat maga küld, azonnal, a BR-10 szerinti időszakra (mint a régi kliens reset-paramétere); nem indítható, ha a lánc naprakész vagy nincs sikeres küldés. Üres csomagnál a lánc nem indul újra (BR-22), az eredmény ezt jelzi. | Admin |
 | FR-15 | `KuldesLezarasa` | Megszakadt (901) küldés kézi lezárása elvetettként (902), hogy a lánc továbbléphessen. Indoklás kötelező. | Admin |
 | FR-16 | `Kapcsolatteszt` | DB, Deperson és DWH gateway elérhetőségének ellenőrzése (DWH-n csak státuszlekérdezés egy ismert `documentId`-ra). | Admin |
 | FR-17 | Feladat visszavonása | `Varakozik` állapotú feladat visszavonása. | Indítója, admin |
@@ -205,6 +206,8 @@ FR-19: Feladat csak akkor hozható létre, ha az adott pillanatban érvényes (p
 - **`StatuszLekerdezes`:** megadott küldésre csak függő (3, 0), `UzenetAzonosito`-val rendelkező küldésre; küldés nélkül kézi kérésnél, ha van függő küldés. *Pontosítás (0.24):* az ütemezett esti lekérdezés (FR-03) függő küldés nélkül is érvényes: nincs teendő, a feladat `Kesz`.
 - **`PotloKuldes`:** van sikeres küldés (BR-13), a lánc nem naprakész (BR-10); időszak nem adható meg (FR-11). **`DryRun`:** megadott időszaknál `tol ≤ ig ≤ tegnap` (BR-15), egyébként a BR-10 szerinti időszak; függő küldés mellett is indítható. **`Ujrakuldes`:** van sikeres küldés; megadott küldés csak az utolsó sikeres lehet (BR-40). **`KuldesLezarasa`:** csak 901-es küldésre (6.9). **`LancIgazitas`:** a DWH szerinti időszak (`tol ≤ ig ≤ tegnap`) és forrása kötelező; az előnézet és a végrehajtás ugyanaz a típus, a végrehajtás a jóváhagyott előnézet feladatára hivatkozik (`ElonezetFeladatId`). **`TeljesTablaKuldes`:** az NY-08 lezárásáig nem indítható. **`Kapcsolatteszt`:** mindig indítható.
 - **Visszavonás (FR-17):** csak `Varakozik` állapotú feladat vonható vissza.
+
+**Pontosítás (0.28)** – `LancUjrainditas`: mint a `PotloKuldes` (van sikeres küldés, BR-13; a lánc nem naprakész, BR-10; nincs lánc-blokkoló); az időszak a BR-10 szerinti.
 
 **Pontosítás (0.27)** – a kapcsolatteszt (FR-16) lépései, sorrendben; egy lépés hibája a többit nem állítja meg, mindegyik legfeljebb 30 másodpercig fut (rögzített):
 - **Adatbázis:** kapcsolat és `SELECT 1`. A hibaüzenetben csak az SQL-hiba száma szerepel (NFR-10).

@@ -27,15 +27,16 @@ Forrás: `docs/SPEC.md` 16–19. fejezet (v0.3, 2026-12-21). Ha egy feladat és 
 
 A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden fordulópontnál frissül; mindig a **jelen** állapotot írja le.
 
-- **Frissítve:** 2027-01-01 (a T-3.11 archiválva, a T-3.11b ága létrehozva, a terv előtt)
+- **Frissítve:** 2027-01-02 (a T-3.11b terve jóváhagyva, megvalósítás folyamatban)
 - **Utolsó lezárt feladat:** T-3.11 (#38387, PR #38, merge 2027-01-01 21:37). Archiválva a `tasks-done.md`-ben; a nyitott pontok a T-2.5 sorában.
-- **Folyamatban lévő feladat:** **T-3.11b** (küldést módosító kézi típusok: DryRun, Ujrakuldes, LancUjrainditas; a PotloKuldes integrációs tesztje; FR-11 – FR-14, BR-33, BR-40). #38388, ág `task/38388-T-3.11b-kuldest-modosito`. Fázis: **terv még nincs**; az új sessionben a terv, jóváhagyásra.
-- **Nem commitolt változások:** nincs (az archiválás az ág első commitjában).
+- **Folyamatban lévő feladat:** **T-3.11b** (küldést módosító kézi típusok: DryRun, Ujrakuldes, LancUjrainditas; a PotloKuldes integrációs tesztje; FR-11 – FR-14, BR-33, BR-40). #38388, ág `task/38388-T-3.11b-kuldest-modosito`. Fázis: **terv jóváhagyva** (2027-01-02 11:04). A terv lényege: `KuldAsync` `lancUjrainditas` paraméterrel (FR-14 = azonnali küldés a BR-10 időszakra, d41d8… előtaggal; üres csomagnál a reset nem hat); `KuldesFolyamat.DryRunAsync` `KuldesLog` nélkül, csomag `KuldesCsomag`-ba `NULL` küldéssel, hibás előellenőrzésnél is mentve + `Hibas`; `FeladatValidacio`: `LancUjrainditas` = `PotloKuldes` szabálya; Worker: `DryRunVegrehajto`, `UjrakuldesVegrehajto`, `LancUjrainditasVegrehajto` (DI a T-2.5-ben); SPEC 0.28 jóváhagyva (FR-14, FR-12, pontosítás 0.11); integrációs tesztek típusonként (PotloKuldes is).
+- **Nem commitolt változások:** a T-3.11b teljes megvalósítása (kód, tesztek, SPEC 0.28, jegyzetek, TASKS); a sorsa: commit a felhasználó kérésére.
 - **Teszt host (SPEC 0.20, jóváhagyva 2027-01-01):** átmenetileg a Windows Server 2012 R2 gép, kézi telepítéssel (T-7.2); véglegesen Linux Docker. Nyitott: van-e ESU a gépen (NY-09).
 - **Függőben:** nincs.
 - **Ágvédelem:** kész (2026-12-22), `master-vedelem` ruleset; ellenőrizve.
-- **Következő lépés:** a T-3.11b terve (FR-11 – FR-14, BR-33, BR-40; a T-3.6 `KuldesFolyamat`, a T-3.11 végrehajtói és a T-1.14 `FeladatValidacio` döntései a `tasks-done.md`-ben).
-- **A felhasználótól várt:** `/clear`, utána a terv jóváhagyása.
+- **Megvalósítás:** kész (2027-01-02), nem commitolva. Build, `dotnet test` (4537, integrációs is) és `dotnet format` zöld. SPEC 0.28 bevezetve; jegyzetek (rendszerterv, kézikönyv, üzemeltetés) frissítve; a T-2.5 sorába az új végrehajtók DI-je. Eltérés a tervtől: az integrációs tesztek a meglévő `KuldesFolyamatIntegraciosTests`-be kerültek (közös segédek), nem új osztályba.
+- **Következő lépés:** commit, push, PR (a felhasználó kérésére); merge után archiválás.
+- **A felhasználótól várt:** a változások áttekintése, commit/PR kérése.
 ## Munkanapló
 
 | Feladat | Feladat-ID | Ág | Kezdet | Befejezés | Eltelt |
@@ -75,7 +76,7 @@ A session-ök közötti átadás (CLAUDE.md, „Session indítása”). Minden f
 | T-3.9 | #38385 | `task/38385-T-3.9-egyeztetes` | 2027-01-01 17:47 | 2027-01-01 18:31 | 44p |
 | T-3.10 | #38386 | `task/38386-T-3.10-fault-kezeles` | 2027-01-01 18:47 | 2027-01-01 19:33 | 46p |
 | T-3.11 | #38387 | `task/38387-T-3.11-kezi-tipusok` | 2027-01-01 21:08 | 2027-01-01 21:37 | 29p |
-| T-3.11b | #38388 | `task/38388-T-3.11b-kuldest-modosito` | | | |
+| T-3.11b | #38388 | `task/38388-T-3.11b-kuldest-modosito` | 2027-01-02 11:04 | | |
 
 | Mérföldkő | Átfutás | Feladatidő |
 |---|---|---|
@@ -126,7 +127,7 @@ IO-mentes, teljesen unit-tesztelt. Lefedettség ≥ 90% (NFR-41).
 
 | ID | Feladat | SPEC | Kész, ha |
 |---|---|---|---|
-| T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM; az `IDwhFeltolto` és az `IDwhStatusz` megvalósítása; a `NapiKuldes`/`PotloKuldes` végrehajtók (T-3.6), a `StatuszLekerdezes` és a `StatuszLekerdezesVegrehajto` DI-regisztrációja (T-3.8; a `KuldesFolyamat` is kéri); a `DwhKapcsolatProba`, a `KapcsolattesztFuttatas` és a `KapcsolattesztVegrehajto` (`WorkerAzonosito.Gepnev`) DI-regisztrációja (T-3.11); a gateway-tanúsítvány (`WorkerAllapot.GatewayTanusitvany*`, BR-65d) kitöltése a TLS-callbackből, pl. a kapcsolatteszt DWH-lépésekor | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
+| T-2.5 | [ ] SOAP kliens generálása a T-0.6 WSDL-ből; fejlécek, `nseip:Tenant`, MTOM; az `IDwhFeltolto` és az `IDwhStatusz` megvalósítása; a `NapiKuldes`/`PotloKuldes` végrehajtók (T-3.6) és az `Ujrakuldes`/`LancUjrainditas`/`DryRun` végrehajtók (T-3.11b), a `StatuszLekerdezes` és a `StatuszLekerdezesVegrehajto` DI-regisztrációja (T-3.8; a `KuldesFolyamat` is kéri); a `DwhKapcsolatProba`, a `KapcsolattesztFuttatas` és a `KapcsolattesztVegrehajto` (`WorkerAzonosito.Gepnev`) DI-regisztrációja (T-3.11); a gateway-tanúsítvány (`WorkerAllapot.GatewayTanusitvany*`, BR-65d) kitöltése a TLS-callbackből, pl. a kapcsolatteszt DWH-lépésekor | 7.1, D-08 → T-0.6 | WireMock fake ellen működik; **MTOM-próba a teszt hostról** az int-kkszb felé (→ T-0.1) |
 | T-2.6 | [ ] Tartalék: kézi SOAP 1.2 + MTOM `HttpClient`-tel (csak ha T-2.5 MTOM-próbája bukik) | D-08 | 3 művelet működik |
 | T-2.8 | [ ] `GetDocumentStatusByFilename` (ha a WSDL-ben van); bekötés a `KuldesFolyamat` `FeltoltesEredmeny.MarLetezik { ElozoKiserletValaszNelkul: true }` ágába a 901 helyett (BR-60b, T-3.10) | BR-55, BR-58 ⛔ NY-19 | WireMock teszt |
 | T-2.9 | [ ] Csomagtár (`KuldesCsomag`) és megőrzés szerinti takarítás | D-11 ⛔ NY-14 | integrációs teszt |

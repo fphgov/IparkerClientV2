@@ -5,6 +5,7 @@ using Dapper;
 using Iparker.Dwh.Core.Adatkorok;
 using Iparker.Dwh.Core.Allapot;
 using Iparker.Dwh.Core.Feladat;
+using Iparker.Dwh.Core.Idoszak;
 using Iparker.Dwh.Core.Kuldes;
 using Iparker.Dwh.Core.Lanc;
 using Iparker.Dwh.Core.Statusz;
@@ -24,7 +25,8 @@ namespace Iparker.Dwh.Infrastructure.Tests.Kuldes;
 /// <summary>
 /// A küldési folyamat végig (SPEC 9.4/3, T-3.6): valós MSSQL (leválogatás, <c>KuldesLog</c>, eseménynapló, csomagtár),
 /// WireMock Deperson és valós tar.gz; a DWH helyett kamu feltöltő, mert a SOAP kliens a T-2.5-ben készül. Üres és nem
-/// üres csomag mindkét adatkörre.
+/// üres csomag mindkét adatkörre. A küldést módosító kézi típusok (T-3.11b, FR-11 – FR-14) a feladat-validáció
+/// időszakával: pótló küldés, dry-run, újraküldés, lánc-újraindítás.
 /// </summary>
 [Collection(nameof(MsSqlGyujtemeny))]
 [Trait("Category", "Integration")]
@@ -154,7 +156,139 @@ public sealed class KuldesFolyamatIntegraciosTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task FR11_a_potlo_kuldes_a_validacio_szerinti_BR10_idoszakra_kuld_es_3_allapotba_jut()
+    {
+        var adatkor = AdatkorLeirok.Szallas;
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatAsync(db);
+        await ElozoSikeresAsync(db, adatkor.AdatkorId);
+        await AdatsortBeszurAsync(db, adatkor);
+
+        var idoszak = await ValidaltIdoszakAsync(db, new FeladatKeres(FeladatTipus.PotloKuldes, FeladatForras.Kezi, adatkor.AdatkorId));
+        var eredmeny = await Folyamat(db).KuldAsync(adatkor, idoszak, feladatId, Ct);
+
+        Assert.Equal(new KuldesiIdoszak(new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 31)), idoszak);
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        var csomag = Assert.Single(await CsomagokAsync(db));
+        var kuldes = await KuldesAsync(db, eredmeny.KuldesLogId!.Value);
+        Assert.Equal((FolyamatStatusz.Feltoltve, ChecksumLanc.Szamol(ElozoChecksum, csomag.Tartalom)), (kuldes.FolyamatStatuszId, kuldes.Checksum));
+        Assert.Equal([(null, 1), (1, 2), (2, 3)], await EsemenyekAsync(db, kuldes.Id));
+    }
+
+    [Fact]
+    public async Task FR12_a_dry_run_nem_modositja_a_KuldesLogot_a_csomag_kuldes_nelkul_a_csomagtarba_kerul()
+    {
+        var adatkor = AdatkorLeirok.Szallas;
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatAsync(db);
+        await ElozoSikeresAsync(db, adatkor.AdatkorId);
+        var allomany = await AdatsortBeszurAsync(db, adatkor);
+        var elotte = await KuldesiTablakAsync(db);
+
+        var idoszak = await ValidaltIdoszakAsync(db, new FeladatKeres(FeladatTipus.DryRun, FeladatForras.Kezi, adatkor.AdatkorId));
+        var eredmeny = await Folyamat(db).DryRunAsync(adatkor, idoszak, feladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.Kesz, eredmeny.Kimenet);
+        Assert.Equal(elotte, await KuldesiTablakAsync(db));
+        Assert.Empty(_feltolto.Hivasok);
+
+        // A csomag KuldesLogId nélkül, deperszonalizálva (FR-12, BR-50).
+        var csomag = Assert.Single(await CsomagokAsync(db));
+        Assert.Equal((null, feladatId, "iparker_szallas_735638_735638_20261229_20261231.tar.gz"), (csomag.KuldesLogId, csomag.KuldesFeladatId, csomag.Fajlnev));
+        Assert.Equal(csomag.Meret, eredmeny.Meret);
+        var dat = Kibont(csomag.Tartalom)[$"iparker_szallas_735638_{allomany.Nev}_735638_20261229_20261231.dat"];
+        Assert.Contains(Hash, dat, StringComparison.Ordinal);
+        Assert.DoesNotContain(NyersNev, dat, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FR13_BR40_az_ujrakuldes_az_utolso_sikeres_idoszakat_kuldi_sorszam_1_utotag_csak_a_csomagneven()
+    {
+        var adatkor = AdatkorLeirok.Szallas;
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatAsync(db);
+        await ElozoSikeresAsync(db, adatkor.AdatkorId);
+        var allomany = await AdatsortBeszurAsync(db, adatkor, new DateTime(2026, 12, 28, 23, 59, 59, 997));
+
+        var idoszak = await ValidaltIdoszakAsync(db, new FeladatKeres(FeladatTipus.Ujrakuldes, FeladatForras.Kezi, adatkor.AdatkorId, Indoklas: "a DWH kérte"));
+        var eredmeny = await Folyamat(db).KuldAsync(adatkor, idoszak, feladatId, Ct);
+
+        Assert.Equal(new KuldesiIdoszak(new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28)), idoszak);
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        Assert.Equal("iparker_szallas_735638_735638_20261228_20261228_1.tar.gz", eredmeny.Csomagnev);
+
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var sorszam = await kapcsolat.ExecuteScalarAsync<int>(new CommandDefinition(
+                "SELECT KuldesSorszama FROM KuldesLog WHERE Id = @Id",
+                new { Id = eredmeny.KuldesLogId },
+                cancellationToken: Ct));
+            Assert.Equal(1, sorszam);
+        }
+
+        // A teljes csomag megy újra, az állománynevek utótag nélkül (BR-40); a checksum az ismételt küldés alapjára épül (BR-41).
+        var csomag = Assert.Single(await CsomagokAsync(db));
+        var fajlok = Kibont(csomag.Tartalom);
+        Assert.Equal(adatkor.Allomanyok.Count + 1, fajlok.Count);
+        Assert.Contains($"iparker_szallas_735638_{allomany.Nev}_735638_20261228_20261228.dat", fajlok.Keys);
+        Assert.All(fajlok.Keys, n => Assert.DoesNotContain("_1.", n, StringComparison.Ordinal));
+        Assert.Equal(ChecksumLanc.Szamol(ElozoChecksum, csomag.Tartalom), Assert.Single(_feltolto.Hivasok).Metaadat.Checksum);
+    }
+
+    [Fact]
+    public async Task FR14_BR33_a_lanc_ujrainditas_azonnal_kuld_a_checksum_a_lanckezdore_epul()
+    {
+        var adatkor = AdatkorLeirok.Uzlet;
+        var db = await _fixture.UjAdatbazisAsync(Ct);
+        var feladatId = await FeladatAsync(db);
+        await ElozoSikeresAsync(db, adatkor.AdatkorId);
+        await AdatsortBeszurAsync(db, adatkor);
+
+        var idoszak = await ValidaltIdoszakAsync(db, new FeladatKeres(FeladatTipus.LancUjrainditas, FeladatForras.Kezi, adatkor.AdatkorId, Indoklas: "22-es hiba, a DWH supporttal egyeztetve"));
+        var eredmeny = await Folyamat(db).LancUjrainditasAsync(adatkor, idoszak, feladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        var csomag = Assert.Single(await CsomagokAsync(db));
+        var checksum = ChecksumLanc.Szamol(ChecksumLanc.LancKezdo, csomag.Tartalom);
+        Assert.Equal(checksum, Assert.Single(_feltolto.Hivasok).Metaadat.Checksum);
+        Assert.Equal(checksum, (await KuldesAsync(db, eredmeny.KuldesLogId!.Value)).Checksum);
+
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var uzenet = await kapcsolat.ExecuteScalarAsync<string>(new CommandDefinition(
+                "SELECT Uzenet FROM KuldesLogEsemeny WHERE KuldesLogId = @Id AND UjStatusz = 2",
+                new { Id = eredmeny.KuldesLogId },
+                cancellationToken: Ct));
+            Assert.Contains("BR-33", uzenet, StringComparison.Ordinal);
+        }
+    }
+
     private static AdatkorLeiro Adatkor(string kod) => AdatkorLeirok.Osszes.Single(a => a.Kod == kod);
+
+    // A feladat-validáció (FR-19) a valós repó küldéslistáján, ahogy a feladatfeldolgozó újravalidál; a tegnap 2026-12-31.
+    private static async Task<KuldesiIdoszak> ValidaltIdoszakAsync(string db, FeladatKeres keres)
+    {
+        var ido = new RogzitettIdo(_most);
+        var repo = new SqlKuldesLogRepository(new SqlDbKapcsolatGyar(db), new AllapotGep(ido), ido, _zona);
+        var kuldesek = await repo.FeladatKuldesekAsync(keres.AdatkorId, Ct);
+        var eredmeny = FeladatValidacio.Ellenoriz(keres, kuldesek, new DateOnly(2026, 12, 31));
+        return Assert.IsType<FeladatValidacioEredmeny.Ervenyes>(eredmeny).Idoszak!.Value;
+    }
+
+    // A küldési táblák teljes tartalma JSON-ként: a dry-run előtti és utáni állapot összevetéséhez.
+    private static async Task<(string? KuldesLog, string? Esemenyek)> KuldesiTablakAsync(string db)
+    {
+        var kapcsolat = new SqlConnection(db);
+        await using (kapcsolat.ConfigureAwait(false))
+        {
+            var kuldesLog = await kapcsolat.ExecuteScalarAsync<string>(new CommandDefinition("SELECT * FROM KuldesLog ORDER BY Id FOR JSON PATH", cancellationToken: Ct));
+            var esemenyek = await kapcsolat.ExecuteScalarAsync<string>(new CommandDefinition("SELECT * FROM KuldesLogEsemeny ORDER BY Id FOR JSON PATH", cancellationToken: Ct));
+            return (kuldesLog, esemenyek);
+        }
+    }
 
     // Deperszonalizálandó állomány saját forrástáblával és szűrés nélkül: a sor csak ebbe az állományba kerül.
     private static AllomanyLeiro AdatsorosAllomany(AdatkorLeiro adatkor) =>
@@ -164,12 +298,12 @@ public sealed class KuldesFolyamatIntegraciosTests : IDisposable
             && AdatkorLeirok.Osszes.SelectMany(x => x.Allomanyok).Count(x => x.Forras.Tabla == a.Forras.Tabla) == 1);
 
     // A teszt-séma forrásoszlopai szövegesek (TesztSema): a kulcs és a deperszonalizálandó mezők kapnak értéket, a többi NULL.
-    private static async Task<AllomanyLeiro> AdatsortBeszurAsync(string db, AdatkorLeiro adatkor)
+    private static async Task<AllomanyLeiro> AdatsortBeszurAsync(string db, AdatkorLeiro adatkor, DateTime? modositva = null)
     {
         var allomany = AdatsorosAllomany(adatkor);
         var ertekek = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
         {
-            [allomany.Forras.DeltaOszlop] = new DateTime(2026, 12, 30, 10, 0, 0),
+            [allomany.Forras.DeltaOszlop] = modositva ?? new DateTime(2026, 12, 30, 10, 0, 0),
         };
         foreach (var oszlop in allomany.Oszlopok)
         {
