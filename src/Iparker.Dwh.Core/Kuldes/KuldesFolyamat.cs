@@ -98,7 +98,6 @@ public sealed class KuldesFolyamat
     /// <summary>
     /// A napi küldés egy adatkörre (FR-01, FR-02): a feltételt a láncot módosító feladatok szabályával dönti el
     /// (<see cref="FeladatValidacio.KuldesElott"/>), és ha van küldendő időszak, küld. Függő (3, 0) küldésnél előbb egyszer
-    /// lekérdezi a státuszt (BR-51). Függő (3, 0) küldésnél előbb egyszer\r
     /// lekérdezi a státuszt (BR-51).
     /// </summary>
     /// <param name="adatkor">Az adatkör.</param>
@@ -133,23 +132,147 @@ public sealed class KuldesFolyamat
         return statuszok is null ? eredmeny : eredmeny with { Statuszok = statuszok };
     }
 
-    /// <summary>Elküldi az adatkör csomagját a megadott, már ellenőrzött időszakra (FR-01, FR-11).</summary>
+    /// <summary>
+    /// Elküldi az adatkör csomagját a megadott, már ellenőrzött időszakra (FR-01, FR-11, FR-13). Az ismételt küldés
+    /// (<c>Ujrakuldes</c>, BR-40) is ez: az időszak az utolsó sikeres küldésé, a sorszám és az <c>_n</c> utótag a BR-14
+    /// szerint, a checksum az utolsó sikeres küldésére épül (BR-41, mint a régi kliensben; NY-04).
+    /// </summary>
     /// <param name="adatkor">Az adatkör.</param>
-    /// <param name="idoszak">Az időszak (BR-10 szerint számolva; a vége legfeljebb tegnap, BR-15).</param>
+    /// <param name="idoszak">Az időszak (a vége legfeljebb tegnap, BR-15).</param>
     /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
     /// <param name="cancellationToken">Megszakítás.</param>
     /// <exception cref="ArgumentException">Az időszak vége nem múlt nap (BR-15).</exception>
-    public async Task<AdatkorKuldesEredmeny> KuldAsync(
+    public Task<AdatkorKuldesEredmeny> KuldAsync(
+        AdatkorLeiro adatkor,
+        KuldesiIdoszak idoszak,
+        int kuldesFeladatId,
+        CancellationToken cancellationToken) =>
+        KuldAsync(adatkor, idoszak, kuldesFeladatId, lancUjrainditas: false, cancellationToken);
+
+    /// <summary>
+    /// Lánc-újraindítás (FR-14, SPEC 0.28): azonnali küldés a megadott (BR-10 szerint számolt) időszakra, az előző
+    /// checksum helyett a lánckezdővel (BR-33). Üres csomagnál a lánc nem indul újra (BR-22, mint a régi kliensben);
+    /// ezt az eredmény üzenete jelzi.
+    /// </summary>
+    /// <param name="adatkor">Az adatkör.</param>
+    /// <param name="idoszak">Az időszak (a vége legfeljebb tegnap, BR-15).</param>
+    /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
+    /// <param name="cancellationToken">Megszakítás.</param>
+    /// <exception cref="ArgumentException">Az időszak vége nem múlt nap (BR-15).</exception>
+    public Task<AdatkorKuldesEredmeny> LancUjrainditasAsync(
+        AdatkorLeiro adatkor,
+        KuldesiIdoszak idoszak,
+        int kuldesFeladatId,
+        CancellationToken cancellationToken) =>
+        KuldAsync(adatkor, idoszak, kuldesFeladatId, lancUjrainditas: true, cancellationToken);
+
+    /// <summary>
+    /// Dry-run (FR-12, SPEC 0.28): a csomag előállítása úgy, mint élesben (leválogatás, deperszonalizálás, állományok,
+    /// napló, előellenőrzés, tar.gz), de <c>KuldesLog</c>, állapotváltás, feltöltés és lánc-módosítás nélkül. A tar.gz a
+    /// csomagtárba kerül <c>KuldesLogId = NULL</c>-lal, hibás előellenőrzésnél is, hogy letölthető és vizsgálható legyen.
+    /// </summary>
+    /// <param name="adatkor">Az adatkör.</param>
+    /// <param name="idoszak">Az időszak (BR-10 szerint vagy megadva; a vége legfeljebb tegnap, BR-15).</param>
+    /// <param name="kuldesFeladatId">A végrehajtott feladat.</param>
+    /// <param name="cancellationToken">Megszakítás.</param>
+    /// <exception cref="ArgumentException">Az időszak vége nem múlt nap (BR-15).</exception>
+    public async Task<DryRunEredmeny> DryRunAsync(
         AdatkorLeiro adatkor,
         KuldesiIdoszak idoszak,
         int kuldesFeladatId,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(adatkor);
+        IdoszakEllenorzes(idoszak);
+
+        // A csomagnév a BR-14 szerint, ahogy élesben menne; a sorszámokat csak olvassa.
+        var korabbiak = await _kuldesek.KorabbiSorszamokAsync(adatkor.AdatkorId, idoszak, cancellationToken).ConfigureAwait(false);
+        var fejresz = new FejreszErtekek(adatkor.Kod, idoszak.Tol, idoszak.Ig);
+        var csomagNev = CsomagNev.Nev(fejresz, CsomagVerzio.Kovetkezo(korabbiak));
+
+        Elokeszitett csomag;
+        try
+        {
+            csomag = await ElokeszitAsync(adatkor, idoszak, fejresz, csomagNev, elozoChecksum: null, lancUjrainditas: false, tarHibanIs: true, cancellationToken)
+                .ConfigureAwait(false);
+            if (csomag.TarGz is { } tar)
+            {
+                await _csomagtar.MentAsync(null, kuldesFeladatId, csomagNev, tar, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // A feladat határa: a hiba a feladat eredményébe és az ERRORS-ba kerül (R-17: küldés nélkül NULL).
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            var uzenet = "A dry-run csomag előkészítése sikertelen: " + BiztonsagosLeiras(ex);
+            await _hibaNaplo.RogzitAsync(HibaBejegyzes.Kivetelbol(uzenet, ex, null), cancellationToken).ConfigureAwait(false);
+            return new DryRunEredmeny(adatkor.Kod, DryRunKimenet.Sikertelen, uzenet, csomagNev, Kivetel: ex);
+        }
+
+        if (csomag.Ures)
+        {
+            return new DryRunEredmeny(adatkor.Kod, DryRunKimenet.Ures, "Dry-run: üres csomag (BR-21), letölthető állomány nincs.", csomagNev, Ures: true);
+        }
+
+        var meret = csomag.TarGz!.Length;
+        if (csomag.Eloellenorzes is { Rendben: false } ell)
+        {
+            var hibak = string.Join("; ", ell.Hibak.Select(h => h.Uzenet()));
+            return new DryRunEredmeny(
+                adatkor.Kod,
+                DryRunKimenet.EloellenorzesHiba,
+                $"Dry-run: az előellenőrzés hibát talált (FR-07), a csomag letölthető ({csomagNev}, {meret} bájt): {hibak}",
+                csomagNev,
+                Meret: meret);
+        }
+
+        return new DryRunEredmeny(adatkor.Kod, DryRunKimenet.Kesz, $"Dry-run: a csomag elkészült és letölthető ({csomagNev}, {meret} bájt).", csomagNev, Meret: meret);
+    }
+
+    private static IReadOnlyList<FeladatHibaOka> Okok(FeladatValidacioEredmeny dontes) =>
+        dontes is FeladatValidacioEredmeny.Ervenytelen e ? e.Okok : [];
+
+    // A régi kliens fileName paramétere: a csomagnév kiterjesztés nélkül, az _n utótaggal.
+    private static string CsomagMappa(string csomagNev) => csomagNev[..^TarGzKiterjesztes.Length];
+
+    // Az üzenet a felületen és a KuldesLogEsemeny-ben is látszik: szövege csak a személyes adat nélküli, saját
+    // kivételeknek van (BR-52d, NFR-30); a többinél csak a típus, a részletek az ERRORS-ban és a naplóban.
+    private static string BiztonsagosLeiras(Exception ex) => ex switch
+    {
+        DepersonHibaException or MezoFormazasException => $"{ex.Message} ({ex.GetType().Name})",
+        _ => $"váratlan hiba ({ex.GetType().Name}); a részletek az ERRORS táblában és a worker naplójában.",
+    };
+
+    // Az 1 → 2 esemény üzenete: az üres csomag és a lánc-újraindítás nyoma (BR-21, BR-22, BR-33).
+    private static string? InditasUzenet(bool ures, bool lancUjrainditas) => (ures, lancUjrainditas) switch
+    {
+        (true, true) => "Üres csomag (BR-21); a lánc-újraindítás nem hat, a lánc nem lép (BR-22).",
+        (true, false) => "Üres csomag (BR-21).",
+        (false, true) => "Lánc-újraindítás (BR-33): az előző checksum helyett a lánckezdő.",
+        _ => null,
+    };
+
+    private void IdoszakEllenorzes(KuldesiIdoszak idoszak)
+    {
         if (!IdoszakSzabaly.IgMegengedett(idoszak.Ig, UzletiNap.Tegnap(_ido, _zona)))
         {
             throw new ArgumentException($"Az időszak vége ({idoszak.Ig:yyyy-MM-dd}) legfeljebb tegnap lehet (BR-15).", nameof(idoszak));
         }
+    }
+
+    private async Task<AdatkorKuldesEredmeny> KuldAsync(
+        AdatkorLeiro adatkor,
+        KuldesiIdoszak idoszak,
+        int kuldesFeladatId,
+        bool lancUjrainditas,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(adatkor);
+        IdoszakEllenorzes(idoszak);
 
         // BR-32, BR-22: az utolsó sikeres küldés checksumja; üres küldésnél az az előző nem üres küldésé.
         var utolsoSikeres = await _kuldesek.UtolsoSikeresAsync(adatkor.AdatkorId, cancellationToken).ConfigureAwait(false);
@@ -164,12 +287,17 @@ public sealed class KuldesFolyamat
                 kuldesFeladatId,
                 cancellationToken)
             .ConfigureAwait(false);
-        var kuldes = new Kuldes(adatkor, idoszak, kuldesFeladatId, id, csomagNev, feladasAzonosito);
+        var kuldes = new Kuldes(adatkor, idoszak, kuldesFeladatId, id, csomagNev, feladasAzonosito, lancUjrainditas);
 
         Elokeszitett csomag;
         try
         {
-            csomag = await ElokeszitAsync(kuldes, fejresz, utolsoSikeres?.Checksum, cancellationToken).ConfigureAwait(false);
+            csomag = await ElokeszitAsync(adatkor, idoszak, fejresz, csomagNev, utolsoSikeres?.Checksum, lancUjrainditas, tarHibanIs: false, cancellationToken)
+                .ConfigureAwait(false);
+            if (csomag is { TarGz: { } tar, Eloellenorzes.Rendben: true })
+            {
+                await _csomagtar.MentAsync(id, kuldesFeladatId, csomagNev, tar, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -197,7 +325,7 @@ public sealed class KuldesFolyamat
                 kuldes,
                 Csomagelokeszites,
                 KuldesInditasa,
-                csomag.Ures ? "Üres csomag (BR-21)." : null,
+                InditasUzenet(csomag.Ures, lancUjrainditas),
                 new KuldesLogAdatok(FeladasIdopontja: feladas, Checksum: csomag.Checksum.KuldesLog, Ures: csomag.Ures),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -234,20 +362,6 @@ public sealed class KuldesFolyamat
 
         return await FeltoltesUtanAsync(kuldes, csomag.Ures, feltoltes, cancellationToken).ConfigureAwait(false);
     }
-
-    private static IReadOnlyList<FeladatHibaOka> Okok(FeladatValidacioEredmeny dontes) =>
-        dontes is FeladatValidacioEredmeny.Ervenytelen e ? e.Okok : [];
-
-    // A régi kliens fileName paramétere: a csomagnév kiterjesztés nélkül, az _n utótaggal.
-    private static string CsomagMappa(string csomagNev) => csomagNev[..^TarGzKiterjesztes.Length];
-
-    // Az üzenet a felületen és a KuldesLogEsemeny-ben is látszik: szövege csak a személyes adat nélküli, saját
-    // kivételeknek van (BR-52d, NFR-30); a többinél csak a típus, a részletek az ERRORS-ban és a naplóban.
-    private static string BiztonsagosLeiras(Exception ex) => ex switch
-    {
-        DepersonHibaException or MezoFormazasException => $"{ex.Message} ({ex.GetType().Name})",
-        _ => $"váratlan hiba ({ex.GetType().Name}); a részletek az ERRORS táblában és a worker naplójában.",
-    };
 
     private async Task<AdatkorKuldesEredmeny> DontesSzerintAsync(
         AdatkorLeiro adatkor,
@@ -297,11 +411,14 @@ public sealed class KuldesFolyamat
                         new KuldesLogAdatok(UzenetAzonosito: atvett.DocumentId, VarakozasiIdo: atvett.VarhatoAllapotValtozasSec),
                         cancellationToken)
                     .ConfigureAwait(false);
-                return kuldes.Eredmeny(
-                    AdatkorKuldesKimenet.Feltoltve,
-                    ures ? "Üres csomag feltöltve." : "Csomag feltöltve.",
-                    ures,
-                    atvett.DocumentId);
+                var feltoltveUzenet = (ures, kuldes.LancUjrainditas) switch
+                {
+                    (true, true) => "Üres csomag feltöltve; a lánc-újraindítás nem hatott (BR-22), a lánc a régi checksummal folytatódik.",
+                    (true, false) => "Üres csomag feltöltve.",
+                    (false, true) => "Csomag feltöltve lánc-újraindítással (BR-33).",
+                    _ => "Csomag feltöltve.",
+                };
+                return kuldes.Eredmeny(AdatkorKuldesKimenet.Feltoltve, feltoltveUzenet, ures, atvett.DocumentId);
 
             case FeltoltesEredmeny.Elutasitva elutasitva:
                 return await SikertelenAsync("A DWH elutasította a feltöltést (BR-60a): " + elutasitva.Ok).ConfigureAwait(false);
@@ -338,26 +455,31 @@ public sealed class KuldesFolyamat
         }
     }
 
-    // Leválogatás → deperszonalizálás → állományok és napló → előellenőrzés → tar.gz → checksum → csomagtár.
+    // Leválogatás → deperszonalizálás → állományok és napló → előellenőrzés → tar.gz → checksum. A csomagtárba a hívó ment.
+    // Hibás előellenőrzésnél tar.gz csak a dry-runnak készül (tarHibanIs), élesben nem (FR-07).
     private async Task<Elokeszitett> ElokeszitAsync(
-        Kuldes kuldes,
+        AdatkorLeiro adatkor,
+        KuldesiIdoszak idoszak,
         FejreszErtekek fejresz,
+        string csomagNev,
         string? elozoChecksum,
+        bool lancUjrainditas,
+        bool tarHibanIs,
         CancellationToken cancellationToken)
     {
         var futasNapja = UzletiNap.Ma(_ido, _zona);
         var formazottak = new Dictionary<string, FormazottAllomany>(StringComparer.Ordinal);
         var tartalmak = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        foreach (var leiro in kuldes.Adatkor.Allomanyok)
+        foreach (var leiro in adatkor.Allomanyok)
         {
-            var sorok = await _levalogato.LevalogatAsync(leiro, kuldes.Idoszak, cancellationToken).ConfigureAwait(false);
+            var sorok = await _levalogato.LevalogatAsync(leiro, idoszak, cancellationToken).ConfigureAwait(false);
             var formazott = SorFormazo.Allomany(leiro, fejresz, sorok);
             var tartalom = formazott.Tartalom;
 
             // BR-50: csak a deperszonalizálandó, adatsort tartalmazó állomány megy a Depersonhoz (a csak fejlécet 2202-vel elutasítja).
             if (leiro.Deperszonalizalando && formazott.SorDb > 0)
             {
-                tartalom = await _deperson.DeperszonalizalAsync(leiro, tartalom, CsomagMappa(kuldes.Csomagnev), futasNapja, cancellationToken)
+                tartalom = await _deperson.DeperszonalizalAsync(leiro, tartalom, CsomagMappa(csomagNev), futasNapja, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -365,24 +487,23 @@ public sealed class KuldesFolyamat
             tartalmak.Add(AllomanyNev.Dat(fejresz, leiro.Nev), tartalom);
         }
 
-        // BR-21, BR-22: üres csomagnál nincs tar.gz, a lánc nem lép.
+        // BR-21, BR-22: üres csomagnál nincs tar.gz, a lánc nem lép (a lánc-újraindítás sem hat).
         if (formazottak.Values.All(f => f.SorDb == 0))
         {
-            return new Elokeszitett(Ures: true, TarGz: null, ChecksumLanc.Kuldes(elozoChecksum, null, lancUjrainditas: false), Eloellenorzes: null);
+            return new Elokeszitett(Ures: true, TarGz: null, ChecksumLanc.Kuldes(elozoChecksum, null, lancUjrainditas), Eloellenorzes: null);
         }
 
-        tartalmak.Add(AllomanyNev.Naplo(fejresz), NaploFormazo.Naplo(kuldes.Adatkor, fejresz, formazottak));
+        tartalmak.Add(AllomanyNev.Naplo(fejresz), NaploFormazo.Naplo(adatkor, fejresz, formazottak));
         var bajtok = tartalmak.ToDictionary(t => t.Key, t => (ReadOnlyMemory<byte>)_utf8.GetBytes(t.Value), StringComparer.Ordinal);
 
-        var eloellenorzes = CsomagEloellenorzes.Ellenoriz(kuldes.Adatkor, fejresz, kuldes.Csomagnev, bajtok);
-        if (!eloellenorzes.Rendben)
+        var eloellenorzes = CsomagEloellenorzes.Ellenoriz(adatkor, fejresz, csomagNev, bajtok);
+        if (!eloellenorzes.Rendben && !tarHibanIs)
         {
             return new Elokeszitett(Ures: false, TarGz: null, default, eloellenorzes);
         }
 
         var tarGz = _tarGzIro.Ir([.. bajtok.OrderBy(b => b.Key, StringComparer.Ordinal).Select(b => new CsomagAllomany(b.Key, b.Value))], _ido.GetUtcNow());
-        var checksum = ChecksumLanc.Kuldes(elozoChecksum, tarGz, lancUjrainditas: false);
-        await _csomagtar.MentAsync(kuldes.KuldesLogId, kuldes.KuldesFeladatId, kuldes.Csomagnev, tarGz, cancellationToken).ConfigureAwait(false);
+        var checksum = ChecksumLanc.Kuldes(elozoChecksum, tarGz, lancUjrainditas);
         return new Elokeszitett(Ures: false, tarGz, checksum, eloellenorzes);
     }
 
@@ -410,7 +531,8 @@ public sealed class KuldesFolyamat
         int KuldesFeladatId,
         int KuldesLogId,
         string Csomagnev,
-        Guid FeladasAzonosito)
+        Guid FeladasAzonosito,
+        bool LancUjrainditas)
     {
         public AdatkorKuldesEredmeny Eredmeny(
             AdatkorKuldesKimenet kimenet,

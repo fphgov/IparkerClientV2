@@ -501,6 +501,161 @@ public sealed class KuldesFolyamatTests
         Assert.Empty(_hibaNaplo.Bejegyzesek);
     }
 
+    [Fact]
+    public async Task BR33_lanc_ujrainditas_checksumja_a_lanckezdore_epul_nem_az_elozore()
+    {
+        _kuldesek.UtolsoSikeres = SikeresLog(ElozoChecksum);
+        _levalogato.Sorok[NemDeperszonalizalandoAllomany.Nev] = [TesztCsomag.MintaSor(NemDeperszonalizalandoAllomany, 0)];
+
+        var eredmeny = await Folyamat().LancUjrainditasAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        Assert.Contains("lánc-újraindítással", eredmeny.Uzenet, StringComparison.Ordinal);
+        var tar = Assert.Single(_tarGz.Eredmenyek);
+        var vart = ChecksumLanc.Szamol(ChecksumLanc.LancKezdo, tar);
+        Assert.Equal(vart, Assert.Single(_feltolto.Hivasok).Metaadat.Checksum);
+        Assert.Equal(vart, _kuldesek.Valtasok[0].Mezok!.Checksum);
+        Assert.Contains("BR-33", _kuldesek.Valtasok[0].Valtas.EsemenyUzenet, StringComparison.Ordinal);
+        Assert.Equal(UjKuldesId, Assert.Single(_csomagtar.Mentesek).KuldesLogId);
+    }
+
+    [Fact]
+    public async Task BR22_FR14_ures_csomagnal_a_lanc_ujrainditas_nem_hat_a_checksum_az_elozo()
+    {
+        _kuldesek.UtolsoSikeres = SikeresLog(ElozoChecksum);
+
+        var eredmeny = await Folyamat().LancUjrainditasAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(AdatkorKuldesKimenet.Feltoltve, eredmeny.Kimenet);
+        Assert.True(eredmeny.Rendben);
+        Assert.Contains("nem hatott", eredmeny.Uzenet, StringComparison.Ordinal);
+        Assert.Null(Assert.Single(_feltolto.Hivasok).Metaadat.Checksum);
+        Assert.Equal(ElozoChecksum, _kuldesek.Valtasok[0].Mezok!.Checksum);
+        Assert.Contains("nem hat", _kuldesek.Valtasok[0].Valtas.EsemenyUzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BR40_BR41_ujrakuldes_sorszama_plusz_egy_a_csomagnev_utotagot_kap_a_checksum_az_utolso_sikeresre_epul()
+    {
+        // Az ismételt küldés alapja a 0-s sorszámú sikeres küldés; a teljes csomag megy újra (BR-40).
+        _kuldesek.UtolsoSikeres = SikeresLog(ElozoChecksum);
+        _kuldesek.KorabbiSorszamok.Add(0);
+        _levalogato.Sorok[NemDeperszonalizalandoAllomany.Nev] = [TesztCsomag.MintaSor(NemDeperszonalizalandoAllomany, 0)];
+
+        var eredmeny = await Folyamat().KuldAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(1, _kuldesek.Letrehozott!.KuldesSorszama);
+        Assert.Equal("iparker_szallas_735638_735638_20261229_20261231_1.tar.gz", eredmeny.Csomagnev);
+        var allomanyok = Assert.Single(_tarGz.Hivasok);
+        Assert.Equal(_szallas.Allomanyok.Count + 1, allomanyok.Count);
+        Assert.All(allomanyok, a => Assert.DoesNotContain("_1.", a.Nev, StringComparison.Ordinal));
+        Assert.Equal(ChecksumLanc.Szamol(ElozoChecksum, Assert.Single(_tarGz.Eredmenyek)), Assert.Single(_feltolto.Hivasok).Metaadat.Checksum);
+    }
+
+    [Fact]
+    public async Task FR12_dry_run_nem_hoz_letre_kuldest_nem_tolt_fel_es_a_csomagot_kuldes_nelkul_menti()
+    {
+        _kuldesek.UtolsoSikeres = SikeresLog(ElozoChecksum);
+        _kuldesek.KorabbiSorszamok.Add(0);
+        _levalogato.Sorok[DeperszonalizalandoAllomany.Nev] = [TesztCsomag.MintaSor(DeperszonalizalandoAllomany, 0)];
+
+        var eredmeny = await Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.Kesz, eredmeny.Kimenet);
+        Assert.True(eredmeny.Lezaras.Sikeres);
+        Assert.Null(eredmeny.Lezaras.KuldesLogId);
+        Assert.Equal("iparker_szallas_735638_735638_20261229_20261231_1.tar.gz", eredmeny.Csomagnev);
+        Assert.Null(_kuldesek.Letrehozott);
+        Assert.Empty(_kuldesek.Valtasok);
+        Assert.Empty(_feltolto.Hivasok);
+        Assert.Empty(_hibaNaplo.Bejegyzesek);
+
+        // Deperszonalizálás igen (FR-12), a csomag a csomagtárba KuldesLogId nélkül.
+        Assert.Single(_deperson.Hivasok);
+        var mentes = Assert.Single(_csomagtar.Mentesek);
+        Assert.Equal((null, FeladatId, eredmeny.Csomagnev), (mentes.KuldesLogId, mentes.FeladatId, mentes.Fajlnev));
+        Assert.Equal(Assert.Single(_tarGz.Eredmenyek), mentes.Tartalom);
+        Assert.Equal(mentes.Tartalom.Length, eredmeny.Meret);
+    }
+
+    [Fact]
+    public async Task FR12_BR21_ures_dry_run_kesz_csomag_nelkul()
+    {
+        var eredmeny = await Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.Ures, eredmeny.Kimenet);
+        Assert.True(eredmeny.Ures);
+        Assert.True(eredmeny.Lezaras.Sikeres);
+        Assert.Empty(_tarGz.Hivasok);
+        Assert.Empty(_csomagtar.Mentesek);
+        Assert.Null(_kuldesek.Letrehozott);
+    }
+
+    [Fact]
+    public async Task FR12_FR07_dry_run_eloellenorzesi_hibanal_a_csomag_mentve_a_feladat_hibas()
+    {
+        _levalogato.Sorok[DeperszonalizalandoAllomany.Nev] = [TesztCsomag.MintaSor(DeperszonalizalandoAllomany, 0)];
+        _deperson.Atalakitas = t => t + "|tobblet";
+
+        var eredmeny = await Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.EloellenorzesHiba, eredmeny.Kimenet);
+        Assert.False(eredmeny.Lezaras.Sikeres);
+        Assert.Contains("DWH 20", eredmeny.Lezaras.Uzenet, StringComparison.Ordinal);
+        Assert.Null(Assert.Single(_csomagtar.Mentesek).KuldesLogId);
+        Assert.Null(_kuldesek.Letrehozott);
+        Assert.Empty(_feltolto.Hivasok);
+    }
+
+    [Fact]
+    public async Task FR12_R17_dry_run_Deperson_hibanal_hibas_ERRORS_sor_kuldes_nelkul_csomag_nincs()
+    {
+        _levalogato.Sorok[DeperszonalizalandoAllomany.Nev] = [TesztCsomag.MintaSor(DeperszonalizalandoAllomany, 0)];
+        _deperson.Hiba = new DepersonHibaException(DepersonHibaOka.ErrorCode, "szhely", "A Deperson hibát jelzett (ErrorCode 2202).", 400, "2202");
+
+        var eredmeny = await Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.Sikertelen, eredmeny.Kimenet);
+        Assert.False(eredmeny.Lezaras.Sikeres);
+        Assert.Contains("2202", eredmeny.Uzenet, StringComparison.Ordinal);
+        Assert.Same(_deperson.Hiba, eredmeny.Kivetel);
+        Assert.Null(Assert.Single(_hibaNaplo.Bejegyzesek).KuldesLogId);
+        Assert.Empty(_csomagtar.Mentesek);
+        Assert.Null(_kuldesek.Letrehozott);
+    }
+
+    [Fact]
+    public async Task FR12_NFR30_dry_run_varatlan_hiba_uzenete_csak_a_tipust_tartalmazza()
+    {
+        _levalogato.Hiba = new InvalidOperationException("titkos részlet");
+
+        var eredmeny = await Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, Ct);
+
+        Assert.Equal(DryRunKimenet.Sikertelen, eredmeny.Kimenet);
+        Assert.DoesNotContain("titkos", eredmeny.Lezaras.Uzenet, StringComparison.Ordinal);
+        Assert.Contains("titkos", Assert.Single(_hibaNaplo.Bejegyzesek).Kivetelek, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BR15_a_mai_napot_tartalmazo_idoszak_dry_runja_sem_indul()
+    {
+        var ma = new KuldesiIdoszak(new DateOnly(2026, 12, 29), new DateOnly(2027, 1, 1));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Folyamat().DryRunAsync(_szallas, ma, FeladatId, Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => Folyamat().LancUjrainditasAsync(_szallas, ma, FeladatId, Ct));
+    }
+
+    [Fact]
+    public async Task BR55_dry_run_leallitaskor_a_megszakitas_tovabbmegy_hibanaplo_nelkul()
+    {
+        using var cts = new CancellationTokenSource();
+        _levalogato.Muvelet = () => cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Folyamat().DryRunAsync(_szallas, _idoszak, FeladatId, cts.Token));
+
+        Assert.Empty(_hibaNaplo.Bejegyzesek);
+    }
+
     private static FeladatKuldes Sikeres(int id, DateOnly ig) =>
         new(id, _szallas.AdatkorId, new KuldesiIdoszak(ig.AddDays(-1), ig), FolyamatStatusz.Sikeres);
 

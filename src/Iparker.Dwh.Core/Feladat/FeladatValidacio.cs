@@ -75,7 +75,7 @@ public static class FeladatValidacio
             FeladatTipus.PotloKuldes => PotloKuldes(sajat, tegnap, okok),
             FeladatTipus.DryRun => DryRun(keres, sajat, tegnap, okok),
             FeladatTipus.Ujrakuldes => Ujrakuldes(keres, sajat, okok),
-            FeladatTipus.LancUjrainditas => LancotModositoBlokkolok(sajat, okok),
+            FeladatTipus.LancUjrainditas => PotloKuldes(sajat, tegnap, okok), // FR-14 (0.28): azonnali küldés a BR-10 időszakra.
             FeladatTipus.KuldesLezarasa => KuldesLezarasa(keres, sajat, okok),
             FeladatTipus.LancIgazitas => LancIgazitas(keres, sajat, okok),
             _ => null, // NapiKuldes (a BR-51-et a végrehajtás kezeli), Kapcsolatteszt: mindig érvényes.
@@ -279,7 +279,7 @@ public static class FeladatValidacio
 
     // A láncot módosító feladatok blokkolói (BR-51, BR-55, BR-57, SPEC 0.11). A 903 és a 901 csak az utolsó sikeres
     // küldés után blokkol: egy későbbi sikeres küldés után a lánc már továbblépett.
-    private static KuldesiIdoszak? LancotModositoBlokkolok(List<FeladatKuldes> sajat, List<FeladatHibaOka> okok)
+    private static void LancotModositoBlokkolok(List<FeladatKuldes> sajat, List<FeladatHibaOka> okok)
     {
         if (sajat.Any(k => FolyamatbanE(k.FolyamatStatuszId)))
         {
@@ -297,8 +297,6 @@ public static class FeladatValidacio
         {
             okok.Add(FeladatHibaOka.MegszakadtFeltoltes);
         }
-
-        return null;
     }
 
     // BR-10, BR-13.

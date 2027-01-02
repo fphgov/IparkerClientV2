@@ -14,7 +14,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Iparker.Dwh.Worker.Tests;
 
 /// <summary>
-/// A <c>NapiKuldes</c> és a <c>PotloKuldes</c> végrehajtója (FR-01, FR-11): az adatkörök köre, a naplóesemények (NFR-30)
+/// A küldő végrehajtók (<c>NapiKuldes</c>, <c>PotloKuldes</c>, <c>Ujrakuldes</c>, <c>LancUjrainditas</c>, <c>DryRun</c>;
+/// FR-01, FR-11 – FR-14): az adatkörök köre, a naplóesemények (NFR-30)
 /// és a feladat lezárása. A folyamat részletei a Core és az Infrastructure tesztjeiben.
 /// </summary>
 public sealed class KuldesVegrehajtoTests : IDisposable
@@ -130,12 +131,89 @@ public sealed class KuldesVegrehajtoTests : IDisposable
         Assert.Contains("szallas", bejegyzes.Uzenet, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task FR13_BR40_az_ujrakuldes_a_validacio_idoszakara_kuld_es_a_feltoltest_naplozza()
+    {
+        var idoszak = new KuldesiIdoszak(new DateOnly(2026, 12, 20), new DateOnly(2026, 12, 28));
+        var feladat = Feladat(FeladatTipus.Ujrakuldes, FeladatForras.Kezi, AdatkorLeirok.Szallas.AdatkorId) with { Idoszak = idoszak };
+
+        var lezaras = await Ujrakuldes().VegrehajtAsync(feladat, Ct);
+
+        Assert.True(lezaras.Sikeres);
+        Assert.Equal(KamuKuldesek.UjId, lezaras.KuldesLogId);
+        Assert.Equal(idoszak, _kuldesek.Letrehozott!.Idoszak);
+        Assert.Equal(KuldesEsemenyek.Feltoltve, Assert.Single(_naplo.Bejegyzesek).Esemeny);
+    }
+
+    [Fact]
+    public async Task FR14_a_lanc_ujrainditas_azonnal_kuld_a_szamolt_idoszakra()
+    {
+        var idoszak = new KuldesiIdoszak(new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 31));
+        var feladat = Feladat(FeladatTipus.LancUjrainditas, FeladatForras.Kezi, AdatkorLeirok.Uzlet.AdatkorId) with { Idoszak = idoszak };
+
+        var lezaras = await LancUjrainditas().VegrehajtAsync(feladat, Ct);
+
+        Assert.True(lezaras.Sikeres);
+        Assert.Equal(idoszak, _kuldesek.Letrehozott!.Idoszak);
+        Assert.Equal(AdatkorLeirok.Uzlet.AdatkorId, _kuldesek.Letrehozott.AdatkorId);
+        Assert.Equal(KuldesEsemenyek.Feltoltve, Assert.Single(_naplo.Bejegyzesek).Esemeny);
+    }
+
+    [Fact]
+    public async Task FR12_a_dry_run_kuldes_nelkul_fut_es_a_kimenetet_naplozza()
+    {
+        var idoszak = new KuldesiIdoszak(new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 31));
+        var feladat = Feladat(FeladatTipus.DryRun, FeladatForras.Kezi, AdatkorLeirok.Szallas.AdatkorId) with { Idoszak = idoszak };
+
+        var lezaras = await DryRun().VegrehajtAsync(feladat, Ct);
+
+        Assert.True(lezaras.Sikeres);
+        Assert.Null(lezaras.KuldesLogId);
+        Assert.Null(_kuldesek.Letrehozott);
+        var bejegyzes = Assert.Single(_naplo.Bejegyzesek);
+        Assert.Equal((LogLevel.Information, DryRunEsemenyek.Ures), (bejegyzes.Szint, bejegyzes.Esemeny));
+        Assert.Contains("KuldesFeladatId 9", bejegyzes.Uzenet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FR19_a_kuldest_modosito_vegrehajtok_idoszak_vagy_adatkor_nelkul_programhibat_jeleznek()
+    {
+        var idoszak = new KuldesiIdoszak(new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 31));
+        IFeladatVegrehajto[] vegrehajtok = [Ujrakuldes(), LancUjrainditas(), DryRun()];
+
+        foreach (var v in vegrehajtok)
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => v.VegrehajtAsync(Feladat(v.Tipus, FeladatForras.Kezi, AdatkorLeirok.Szallas.AdatkorId), Ct));
+            await Assert.ThrowsAsync<ArgumentException>(() => v.VegrehajtAsync(Feladat(v.Tipus, FeladatForras.Kezi) with { Idoszak = idoszak }, Ct));
+        }
+    }
+
+    [Theory]
+    [InlineData(DryRunKimenet.Kesz, LogLevel.Information, DryRunEsemenyek.Kesz)]
+    [InlineData(DryRunKimenet.Ures, LogLevel.Information, DryRunEsemenyek.Ures)]
+    [InlineData(DryRunKimenet.EloellenorzesHiba, LogLevel.Warning, DryRunEsemenyek.EloellenorzesHiba)]
+    [InlineData(DryRunKimenet.Sikertelen, LogLevel.Warning, DryRunEsemenyek.Sikertelen)]
+    public void NFR30_a_dry_run_kimenet_eseme_es_szintje_stabil(DryRunKimenet kimenet, LogLevel szint, int esemeny)
+    {
+        DryRunEsemenyek.Naploz(_naplo, 9, new DryRunEredmeny("szallas", kimenet, "ok", "x.tar.gz", Meret: 10));
+
+        var bejegyzes = Assert.Single(_naplo.Bejegyzesek);
+        Assert.Equal((szint, esemeny), (bejegyzes.Szint, bejegyzes.Esemeny));
+        Assert.Contains("szallas", bejegyzes.Uzenet, StringComparison.Ordinal);
+    }
+
     private static VegrehajtandoFeladat Feladat(FeladatTipus tipus, FeladatForras forras, int? adatkorId = null) =>
         new(9, new FeladatKeres(tipus, forras, adatkorId), null);
 
     private NapiKuldesVegrehajto Napi() => new(Folyamat(), _naploGyar.CreateLogger<NapiKuldesVegrehajto>());
 
     private PotloKuldesVegrehajto Potlo() => new(Folyamat(), _naploGyar.CreateLogger<PotloKuldesVegrehajto>());
+
+    private UjrakuldesVegrehajto Ujrakuldes() => new(Folyamat(), _naploGyar.CreateLogger<UjrakuldesVegrehajto>());
+
+    private LancUjrainditasVegrehajto LancUjrainditas() => new(Folyamat(), _naploGyar.CreateLogger<LancUjrainditasVegrehajto>());
+
+    private DryRunVegrehajto DryRun() => new(Folyamat(), _naploGyar.CreateLogger<DryRunVegrehajto>());
 
     // Üres leválogatás: üres csomag, amelyet a kamu DWH átvesz (BR-21).
     private KuldesFolyamat Folyamat() => new(
